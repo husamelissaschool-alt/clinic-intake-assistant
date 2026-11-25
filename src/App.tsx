@@ -5,6 +5,8 @@ import { PatientHeader } from './components/PatientHeader'
 import { PatientList } from './components/PatientList'
 import { Sidebar } from './components/Sidebar'
 import { SignIn } from './components/SignIn'
+import { SummaryCard } from './features/summarize/SummaryCard'
+import { requestSummary, type Summary } from './features/summarize/summarize'
 import { loadPatients } from './lib/data'
 import { supabase } from './lib/supabase'
 import type { Patient } from './lib/types'
@@ -15,6 +17,22 @@ export default function App() {
   const [patients, setPatients] = useState<Patient[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [error, setError] = useState('')
+  // Week 2: one summary (or one error) per patient, kept only while the page is open.
+  const [summaries, setSummaries] = useState<Record<string, Summary>>({})
+  const [summaryErrors, setSummaryErrors] = useState<Record<string, string>>({})
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  async function summarize(patient: Patient) {
+    setBusyId(patient.id)
+    setSummaryErrors((all) => ({ ...all, [patient.id]: '' }))
+    try {
+      const summary = await requestSummary(patient)
+      setSummaries((all) => ({ ...all, [patient.id]: summary }))
+    } catch (e) {
+      setSummaryErrors((all) => ({ ...all, [patient.id]: (e as Error).message }))
+    }
+    setBusyId(null)
+  }
 
   // When the app is connected to Supabase, a nurse has to sign in before any patient is shown.
   useEffect(() => {
@@ -58,7 +76,15 @@ export default function App() {
           <PatientList patients={patients} selectedId={selectedId} onSelect={setSelectedId} />
           {selected && (
             <section className="detail" aria-label="Selected patient">
-              <PatientHeader patient={selected} />
+              <PatientHeader
+                patient={selected}
+                actions={
+                  <button className="primary" disabled={busyId !== null} onClick={() => summarize(selected)}>
+                    {summaries[selected.id] ? 'Summarize again' : 'Summarize intake'}
+                  </button>
+                }
+              />
+              <SummaryCard summary={summaries[selected.id]} error={summaryErrors[selected.id]} busy={busyId === selected.id} />
               <IntakeForm patient={selected} />
             </section>
           )}
