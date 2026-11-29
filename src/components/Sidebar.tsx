@@ -12,7 +12,6 @@ export function Sidebar({ email, onSignOut }: Props) {
       </div>
       <nav aria-label="Sections">
         <a className="active" href="#front-desk">Front desk</a>
-        <a href="#patients">Patients</a>
       </nav>
       <p className="disclaimer">A teaching example with fictional patients. Not a medical product.</p>
       <div className="nurse">
