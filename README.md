@@ -29,7 +29,8 @@ npm run dev
 
 Open the address that appears. With no settings, the app runs in **sample mode** on the six
 fictional patients in `src/data/sample.ts`, so you can look around before you set anything up.
-In sample mode the Summarize button explains that the app is not connected yet.
+In sample mode the Summarize button is disabled, and a note under the patient's name says why: there is
+no Supabase project to send the form to yet.
 
 ## Connect it to your own Supabase project (Week 3 walks through this)
 

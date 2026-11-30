@@ -97,15 +97,28 @@ export default function App() {
           <PatientList patients={patients} selectedId={selectedId} onSelect={setSelectedId} />
           {selected && (
             <section className="detail" aria-label="Selected patient">
-              {/* ── Week 2: the button goes in the header's `actions` slot, which the baseline left empty. */}
+              {/* ── Week 2: the button goes in the header's `actions` slot, which the baseline left empty.
+                  In sample mode there is no backend to call, so the button is disabled and the note
+                  below the header says why. Nothing on screen should look like it works when it cannot. */}
               <PatientHeader
                 patient={selected}
                 actions={
-                  <button className="primary" disabled={busyId !== null} onClick={() => summarize(selected)}>
+                  <button
+                    className="primary"
+                    disabled={!supabase || busyId !== null}
+                    title={supabase ? undefined : 'Not available in sample mode'}
+                    onClick={() => summarize(selected)}
+                  >
                     {summaries[selected.id] ? 'Summarize again' : 'Summarize intake'}
                   </button>
                 }
               />
+              {!supabase && (
+                <p className="notice">
+                  Summarize is off in sample mode: there is no Supabase project to send the form to. Week 3 walks
+                  through connecting one.
+                </p>
+              )}
               {/* ── Week 2: the card sits between the header and the form. It is empty until the nurse asks. */}
               <SummaryCard summary={summaries[selected.id]} error={summaryErrors[selected.id]} busy={busyId === selected.id} />
               {/* ── end Week 2 */}
