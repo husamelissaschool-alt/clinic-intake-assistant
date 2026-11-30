@@ -1,4 +1,5 @@
-# Settings for the Edge Functions in this project.
+# NEW IN WEEK 2. This file did not exist in the baseline.
+# Settings for the Edge Functions in this project. The Supabase command line tool reads it.
 
 [functions.summarize]
 # The function checks the signed-in nurse itself (see index.ts), so the platform check is off.

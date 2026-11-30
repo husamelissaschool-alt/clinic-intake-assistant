@@ -1,3 +1,4 @@
+// The left card: today's patients in order of arrival. Clicking a row selects that patient.
 import type { Patient } from '../lib/types'
 
 type Props = { patients: Patient[]; selectedId: string | null; onSelect: (id: string) => void }

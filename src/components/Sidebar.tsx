@@ -1,3 +1,5 @@
+// The left column: clinic name, section links, the disclaimer and the signed-in nurse.
+// Only one section exists so far. A link for a later week is added when its page exists.
 type Props = { email?: string; onSignOut?: () => void }
 
 export function Sidebar({ email, onSignOut }: Props) {

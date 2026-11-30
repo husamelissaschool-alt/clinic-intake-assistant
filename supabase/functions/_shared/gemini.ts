@@ -1,9 +1,17 @@
+// NEW IN WEEK 2. This file did not exist in the baseline.
+//
 // The adapter: the one file that knows which provider and which model the app uses.
-// If the model is renamed or retired, this is the only place to change.
+// If the model is renamed or retired, this is the only place to change. The rest of the backend
+// only knows "give me text for these instructions and this input", which is what generateText does.
+//
+// This file runs on the server (Deno, inside the Edge Function). It is never sent to a browser.
 
+/** The model every call uses. A small, fast model is enough for three lines of plain text. */
 export const MODEL = 'gemini-3.5-flash-lite'
+/** Google's Interactions API. One POST per summary. */
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 
+/** What the adapter returns: the text, plus the token counts the provider reported. */
 export type Generated = {
   text: string
   usage: { inputTokens: number; outputTokens: number; totalTokens: number }
@@ -19,16 +27,18 @@ export class ProviderError extends Error {
 }
 
 type Options = {
-  apiKey: string
-  system: string
-  input: string
-  maxOutputTokens?: number
+  apiKey: string // read from the function's secrets by index.ts; never written in code
+  system: string // the instructions: who the model is and what shape the answer takes
+  input: string // the text to work on: here, one intake form
+  maxOutputTokens?: number // a ceiling on the answer's length, and so on its cost
   fetchFn?: typeof fetch // replaced by a fake in the tests, so they need no key and no network
 }
 
+/** Sends one request to the model and returns its text. Throws ProviderError on any failure. */
 export async function generateText(opts: Options): Promise<Generated> {
   const response = await (opts.fetchFn ?? fetch)(ENDPOINT, {
     method: 'POST',
+    // The key travels in a header, never in the URL, so it does not end up in address logs.
     headers: { 'x-goog-api-key': opts.apiKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: MODEL,
@@ -38,10 +48,12 @@ export async function generateText(opts: Options): Promise<Generated> {
       store: false, // do not keep this exchange on Google's side for later turns
     }),
   })
+  // A non-2xx status (bad key, quota, outage) becomes one error type the handler knows how to map.
   if (!response.ok) throw new ProviderError(response.status, `The model answered with status ${response.status}.`)
 
   const data = await response.json()
   // The answer is not at a fixed position: a "thought" step can come first.
+  // Find the model_output step and join its text parts.
   const step = (data.steps ?? []).find((s: { type: string }) => s.type === 'model_output')
   const text = (step?.content ?? [])
     .filter((c: { type: string }) => c.type === 'text')
@@ -53,6 +65,7 @@ export async function generateText(opts: Options): Promise<Generated> {
   return {
     text,
     usage: {
+      // Missing counts become 0 rather than undefined, so the card can always print numbers.
       inputTokens: data.usage?.total_input_tokens ?? 0,
       outputTokens: data.usage?.total_output_tokens ?? 0,
       totalTokens: data.usage?.total_tokens ?? 0,

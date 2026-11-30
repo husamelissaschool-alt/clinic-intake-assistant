@@ -1,5 +1,7 @@
+// The right card: the intake form as the patient filled it in. Nothing in it is written by AI.
 import type { Patient } from '../lib/types'
 
+/** One label and value pair in the form. */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="field">
