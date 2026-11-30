@@ -1,6 +1,6 @@
 # Clinic Intake Assistant: Project Notes for Other Chats
 
-Last updated November 29, 2026 by Husam El-Issa. A live copy of these notes is also at
+Last updated November 30, 2026 by Husam El-Issa. A live copy of these notes is also at
 <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je>. When one copy changes, change the other.
 
 ## What this project is
@@ -25,7 +25,7 @@ is a teaching example, not a medical product, and that disclaimer is printed on 
 |---|---|
 | Public GitHub repository | <https://github.com/husamelissaschool-alt/clinic-intake-assistant> (account `husamelissaschool-alt`) |
 | Branch | `main` only. No other branches. |
-| Tags | `baseline` at commit eecdf73, `week-2` at commit bd2b348 |
+| Tags | `baseline` at commit eecdf73. `week-2` at the tip of `main` as of November 30, 2026, the commit that includes the sidebar fix, the comments and these notes. |
 | Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> (`week-2` is marked Latest, `baseline` is not) |
 | Compare view for Week 2 | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2> |
 | Local clone on the computer named devsam | `C:\Users\Husam\OneDrive\Documents\Claude\UCSD - Building LLM-Powered Applications - CSE-X414.22\clinic-intake-assistant` |
@@ -55,7 +55,7 @@ In Week 2 the lesson is the shape, not the feature: browser to Edge Function to 
 key and the instructions on the server. The browser sends only the form text, and the text
 leaves out the patient's name, contact details and insurance numbers.
 
-## State as of November 29, 2026
+## State as of November 30, 2026
 
 **Done.**
 
@@ -74,12 +74,13 @@ leaves out the patient's name, contact details and insurance numbers.
   demo script, the new feature with a diagram, the code changes file by file, how to make them
   with Claude Code or Codex, and a pre-release checklist.
 
+- On November 30, 2026 the `week-2` tag and release were moved from bd2b348 to the tip of `main`,
+  so the release zip includes the sidebar fix, the comments and these notes. The tag was deleted
+  and created again; no commit was changed. Anyone who fetched the old tag needs
+  `git fetch --tags --force` once.
+
 **Open.**
 
-- `main` is two commits ahead of the `week-2` tag (06aea13 and 3715575). The `week-2` release
-  zip still points at bd2b348, so students who download it get neither the sidebar fix nor the
-  comments. Decision pending: move the `week-2` tag and release to 3715575, or let the next
-  week's release carry both changes.
 - Week 3 content has not been started.
 
 ## Rules and conventions every chat must follow
