@@ -1,10 +1,11 @@
 // NEW IN WEEK 2. This file did not exist in the baseline.
 //
-// The Settings panel: where the person running the app pastes their own Gemini key, once.
-// The key goes to the server and is stored there. The panel shows only whether a key exists and
-// its last four characters. The input is a password field so the key is not on screen in class.
-import { useState, type FormEvent } from 'react'
-import { saveGeminiKey, type SettingsInfo } from './settings'
+// The Settings panel: where the person running the app pastes their own Gemini key, once, and
+// can change which model is called. Both go to the server and are stored there. The panel shows
+// only whether a key exists and its last four characters. The key input is a password field so
+// the key is not on screen in class. The model name is not secret and is shown in full.
+import { useEffect, useState, type FormEvent } from 'react'
+import { saveSettings, type SettingsInfo } from './settings'
 
 type Props = {
   info: SettingsInfo | null // what the server last told us, or null while loading
@@ -14,27 +15,46 @@ type Props = {
 
 /** Where to get a key. Google's AI Studio gives one free with a Google account. */
 const KEY_PAGE = 'https://aistudio.google.com/apikey'
+/** Where Google lists the models that exist today and their names. */
+const MODELS_PAGE = 'https://ai.google.dev/gemini-api/docs/models'
 
 export function SettingsPanel({ info, onChange, onClose }: Props) {
   const [key, setKey] = useState('')
+  const [model, setModel] = useState(info?.model.name ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  /** Sends what is in the box to the server. An empty box with Remove clears the saved key. */
-  async function submit(value: string, e?: FormEvent) {
+  // When the server's answer arrives after the panel opened, show the model name it reports.
+  useEffect(() => {
+    if (info) setModel(info.model.name)
+  }, [info])
+
+  /** Sends the changes to the server. Nothing is sent for a field that did not change. */
+  async function save(e?: FormEvent) {
     e?.preventDefault()
+    const changes: { geminiApiKey?: string; geminiModel?: string } = {}
+    if (key.trim()) changes.geminiApiKey = key
+    // Typing the default name, or nothing, means "use the default": send an empty string, which
+    // removes the saved name so the server falls back to the constant in gemini.ts.
+    if (info && model.trim() !== info.model.name) changes.geminiModel = model.trim() === info.model.default ? '' : model
+    if (Object.keys(changes).length === 0) return
+    await send(changes)
+    setKey('')
+  }
+
+  /** One request to the server, with the error shown in the panel if it refuses. */
+  async function send(changes: { geminiApiKey?: string; geminiModel?: string }) {
     setBusy(true)
     setError('')
     try {
-      onChange(await saveGeminiKey(value))
-      setKey('')
+      onChange(await saveSettings(changes))
     } catch (err) {
       setError((err as Error).message)
     }
     setBusy(false)
   }
 
-  const status = !info
+  const keyStatus = !info
     ? 'Loading.'
     : !info.geminiKey.saved
       ? 'No key saved. The Summarize button will not work until you add one.'
@@ -42,20 +62,31 @@ export function SettingsPanel({ info, onChange, onClose }: Props) {
         ? `Using the key from the GEMINI_API_KEY environment variable (ends in ${info.geminiKey.hint}).`
         : `A key is saved on this computer (ends in ${info.geminiKey.hint}).`
 
+  const modelStatus = !info
+    ? ''
+    : info.model.source === 'default'
+      ? `Using the default model, ${info.model.default}.`
+      : info.model.source === 'environment'
+        ? `Using ${info.model.name} from the GEMINI_MODEL environment variable.`
+        : `Using ${info.model.name}, saved on this computer. The default is ${info.model.default}.`
+
+  const fromEnvironment = (source: string | null | undefined) => source === 'environment'
+
   return (
     <div className="settings-backdrop" onClick={onClose}>
       {/* Clicks inside the panel must not close it, so they stop here. */}
-      <form className="card settings" onClick={(e) => e.stopPropagation()} onSubmit={(e) => submit(key, e)} aria-label="Settings">
+      <form className="card settings" onClick={(e) => e.stopPropagation()} onSubmit={save} aria-label="Settings">
         <div className="card-head">
           <h2>Settings</h2>
           <button type="button" className="link dark" onClick={onClose}>Close</button>
         </div>
+
         <p className="muted">
-          The assistant uses {info?.model ?? 'Gemini'} through your own Google key. Get a free key at{' '}
+          The assistant uses Gemini through your own Google key. Get a free key at{' '}
           <a href={KEY_PAGE} target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>, paste it here and save.
           It is stored on this computer by the server, in a file Git ignores. The page never keeps it.
         </p>
-        <p className="notice">{status}</p>
+        <p className="notice">{keyStatus}</p>
         <label>
           Gemini API key
           <input
@@ -64,14 +95,39 @@ export function SettingsPanel({ info, onChange, onClose }: Props) {
             placeholder="Paste a key"
             value={key}
             onChange={(e) => setKey(e.target.value)}
-            disabled={busy || info?.geminiKey.source === 'environment'}
+            disabled={busy || fromEnvironment(info?.geminiKey.source)}
           />
         </label>
+
+        <p className="muted">
+          Models get retired. If the assistant says the model is not available, type the name of a current one
+          from <a href={MODELS_PAGE} target="_blank" rel="noreferrer">Google's model list</a> and save. Leave it as the
+          default otherwise.
+        </p>
+        {modelStatus && <p className="notice">{modelStatus}</p>}
+        <label>
+          Model
+          <span className="field-row">
+            <input
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={info?.model.default ?? 'gemini-…'}
+              value={model}
+              onChange={(e) => setModel(e.target.value)}
+              disabled={busy || !info || fromEnvironment(info.model.source)}
+            />
+            {info && info.model.source !== 'environment' && model !== info.model.default && (
+              <button type="button" className="link dark" onClick={() => setModel(info.model.default)}>Use default</button>
+            )}
+          </span>
+        </label>
+
         {error && <p className="notice error">{error}</p>}
         <div className="actions">
-          <button className="primary" disabled={busy || key.trim() === ''}>Save key</button>
+          <button className="primary" disabled={busy || (key.trim() === '' && (!info || model.trim() === info.model.name))}>Save</button>
           {info?.geminiKey.source === 'settings' && (
-            <button type="button" className="secondary" disabled={busy} onClick={() => submit('')}>Remove saved key</button>
+            <button type="button" className="secondary" disabled={busy} onClick={() => send({ geminiApiKey: '' })}>Remove saved key</button>
           )}
         </div>
       </form>

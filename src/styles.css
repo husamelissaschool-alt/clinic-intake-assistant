@@ -90,4 +90,6 @@ button { font: inherit; cursor: pointer; }
 .settings label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
 .settings input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
 .settings .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.settings .field-row { display: flex; gap: 10px; align-items: center; }
+.settings .field-row input { flex: 1; min-width: 0; }
 /* ── end Week 2 ── */

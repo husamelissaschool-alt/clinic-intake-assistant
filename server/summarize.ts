@@ -37,8 +37,10 @@ export type Deps = {
   findPatient: (id: string) => Patient | undefined
   /** The saved Gemini key, or undefined when none is saved yet. */
   apiKey: string | undefined
+  /** The model name to call: from Settings, the environment, or the default in gemini.ts. */
+  model: string
   /** Asks a model for text. index.ts wires this to gemini.ts; the tests pass a fake. */
-  generate: (apiKey: string, system: string, input: string) => Promise<Generated>
+  generate: (apiKey: string, model: string, system: string, input: string) => Promise<Generated>
 }
 
 /** Checks the request, asks the model and shapes the reply. Never throws. */
@@ -67,7 +69,7 @@ export async function summarize(payload: unknown, deps: Deps): Promise<Result> {
 
   try {
     // Job 5: call the model with the server's instructions and the server's key.
-    const result = await deps.generate(deps.apiKey, SYSTEM_INSTRUCTION, text)
+    const result = await deps.generate(deps.apiKey, deps.model, SYSTEM_INSTRUCTION, text)
     // Job 6: return only what the page needs. The raw provider response stays on the server.
     return { status: 200, body: { summary: result.text, usage: result.usage } }
   } catch (error) {
@@ -81,6 +83,10 @@ export async function summarize(payload: unknown, deps: Deps): Promise<Result> {
       if (error.status === 400 || error.status === 401 || error.status === 403) {
         // The provider refused the key itself. The most common mistake in class: a typo in the key.
         return { status: 401, body: { error: 'Google did not accept the Gemini key. Check it in Settings.' } }
+      }
+      if (error.status === 404) {
+        // The provider does not know the model. Models get retired; the name can be changed in Settings.
+        return { status: 404, body: { error: `The model ${deps.model} is not available. Change it in Settings.` } }
       }
     }
     // Everything else: log the detail for the developer, tell the nurse the form is safe.

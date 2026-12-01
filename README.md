@@ -47,6 +47,15 @@ environment variable `GEMINI_API_KEY` before `npm run dev` works too and wins ov
 Until a key is saved, the button is disabled and a note under the patient's name says why. The
 app never invents a summary.
 
+## If the model is retired
+
+Models get retired, and the app should not die with them. The Settings panel shows which model
+is in use. If the assistant answers "The model … is not available", open Settings, type the name
+of a current model from [Google's model list](https://ai.google.dev/gemini-api/docs/models) in
+the **Model** field, and save. Nothing else changes: the name is stored next to the key, and
+**Use default** puts it back. The default itself is one constant in `server/gemini.ts`. The
+environment variable `GEMINI_MODEL` overrides both, for people who prefer a terminal.
+
 ## How it is put together
 
 ```
@@ -63,7 +72,8 @@ src/                                           server/                       ser
   contact details and insurance numbers.
 - **The database** is SQLite, which is built into Node.js. It is one file, created from
   `server/schema.sql` and `server/seed.sql` the first time the server starts.
-- **The model** is `gemini-3.5-flash-lite`, named in exactly one file, `server/gemini.ts`.
+- **The model** is a Gemini model with a default named in exactly one file, `server/gemini.ts`.
+  Settings shows which one is in use and lets you change it without touching code.
 
 ## Test the server without a key
 
@@ -105,14 +115,14 @@ On your own computer, `git diff baseline week-2` shows the same thing.
 | `src/components/` | The screens |
 | `src/lib/` | Loading data from the server, formatting, the shared row types |
 | `src/features/summarize/` | Week 2: the button's request and the summary card |
-| `src/features/settings/` | Week 2: the Settings panel and its two requests |
+| `src/features/settings/` | Week 2: the Settings panel (key and model) and its two requests |
 | `server/index.ts` | The server and its routes |
 | `server/db.ts` | The only file that speaks SQL |
 | `server/schema.sql`, `server/seed.sql` | The two tables and the six fictional patients |
 | `server/summarize.ts` | Week 2: the feature's logic, testable without Express |
 | `server/formText.ts` | Week 2: the text the model reads, with the identifying details left out |
 | `server/gemini.ts` | Week 2: the adapter, the one file with the model name and the provider call |
-| `server/settings.ts` | Week 2: where the key is kept |
+| `server/settings.ts` | Week 2: where the key and the model name are kept |
 | `server/tests/` | Week 2: the tests, with the fake model |
 | `server/data/` | The database file and the settings file. Created by the server, ignored by Git |
 

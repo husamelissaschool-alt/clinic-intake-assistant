@@ -15,8 +15,8 @@ import { fileURLToPath } from 'node:url'
 import { listPatients, openDatabase } from './db.ts'
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { toPatients } from '../src/lib/format.ts'
-import { generateText, MODEL } from './gemini.ts'
-import { getGeminiKey, keyStatus, readSettings, writeSettings } from './settings.ts'
+import { generateText } from './gemini.ts'
+import { getGeminiKey, getGeminiModel, keyStatus, modelStatus, readSettings, writeSettings } from './settings.ts'
 import { summarize } from './summarize.ts'
 // ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
 
@@ -40,26 +40,40 @@ app.get('/api/patients', (_req, res) => {
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 /** What the Settings panel shows: the model in use and whether a key is saved. Never the key. */
 app.get('/api/settings', (_req, res) => {
-  res.json({ model: MODEL, geminiKey: keyStatus() })
+  res.json({ model: modelStatus(), geminiKey: keyStatus() })
 })
 
-/** Saves a new Gemini key, or removes the saved one when the key sent is empty. */
+/**
+ * Saves what the Settings panel sends: a new key, a new model name, or both. An empty string
+ * removes the saved value, which puts the model back on its default. A field left out is not
+ * touched, so the panel can change one without resending the other.
+ */
 app.put('/api/settings', (req, res) => {
-  const key = (req.body as { geminiApiKey?: unknown } | null)?.geminiApiKey
-  if (typeof key !== 'string') {
-    res.status(400).json({ error: 'Send the key as text in a field called geminiApiKey.' })
-    return
-  }
-  const trimmed = key.trim()
-  if (trimmed && /\s/.test(trimmed)) {
-    res.status(400).json({ error: 'A key has no spaces in it. Check what you pasted.' })
-    return
-  }
+  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown }
   const settings = readSettings()
-  if (trimmed) settings.geminiApiKey = trimmed
-  else delete settings.geminiApiKey
+  let changed = false
+  for (const field of ['geminiApiKey', 'geminiModel'] as const) {
+    if (!(field in body)) continue
+    const value = body[field]
+    if (typeof value !== 'string') {
+      res.status(400).json({ error: `Send ${field} as text.` })
+      return
+    }
+    const trimmed = value.trim()
+    if (trimmed && /\s/.test(trimmed)) {
+      res.status(400).json({ error: `A ${field === 'geminiApiKey' ? 'key' : 'model name'} has no spaces in it. Check what you pasted.` })
+      return
+    }
+    if (trimmed) settings[field] = trimmed
+    else delete settings[field]
+    changed = true
+  }
+  if (!changed) {
+    res.status(400).json({ error: 'Send geminiApiKey, geminiModel or both.' })
+    return
+  }
   writeSettings(settings)
-  res.json({ model: MODEL, geminiKey: keyStatus() })
+  res.json({ model: modelStatus(), geminiKey: keyStatus() })
 })
 
 /**
@@ -71,7 +85,8 @@ app.post('/api/summarize', async (req, res) => {
     // Six patients is small enough to load them all and pick one. A bigger clinic would query by id.
     findPatient: (id) => toPatients(listPatients(db)).find((p) => p.id === id),
     apiKey: getGeminiKey(),
-    generate: (apiKey, system, input) => generateText({ apiKey, system, input }),
+    model: getGeminiModel(),
+    generate: (apiKey, model, system, input) => generateText({ apiKey, model, system, input }),
   })
   res.status(result.status).json(result.body)
 })

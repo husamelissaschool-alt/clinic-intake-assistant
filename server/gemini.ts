@@ -6,7 +6,11 @@
 //
 // This file runs on the server. It is never sent to a browser, and neither is the key it is given.
 
-/** The model every call uses. A small, fast model is enough for three lines of plain text. */
+/**
+ * The default model. A small, fast model is enough for three lines of plain text.
+ * Models get retired, so the name in use can be changed in Settings (settings.ts) without
+ * touching this file. This constant is the floor: what a fresh copy of the project uses.
+ */
 export const MODEL = 'gemini-3.5-flash-lite'
 /** Google's Interactions API. One POST per summary. */
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions'
@@ -34,6 +38,7 @@ type InteractionResponse = {
 
 type Options = {
   apiKey: string // read from the settings file or the environment by index.ts; never written in code
+  model?: string // the model name to call; the default above when not given
   system: string // the instructions: who the model is and what shape the answer takes
   input: string // the text to work on: here, one intake form
   maxOutputTokens?: number // a ceiling on the answer's length, and so on its cost
@@ -47,7 +52,7 @@ export async function generateText(opts: Options): Promise<Generated> {
     // The key travels in a header, never in the URL, so it does not end up in address logs.
     headers: { 'x-goog-api-key': opts.apiKey, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: MODEL,
+      model: opts.model ?? MODEL,
       system_instruction: opts.system,
       input: opts.input,
       generation_config: { max_output_tokens: opts.maxOutputTokens ?? 1000 },

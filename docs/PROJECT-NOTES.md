@@ -72,7 +72,7 @@ the release points at. A release zip is the whole app, seed included: `npm insta
 | Week | Tag and release | What it adds |
 |---|---|---|
 | Baseline | `baseline` | The front desk with no AI: today's patients and the intake form, served from the local SQLite database. |
-| Week 2 | `week-2` | A **Summarize intake** button. The page asks the local server; the server builds the form text, adds the instructions and the student's Gemini key, calls `gemini-3.5-flash-lite` and returns a three-line summary marked as AI generated. A Settings panel to save the key. Tests with a fake model, `npm test`. |
+| Week 2 | `week-2` | A **Summarize intake** button. The page asks the local server; the server builds the form text, adds the instructions and the student's Gemini key, calls `gemini-3.5-flash-lite` and returns a three-line summary marked as AI generated. A Settings panel to save the key and to change the model name when one is retired. Tests with a fake model, `npm test`. |
 | Week 3 and later | not made yet | Candidates: a second AI feature, a hosted database and sign-in as an optional "take it hosted" week. |
 
 In Week 2 the lesson is the shape, not the feature: browser to our server to the model, with the
@@ -88,7 +88,7 @@ leaves out the patient's name, contact details and insurance numbers.
   patients from the database in the browser.
 - Week 2 was rebuilt on the local server in the commit after it and tagged `week-2` again:
   `POST /api/summarize`, the Gemini adapter, `GET`/`PUT /api/settings`, the Settings panel, and
-  eight tests with a fake model (`npm test`). Checked on devsam: build and tests pass; in the
+  nine tests with a fake model (`npm test`). Checked on devsam: build and tests pass; in the
   browser, with no key the button says to add one in Settings, and with a wrong key the message
   says Google did not accept it. A real summary has not been produced on devsam because no real
   key is saved there.

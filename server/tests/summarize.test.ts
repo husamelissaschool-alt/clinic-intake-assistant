@@ -12,8 +12,8 @@ import { test } from 'node:test'
 import { toPatients } from '../../src/lib/format.ts'
 import type { PatientRow } from '../../src/lib/types.ts'
 import { formText } from '../formText.ts'
-import { generateText, ProviderError } from '../gemini.ts'
-import { getGeminiKey, keyStatus, readSettings, writeSettings } from '../settings.ts'
+import { generateText, MODEL, ProviderError } from '../gemini.ts'
+import { getGeminiKey, getGeminiModel, keyStatus, modelStatus, readSettings, writeSettings } from '../settings.ts'
 import { summarize, SYSTEM_INSTRUCTION, type Deps } from '../summarize.ts'
 
 /** One fictional patient, in the shape the database returns. */
@@ -35,19 +35,19 @@ const usage = { inputTokens: 214, outputTokens: 58, totalTokens: 431 }
 /** A model that always answers the same summary, instantly and for free. */
 const fakeModel = async () => ({ text: 'A three line summary.', usage })
 /** Dependencies that work: a key, a patient lookup that knows p1, and the fake model. */
-const working: Deps = { findPatient: (id) => (id === 'p1' ? patient : undefined), apiKey: 'test-key', generate: fakeModel }
+const working: Deps = { findPatient: (id) => (id === 'p1' ? patient : undefined), apiKey: 'test-key', model: 'test-model', generate: fakeModel }
 
 // Rule: the handler sends the server's instructions and the form text to the model, with the key
-// it was given, and returns exactly { summary, usage } and nothing else.
+// and the model name it was given, and returns exactly { summary, usage } and nothing else.
 test('returns the summary and the token counts', async () => {
   const seen: string[] = []
   const result = await summarize({ patientId: 'p1' }, {
     ...working,
-    generate: async (apiKey, system, input) => { seen.push(apiKey, system, input); return fakeModel() },
+    generate: async (apiKey, model, system, input) => { seen.push(apiKey, model, system, input); return fakeModel() },
   })
   assert.equal(result.status, 200)
   assert.deepEqual(result.body, { summary: 'A three line summary.', usage })
-  assert.deepEqual(seen, ['test-key', SYSTEM_INSTRUCTION, formText(patient)])
+  assert.deepEqual(seen, ['test-key', 'test-model', SYSTEM_INSTRUCTION, formText(patient)])
 })
 
 // Rule: the text sent to the model carries the form, not the person. Name, phone, email,
@@ -83,16 +83,44 @@ test('without a key, says to add one in Settings and does not call the model', a
 })
 
 // Rule: the provider's own error text never reaches the browser, because it can contain the key.
-// 429 maps to "busy", a refused key maps to 401 "check it in Settings", everything else to 502.
+// 429 maps to "busy", a refused key maps to 401 "check it in Settings", an unknown model maps to
+// 404 naming the model so it can be changed in Settings, everything else to 502.
 test('hides provider errors from the browser', async () => {
   const failingWith = (status: number): Deps => ({ ...working, generate: async () => { throw new ProviderError(status, 'quota_exceeded for key AIza-secret') } })
   const busy = await summarize({ patientId: 'p1' }, failingWith(429))
   const badKey = await summarize({ patientId: 'p1' }, failingWith(400))
+  const gone = await summarize({ patientId: 'p1' }, failingWith(404))
   const down = await summarize({ patientId: 'p1' }, failingWith(503))
   assert.equal(busy.status, 429)
   assert.equal(badKey.status, 401)
+  assert.equal(gone.status, 404)
+  assert.match(String(gone.body.error), /test-model/)
+  assert.match(String(gone.body.error), /Settings/)
   assert.equal(down.status, 502)
-  assert.ok(!JSON.stringify([busy.body, badKey.body, down.body]).includes('AIza'))
+  assert.ok(!JSON.stringify([busy.body, badKey.body, gone.body, down.body]).includes('AIza'))
+})
+
+// Rule: the model name has three layers: the environment, then the settings file, then the
+// default in gemini.ts. A fresh copy with no settings uses the default.
+test('the model falls back to the default and can be changed in the settings file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'clinic-model-'))
+  const path = join(dir, 'settings.json')
+  const savedModel = process.env.GEMINI_MODEL
+  delete process.env.GEMINI_MODEL
+  try {
+    assert.equal(getGeminiModel(path), MODEL)
+    assert.deepEqual(modelStatus(path), { name: MODEL, source: 'default', default: MODEL })
+    writeSettings({ geminiModel: 'another-model' }, path)
+    assert.equal(getGeminiModel(path), 'another-model')
+    assert.equal(modelStatus(path).source, 'settings')
+    process.env.GEMINI_MODEL = 'env-model'
+    assert.equal(getGeminiModel(path), 'env-model')
+    assert.equal(modelStatus(path).source, 'environment')
+  } finally {
+    if (savedModel !== undefined) process.env.GEMINI_MODEL = savedModel
+    else delete process.env.GEMINI_MODEL
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 // Rule: the key is stored on the server and the page only ever learns a four-character hint.
@@ -127,11 +155,12 @@ test('the adapter sends the key in a header, turns storage off and finds the ans
       usage: { total_input_tokens: 8, total_output_tokens: 12, total_tokens: 197 },
     }), { status: 200 })
   }) as unknown as typeof fetch
-  const result = await generateText({ apiKey: 'test-key', system: 'Be brief.', input: 'Hello', fetchFn })
+  const result = await generateText({ apiKey: 'test-key', model: 'chosen-model', system: 'Be brief.', input: 'Hello', fetchFn })
   assert.deepEqual(result, { text: 'The answer.', usage: { inputTokens: 8, outputTokens: 12, totalTokens: 197 } })
   const body = JSON.parse(request!.init.body as string)
   assert.equal(request!.url, 'https://generativelanguage.googleapis.com/v1beta/interactions')
   assert.equal((request!.init.headers as Record<string, string>)['x-goog-api-key'], 'test-key')
+  assert.equal(body.model, 'chosen-model')
   assert.equal(body.store, false)
   assert.equal(body.system_instruction, 'Be brief.')
   assert.ok(!request!.url.includes('test-key'))
