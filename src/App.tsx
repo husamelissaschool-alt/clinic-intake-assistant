@@ -66,6 +66,11 @@ export default function App() {
   }, [])
 
   const selected = patients.find((p) => p.id === selectedId) ?? null
+  // ── Week 2 ───────────────────────────────────────────────────────────────────────────────────
+  // True once the server has said that no key is saved. While settings are still loading it is
+  // false, so the button does not flicker off and on.
+  const noKey = settings !== null && !settings.geminiKey.saved
+  // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
   return (
     <div className="app">
       <Sidebar />
@@ -87,15 +92,28 @@ export default function App() {
           <PatientList patients={patients} selectedId={selectedId} onSelect={setSelectedId} />
           {selected && (
             <section className="detail" aria-label="Selected patient">
-              {/* ── Week 2: the button goes in the header's `actions` slot, which the baseline left empty. */}
+              {/* ── Week 2: the button goes in the header's `actions` slot, which the baseline left empty.
+                  Without a key there is nothing to call, so the button is off and the note under the
+                  header says why. Nothing on screen should look like it works when it cannot. */}
               <PatientHeader
                 patient={selected}
                 actions={
-                  <button className="primary" disabled={busyId !== null} onClick={() => summarize(selected)}>
+                  <button
+                    className="primary"
+                    disabled={noKey || busyId !== null}
+                    title={noKey ? 'Add a Gemini key in Settings first' : undefined}
+                    onClick={() => summarize(selected)}
+                  >
                     {summaries[selected.id] ? 'Summarize again' : 'Summarize intake'}
                   </button>
                 }
               />
+              {noKey && (
+                <p className="notice">
+                  Summarize is off until a Gemini key is saved.{' '}
+                  <button className="link dark" onClick={() => setSettingsOpen(true)}>Open Settings</button> to add one.
+                </p>
+              )}
               {/* ── Week 2: the card sits between the header and the form. It is empty until the nurse asks. */}
               <SummaryCard summary={summaries[selected.id]} error={summaryErrors[selected.id]} busy={busyId === selected.id} />
               {/* ── end Week 2 */}

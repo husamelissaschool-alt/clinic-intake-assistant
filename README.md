@@ -44,8 +44,8 @@ The key is stored by the server in `server/data/settings.json`, which Git ignore
 ever learns that a key exists and its last four characters. If you prefer a terminal, setting the
 environment variable `GEMINI_API_KEY` before `npm run dev` works too and wins over the saved key.
 
-Until a key is saved, the button answers with a message that says so. The app never invents a
-summary.
+Until a key is saved, the button is disabled and a note under the patient's name says why. The
+app never invents a summary.
 
 ## How it is put together
 
