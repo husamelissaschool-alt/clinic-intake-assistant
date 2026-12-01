@@ -18,6 +18,8 @@ type Props = {
 const KEY_PAGE = 'https://aistudio.google.com/apikey'
 /** Where Google lists the models that exist today and their names. */
 const MODELS_PAGE = 'https://ai.google.dev/gemini-api/docs/models'
+/** Where Google says which models have a free tier. Pick one marked "Free of charge". */
+const PRICING_PAGE = 'https://ai.google.dev/gemini-api/docs/pricing'
 
 export function SettingsPanel({ info, onChange, onClose }: Props) {
   const [key, setKey] = useState('')
@@ -113,9 +115,10 @@ export function SettingsPanel({ info, onChange, onClose }: Props) {
 
         <h3>Model</h3>
         <p className="muted">
-          Models get retired. If the assistant says the model is not available, type the name of a current one
-          from <a href={MODELS_PAGE} target="_blank" rel="noreferrer">Google's model list</a> and save. Leave it as the
-          default otherwise.
+          Models get retired. If the assistant says the model is not available, type the ID of a current one
+          from <a href={MODELS_PAGE} target="_blank" rel="noreferrer">Google's model list</a> and save. Pick a model marked
+          Stable, and check that <a href={PRICING_PAGE} target="_blank" rel="noreferrer">the pricing page</a> shows it as
+          free of charge. Leave it as the default otherwise.
         </p>
         {modelStatus && <p className="notice">{modelStatus}</p>}
         <label>
