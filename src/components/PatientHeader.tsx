@@ -8,9 +8,11 @@ export function PatientHeader({ patient, actions }: { patient: Patient; actions?
     <div className="card patient-head">
       <span className="avatar large">{patient.initials}</span>
       <div className="grow">
-        <h2>{patient.fullName}</h2>
+        <h2>
+          {patient.fullName} <span className="record">Record {patient.record_no}</span>
+        </h2>
         <p className="muted">
-          {patient.sex}, {patient.age} · Born {longDate(patient.date_of_birth)} · Record {patient.record_no}
+          {patient.sex}, {patient.age} · Born {longDate(patient.date_of_birth)}
         </p>
       </div>
       {actions}

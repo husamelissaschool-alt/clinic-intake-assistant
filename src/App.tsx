@@ -5,10 +5,11 @@
 // in this file sits between a "Week 2" and an "end Week 2" marker, so you can see exactly what
 // the week added.
 import { useEffect, useState } from 'react'
+import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
 import { PatientHeader } from './components/PatientHeader'
 import { PatientList } from './components/PatientList'
-import { Sidebar } from './components/Sidebar'
+import { TopBar } from './components/TopBar'
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { SettingsPanel } from './features/settings/SettingsPanel'
 import { loadSettings, type SettingsInfo } from './features/settings/settings'
@@ -73,20 +74,24 @@ export default function App() {
   // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
   return (
     <div className="app">
-      <Sidebar />
+      <TopBar
+        actions={
+          // ── Week 2: the key status and the Settings button live in the top bar's slot.
+          <>
+            {settings && !settings.geminiKey.saved && <span className="pill warn">No Gemini key saved</span>}
+            {settings && settings.geminiKey.saved && <span className="pill ok">Key saved · {settings.geminiKey.hint}</span>}
+            <button className="secondary" onClick={() => setSettingsOpen(true)}>Settings</button>
+          </>
+          // ── end Week 2
+        }
+      />
       <main className="main">
-        <header className="topbar">
+        <div className="page-head">
           <div>
             <h1>Front desk</h1>
-            <p>Tuesday, January 19 · Morning clinic</p>
+            <p>Tuesday, January 19 · Morning clinic{patients.length > 0 && ` · ${patients.length} patients`}</p>
           </div>
-          {/* ── Week 2: the Settings button, and a reminder when no key is saved yet. */}
-          <div className="topbar-actions">
-            {settings && !settings.geminiKey.saved && <span className="pill warn">No Gemini key saved</span>}
-            <button className="secondary" onClick={() => setSettingsOpen(true)}>Settings</button>
-          </div>
-          {/* ── end Week 2 */}
-        </header>
+        </div>
         {error && <p className="notice error">{error}</p>}
         <div className="columns">
           <PatientList patients={patients} selectedId={selectedId} onSelect={setSelectedId} />
@@ -104,6 +109,7 @@ export default function App() {
                     title={noKey ? 'Add a Gemini key in Settings first' : undefined}
                     onClick={() => summarize(selected)}
                   >
+                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM5 14l.7 2 2 .7-2 .7L5 19l-.7-1.9-2-.7 2-.7L5 14z"/></svg>
                     {summaries[selected.id] ? 'Summarize again' : 'Summarize intake'}
                   </button>
                 }
@@ -111,7 +117,7 @@ export default function App() {
               {noKey && (
                 <p className="notice">
                   Summarize is off until a Gemini key is saved.{' '}
-                  <button className="link dark" onClick={() => setSettingsOpen(true)}>Open Settings</button> to add one.
+                  <button className="link" onClick={() => setSettingsOpen(true)}>Open Settings</button> to add one.
                 </p>
               )}
               {/* ── Week 2: the card sits between the header and the form. It is empty until the nurse asks. */}
@@ -122,6 +128,7 @@ export default function App() {
           )}
         </div>
       </main>
+      <Footer />
       {/* ── Week 2: the Settings panel, shown over the page when open. */}
       {settingsOpen && <SettingsPanel info={settings} onChange={setSettings} onClose={() => setSettingsOpen(false)} />}
       {/* ── end Week 2 */}

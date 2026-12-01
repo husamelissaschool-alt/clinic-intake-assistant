@@ -92,6 +92,11 @@ leaves out the patient's name, contact details and insurance numbers.
   browser, with no key the button says to add one in Settings, and with a wrong key the message
   says Google did not accept it. A real summary has not been produced on devsam because no real
   key is saved there.
+- On December 1 the look was redone after a design review: a white top bar with a logo mark instead
+  of the blue sidebar, Plus Jakarta Sans from Google Fonts (system font when offline), white cards
+  with icon tiles and badge pills, a blue footer with the disclaimer, and the record number shown
+  bold next to the name and on the form. The `baseline` release keeps the old look; `week-2` was
+  moved to include the new one, and the README says the restyle carries no Week 2 markers.
 - The Supabase version (sign-in, Edge Function, Postgres migration) is still in Git history at
   commit 8099f8f and earlier.
 

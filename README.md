@@ -103,6 +103,11 @@ comment, so you can see exactly what the week added without reading a diff. Two 
 carry such comments: `package.json` gained the `test` script, and this README gained the
 paragraphs that mention Week 2.
 
+One thing to know when reading the diff: the look of the app changed after the baseline was
+tagged (a white top bar, a footer, a logo mark, new type and colors). Those files carry no Week 2
+markers because they are not part of the feature. The markers are the reliable guide to what
+Week 2 added.
+
 To see the same changes side by side with the previous version, open the comparison on GitHub:
 <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>.
 On your own computer, `git diff baseline week-2` shows the same thing.
