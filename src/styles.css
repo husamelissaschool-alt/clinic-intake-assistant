@@ -105,4 +105,9 @@ button { font: inherit; cursor: pointer; }
 .settings .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .settings .field-row { display: flex; gap: 10px; align-items: center; }
 .settings .field-row input { flex: 1; min-width: 0; }
+.settings h3 { margin: 6px 0 0; font-size: 14px; font-weight: 700; }
+.settings .about { padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.settings .about-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.settings .about h3 { margin: 0; font-size: 15px; }
+.settings .about p { font-size: 14px; }
 /* ── end Week 2 ── */

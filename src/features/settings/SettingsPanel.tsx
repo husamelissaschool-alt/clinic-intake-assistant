@@ -5,6 +5,7 @@
 // only whether a key exists and its last four characters. The key input is a password field so
 // the key is not on screen in class. The model name is not secret and is shown in full.
 import { useEffect, useState, type FormEvent } from 'react'
+import { ABOUT } from '../../about'
 import { saveSettings, type SettingsInfo } from './settings'
 
 type Props = {
@@ -81,6 +82,16 @@ export function SettingsPanel({ info, onChange, onClose }: Props) {
           <button type="button" className="link dark" onClick={onClose}>Close</button>
         </div>
 
+        {/* Which version this is. The text comes from src/about.ts, which each week updates. */}
+        <section className="about" aria-label="About this version">
+          <div className="about-head">
+            <span className="pill">{ABOUT.week}</span>
+            <h3>{ABOUT.app} · {ABOUT.feature}</h3>
+          </div>
+          <p className="muted">{ABOUT.description}</p>
+        </section>
+
+        <h3>Gemini API key</h3>
         <p className="muted">
           The assistant uses Gemini through your own Google key. Get a free key at{' '}
           <a href={KEY_PAGE} target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>, paste it here and save.
@@ -99,6 +110,7 @@ export function SettingsPanel({ info, onChange, onClose }: Props) {
           />
         </label>
 
+        <h3>Model</h3>
         <p className="muted">
           Models get retired. If the assistant says the model is not available, type the name of a current one
           from <a href={MODELS_PAGE} target="_blank" rel="noreferrer">Google's model list</a> and save. Leave it as the
@@ -106,7 +118,7 @@ export function SettingsPanel({ info, onChange, onClose }: Props) {
         </p>
         {modelStatus && <p className="notice">{modelStatus}</p>}
         <label>
-          Model
+          Model name
           <span className="field-row">
             <input
               type="text"
