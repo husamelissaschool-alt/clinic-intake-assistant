@@ -18,12 +18,11 @@ export function IntakeForm({ patient }: { patient: Patient }) {
   return (
     <div className="card form">
       <div className="card-head">
-        <h2>
-          Intake form <span className="record">Record {patient.record_no}</span>
-        </h2>
+        <h2>Intake form</h2>
       </div>
       <dl>
-        <Field label="Patient">{patient.fullName} · Record {patient.record_no}</Field>
+        <Field label="Patient">{patient.fullName}</Field>
+        <Field label="Record number"><strong>{patient.record_no}</strong></Field>
         <Field label="Age · Sex">{patient.age} · {patient.sex} · Born {longDate(patient.date_of_birth)}</Field>
         <Field label="Reason for visit">{f.reason}</Field>
         <Field label="When it started">{f.started} · Discomfort {f.pain_score} out of 10</Field>
