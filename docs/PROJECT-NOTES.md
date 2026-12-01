@@ -101,7 +101,7 @@ leaves out the patient's name, contact details and insurance numbers.
   commit 8099f8f and earlier.
 
 - On December 1, 2026 the old tags were deleted on GitHub and the new ones pushed: `baseline`
-  at 9fce171 and `week-2` at 05a7ccd. GitHub had turned both releases into drafts; both were
+  at 9fce171 and `week-2` at 209980b. GitHub had turned both releases into drafts; both were
   published again on the new tags with new descriptions, `week-2` marked Latest. Verified
   through the GitHub API. Any clone that fetched the old tags needs `git fetch --tags --force`
   once.
