@@ -21,7 +21,6 @@ export function IntakeForm({ patient }: { patient: Patient }) {
         <h2>
           Intake form <span className="record">Record {patient.record_no}</span>
         </h2>
-        <span className="pill">In the patient's words</span>
       </div>
       <dl>
         <Field label="Patient">{patient.fullName} · Record {patient.record_no}</Field>
