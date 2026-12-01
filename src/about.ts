@@ -3,11 +3,11 @@
 // file: that is the whole change for the description block.
 export const ABOUT = {
   app: 'Clinic Intake Assistant',
-  week: 'Week 2',
-  feature: 'Summarize an intake form',
+  week: 'Week 1',
+  feature: 'The front desk, no AI yet',
   description:
-    'The front desk for Harbor Clinic with one AI feature: a Summarize intake button that asks the ' +
-    'local server for a three-line summary of the selected patient\'s form. The server builds the ' +
-    'text, adds the instructions and your Gemini key, and calls the model. Everything runs on this ' +
+    'The front desk for Harbor Clinic: today\'s patients on the left and the selected patient\'s ' +
+    'intake form on the right, served by a small local server from a SQLite database. This is the ' +
+    'starting point. Each week of the course adds one AI feature to it. Everything runs on this ' +
     'computer, and every patient is fictional.',
 }

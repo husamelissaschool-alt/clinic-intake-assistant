@@ -111,13 +111,3 @@ button { font: inherit; cursor: pointer; }
 .settings .about-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .settings .about h3 { margin: 0; font-size: 15px; }
 .settings .about p { font-size: 14px; }
-
-/* ── Week 2 ── the key and model fields in the Settings panel. */
-.settings-form { display: flex; flex-direction: column; gap: 14px; }
-.settings .settings-title { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 16px; }
-.settings label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
-.settings input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
-.settings .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.settings .field-row { display: flex; gap: 10px; align-items: center; }
-.settings .field-row input { flex: 1; min-width: 0; }
-/* ── end Week 2 ── */
