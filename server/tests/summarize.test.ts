@@ -1,0 +1,147 @@
+// NEW IN WEEK 2. This file did not exist in the baseline.
+//
+// Run with:  npm test
+// These tests use a fake model and a fake patient, so they need no key, no network and no money.
+// The fake model exists only here. The running app never invents an answer.
+// Each test is headed by the rule it protects, so a failing test tells you which rule broke.
+import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { toPatients } from '../../src/lib/format.ts'
+import type { PatientRow } from '../../src/lib/types.ts'
+import { formText } from '../formText.ts'
+import { generateText, ProviderError } from '../gemini.ts'
+import { getGeminiKey, keyStatus, readSettings, writeSettings } from '../settings.ts'
+import { summarize, SYSTEM_INSTRUCTION, type Deps } from '../summarize.ts'
+
+/** One fictional patient, in the shape the database returns. */
+const row: PatientRow = {
+  id: 'p1', record_no: '000-001', first_name: 'Nadia', middle_initial: '', last_name: 'Farouk',
+  date_of_birth: '1980-01-01', sex: 'Female', phone: '555-0100', email: 'test@example.com', language: 'English',
+  emergency_contact: { name: 'Someone Close', relation: 'Friend', phone: '555-0101' },
+  insurance: { company: 'Example Plan', plan: 'Basic', member_id: 'MEMBER-123', group_no: 'GRP-1' },
+  intake_forms: [{
+    visit_date: '2027-01-19', arrived_at: '09:00', signed_at: '08:55', reason: 'Cough for a week.', started: 'A week ago',
+    pain_score: 2, symptoms: ['Cough'], conditions: [], medications: [{ name: 'Albuterol', dose: '2 puffs', frequency: 'As needed', note: '' }],
+    allergies: [], no_known_allergies: true, blood_thinner: 'No', tobacco: 'Never', notes: '', preferred_times: '',
+  }],
+}
+const patient = toPatients([row])[0]
+
+/** The usage numbers a real call might report. Every fake answer carries them. */
+const usage = { inputTokens: 214, outputTokens: 58, totalTokens: 431 }
+/** A model that always answers the same summary, instantly and for free. */
+const fakeModel = async () => ({ text: 'A three line summary.', usage })
+/** Dependencies that work: a key, a patient lookup that knows p1, and the fake model. */
+const working: Deps = { findPatient: (id) => (id === 'p1' ? patient : undefined), apiKey: 'test-key', generate: fakeModel }
+
+// Rule: the handler sends the server's instructions and the form text to the model, with the key
+// it was given, and returns exactly { summary, usage } and nothing else.
+test('returns the summary and the token counts', async () => {
+  const seen: string[] = []
+  const result = await summarize({ patientId: 'p1' }, {
+    ...working,
+    generate: async (apiKey, system, input) => { seen.push(apiKey, system, input); return fakeModel() },
+  })
+  assert.equal(result.status, 200)
+  assert.deepEqual(result.body, { summary: 'A three line summary.', usage })
+  assert.deepEqual(seen, ['test-key', SYSTEM_INSTRUCTION, formText(patient)])
+})
+
+// Rule: the text sent to the model carries the form, not the person. Name, phone, email,
+// emergency contact and insurance numbers stay on this computer.
+test('the form text leaves the identifying details out', () => {
+  const text = formText(patient)
+  assert.ok(text.includes('Cough for a week.'))
+  assert.ok(text.includes('Albuterol'))
+  for (const secret of ['Nadia', 'Farouk', '555-0100', 'test@example.com', 'Someone Close', 'MEMBER-123']) {
+    assert.ok(!text.includes(secret), `form text must not include ${secret}`)
+  }
+})
+
+// Rule: bad input is refused before the model is called (job 1), and an unknown patient is 404 (job 3).
+// `calls` proves the fake model was never asked.
+test('refuses bad input and unknown patients without calling the model', async () => {
+  let calls = 0
+  const counting: Deps = { ...working, generate: async () => { calls++; return fakeModel() } }
+  for (const payload of [null, {}, { patientId: 42 }, { patientId: '   ' }]) {
+    assert.equal((await summarize(payload, counting)).status, 400)
+  }
+  assert.equal((await summarize({ patientId: 'nobody' }, counting)).status, 404)
+  assert.equal(calls, 0)
+})
+
+// Rule: without a key there is no call and no made-up answer, only a message that says what to do (job 2).
+test('without a key, says to add one in Settings and does not call the model', async () => {
+  let calls = 0
+  const result = await summarize({ patientId: 'p1' }, { ...working, apiKey: undefined, generate: async () => { calls++; return fakeModel() } })
+  assert.equal(result.status, 503)
+  assert.match(String(result.body.error), /Settings/)
+  assert.equal(calls, 0)
+})
+
+// Rule: the provider's own error text never reaches the browser, because it can contain the key.
+// 429 maps to "busy", a refused key maps to 401 "check it in Settings", everything else to 502.
+test('hides provider errors from the browser', async () => {
+  const failingWith = (status: number): Deps => ({ ...working, generate: async () => { throw new ProviderError(status, 'quota_exceeded for key AIza-secret') } })
+  const busy = await summarize({ patientId: 'p1' }, failingWith(429))
+  const badKey = await summarize({ patientId: 'p1' }, failingWith(400))
+  const down = await summarize({ patientId: 'p1' }, failingWith(503))
+  assert.equal(busy.status, 429)
+  assert.equal(badKey.status, 401)
+  assert.equal(down.status, 502)
+  assert.ok(!JSON.stringify([busy.body, badKey.body, down.body]).includes('AIza'))
+})
+
+// Rule: the key is stored on the server and the page only ever learns a four-character hint.
+test('the settings file keeps the key and the status never shows it in full', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'clinic-settings-'))
+  const path = join(dir, 'settings.json')
+  const saved = process.env.GEMINI_API_KEY
+  delete process.env.GEMINI_API_KEY
+  try {
+    assert.deepEqual(readSettings(path), {})
+    assert.deepEqual(keyStatus(path), { saved: false, source: null, hint: '' })
+    writeSettings({ geminiApiKey: 'AIza-example-key-9876' }, path)
+    assert.equal(getGeminiKey(path), 'AIza-example-key-9876')
+    assert.deepEqual(keyStatus(path), { saved: true, source: 'settings', hint: '9876' })
+    assert.ok(!JSON.stringify(keyStatus(path)).includes('example'))
+  } finally {
+    if (saved !== undefined) process.env.GEMINI_API_KEY = saved
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+// Rule: the adapter sends the key in a header (not in the URL), asks the provider not to store the
+// exchange, and still finds the answer when a "thought" step comes before the model_output step.
+// The fake fetch records the request so the test can inspect it.
+test('the adapter sends the key in a header, turns storage off and finds the answer after a thought step', async () => {
+  let request: { url: string; init: RequestInit } | undefined
+  const fetchFn = (async (url: string, init: RequestInit) => {
+    request = { url, init }
+    return new Response(JSON.stringify({
+      status: 'completed',
+      steps: [{ type: 'thought', signature: 'abc' }, { type: 'model_output', content: [{ type: 'text', text: ' The answer. ' }] }],
+      usage: { total_input_tokens: 8, total_output_tokens: 12, total_tokens: 197 },
+    }), { status: 200 })
+  }) as unknown as typeof fetch
+  const result = await generateText({ apiKey: 'test-key', system: 'Be brief.', input: 'Hello', fetchFn })
+  assert.deepEqual(result, { text: 'The answer.', usage: { inputTokens: 8, outputTokens: 12, totalTokens: 197 } })
+  const body = JSON.parse(request!.init.body as string)
+  assert.equal(request!.url, 'https://generativelanguage.googleapis.com/v1beta/interactions')
+  assert.equal((request!.init.headers as Record<string, string>)['x-goog-api-key'], 'test-key')
+  assert.equal(body.store, false)
+  assert.equal(body.system_instruction, 'Be brief.')
+  assert.ok(!request!.url.includes('test-key'))
+})
+
+// Rule: a failed HTTP call and an empty answer both become a ProviderError with a status the
+// handler can map, instead of an undefined that would crash the server.
+test('the adapter raises a ProviderError on a failed call and on an empty answer', async () => {
+  const failing = (async () => new Response('{}', { status: 404 })) as unknown as typeof fetch
+  await assert.rejects(generateText({ apiKey: 'k', system: 's', input: 'i', fetchFn: failing }), (e: ProviderError) => e.status === 404)
+  const empty = (async () => new Response(JSON.stringify({ steps: [{ type: 'thought' }] }), { status: 200 })) as unknown as typeof fetch
+  await assert.rejects(generateText({ apiKey: 'k', system: 's', input: 'i', fetchFn: empty }), (e: ProviderError) => e.status === 502)
+})

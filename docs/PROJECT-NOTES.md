@@ -83,15 +83,25 @@ leaves out the patient's name, contact details and insurance numbers.
 
 **Done.**
 
-- The baseline was rebuilt on the local server with SQLite (see the architecture section) and
-  tagged `baseline` again. `npm run build` passes and the page shows the six patients from the
-  database in the browser.
+- The baseline was rebuilt on the local server with SQLite (see the architecture section) as
+  commit 9fce171 and tagged `baseline` again. `npm run build` passes and the page shows the six
+  patients from the database in the browser.
+- Week 2 was rebuilt on the local server in the commit after it and tagged `week-2` again:
+  `POST /api/summarize`, the Gemini adapter, `GET`/`PUT /api/settings`, the Settings panel, and
+  eight tests with a fake model (`npm test`). Checked on devsam: build and tests pass; in the
+  browser, with no key the button says to add one in Settings, and with a wrong key the message
+  says Google did not accept it. A real summary has not been produced on devsam because no real
+  key is saved there.
+- The Supabase version (sign-in, Edge Function, Postgres migration) is still in Git history at
+  commit 8099f8f and earlier.
 
 **Open.**
 
-- Week 2 is being rebuilt on the local server: summarize route, Gemini adapter, Settings panel,
-  tests. When done it is tagged `week-2` again, both releases are recreated, and the Week 2
-  guide is rewritten with a by-hand path and an AI-tool path.
+- Both tags were moved locally. Moving them on GitHub needs Husam to delete the old remote tags
+  himself (the Claude desktop app's safety check refuses that command), then push the new ones.
+  After that, both GitHub releases must be recreated on the new tags, `week-2` marked Latest.
+- The Week 2 guide is being rewritten for the local-server version, with a by-hand path and an
+  AI-tool path.
 - Week 3 content has not been started.
 
 ## Rules and conventions every chat must follow
