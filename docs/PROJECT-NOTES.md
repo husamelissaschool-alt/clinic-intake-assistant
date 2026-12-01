@@ -95,13 +95,16 @@ leaves out the patient's name, contact details and insurance numbers.
 - The Supabase version (sign-in, Edge Function, Postgres migration) is still in Git history at
   commit 8099f8f and earlier.
 
+- On December 1, 2026 the old tags were deleted on GitHub and the new ones pushed: `baseline`
+  at 9fce171 and `week-2` at 4935dce. GitHub had turned both releases into drafts; both were
+  published again on the new tags with new descriptions, `week-2` marked Latest. Verified
+  through the GitHub API. Any clone that fetched the old tags needs `git fetch --tags --force`
+  once.
+- The Week 2 guide was rewritten for the local-server version, with a by-hand path and an
+  AI-tool path, and its diagram redrawn.
+
 **Open.**
 
-- Both tags were moved locally. Moving them on GitHub needs Husam to delete the old remote tags
-  himself (the Claude desktop app's safety check refuses that command), then push the new ones.
-  After that, both GitHub releases must be recreated on the new tags, `week-2` marked Latest.
-- The Week 2 guide is being rewritten for the local-server version, with a by-hand path and an
-  AI-tool path.
 - Week 3 content has not been started.
 
 ## Rules and conventions every chat must follow
