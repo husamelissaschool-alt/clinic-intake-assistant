@@ -1,4 +1,5 @@
 // The right card: the intake form as the patient filled it in. Nothing in it is written by AI.
+import { longDate } from '../lib/format'
 import type { Patient } from '../lib/types'
 
 /** One label and value pair in the form. */
@@ -24,6 +25,7 @@ export function IntakeForm({ patient }: { patient: Patient }) {
       </div>
       <dl>
         <Field label="Patient">{patient.fullName} · Record {patient.record_no}</Field>
+        <Field label="Age · Sex">{patient.age} · {patient.sex} · Born {longDate(patient.date_of_birth)}</Field>
         <Field label="Reason for visit">{f.reason}</Field>
         <Field label="When it started">{f.started} · Discomfort {f.pain_score} out of 10</Field>
         <Field label="Symptoms checked">{f.symptoms.length ? f.symptoms.join(', ') : 'None checked'}</Field>
