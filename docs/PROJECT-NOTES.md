@@ -52,7 +52,7 @@ as an optional late "take it hosted" week.
 |---|---|
 | Public GitHub repository | <https://github.com/husamelissaschool-alt/clinic-intake-assistant> (account `husamelissaschool-alt`) |
 | Branch | `main` only. No other branches. |
-| Tags | `baseline` and `week-2`, one per release. Both were recreated on December 1, 2026 on the local-server history; see "State" below. |
+| Tags | `baseline` at b37366c, a commit beside `main` (the Week 2 version with the Week 2 files taken out, same look, Settings panel with only the description). `week-2` at 4b38c0b, the tip of `main` as of December 1, 2026. Both tags were recreated on December 1; if `git ls-remote --tags origin` still shows baseline at 9fce171 or week-2 at 209980b, the remote push has not run yet. |
 | Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> (`week-2` is marked Latest, `baseline` is not) |
 | Compare view for Week 2 | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2> |
 | Local clone on the computer named devsam | `C:\Users\Husam\OneDrive\Documents\Claude\UCSD - Building LLM-Powered Applications - CSE-X414.22\clinic-intake-assistant` |
@@ -92,6 +92,10 @@ leaves out the patient's name, contact details and insurance numbers.
   browser, with no key the button says to add one in Settings, and with a wrong key the message
   says Google did not accept it. A real summary has not been produced on devsam because no real
   key is saved there.
+- Later on December 1 the baseline was rebuilt as a side commit beside main (b37366c): the Week 2
+  version minus the Week 2 files, so Week 1 and Week 2 share the new look and the diff between the
+  tags is exactly the feature. The Settings button and its panel (description of the version, from
+  src/about.ts) belong to the baseline; Week 2 adds the key and model sections under it.
 - On December 1 the look was redone after a design review: a white top bar with a logo mark instead
   of the blue sidebar, Plus Jakarta Sans from Google Fonts (system font when offline), white cards
   with icon tiles and badge pills, a blue footer with the disclaimer, and the record number shown
