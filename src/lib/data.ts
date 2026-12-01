@@ -1,12 +1,17 @@
-import { SAMPLE_ROWS } from '../data/sample'
+// Loading data for the page. The browser never opens the database itself: it asks our server.
 import { toPatients } from './format'
-import { supabase } from './supabase'
 import type { Patient, PatientRow } from './types'
 
-/** Loads today's patients: from your Supabase project when connected, otherwise from the sample data. */
+/** Loads today's patients from the server, which reads them from the database (server/db.ts). */
 export async function loadPatients(): Promise<Patient[]> {
-  if (!supabase) return toPatients(SAMPLE_ROWS)
-  const { data, error } = await supabase.from('patients').select('*, intake_forms(*)')
-  if (error) throw new Error('Could not load the patients. Check that the sample data is loaded and that you are signed in.')
-  return toPatients(data as PatientRow[])
+  let response: Response
+  try {
+    response = await fetch('/api/patients')
+  } catch {
+    throw new Error('Could not reach the server. Start the app with npm run dev.')
+  }
+  if (!response.ok) {
+    throw new Error(`The server could not load the patients (status ${response.status}). Is the API running? npm run dev starts it.`)
+  }
+  return toPatients((await response.json()) as PatientRow[])
 }

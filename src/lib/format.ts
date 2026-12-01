@@ -1,4 +1,4 @@
-import type { Patient, PatientRow } from './types'
+import type { Patient, PatientRow } from './types.ts'
 
 /** 09:42 or 09:42:00 becomes 9:42 AM. */
 export function clock(time: string): string {

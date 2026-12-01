@@ -1,9 +1,10 @@
 node_modules
 dist
 
+# The database file is created on first start. It belongs to your computer, not to Git.
+server/data/
+
 # Secrets never go in Git. Only the .example files are committed.
 .env
 .env.*
 !.env.example
-supabase/functions/.env
-supabase/.temp

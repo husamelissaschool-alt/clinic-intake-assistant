@@ -1,24 +1,32 @@
 {
   "name": "clinic-intake-assistant",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Course app for Building LLM-Powered Applications (CSE-X414.22). A teaching example with fictional patients. Not a medical product.",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview",
-    "test:functions": "node --experimental-strip-types --test \"supabase/functions/tests/*.test.ts\""
+    "dev": "concurrently -k -n web,api -c blue,green \"npm:dev:web\" \"npm:dev:api\"",
+    "dev:web": "vite",
+    "dev:api": "node --watch server/index.ts",
+    "build": "tsc --noEmit && tsc --noEmit -p server && vite build",
+    "start": "node server/index.ts",
+    "db:reset": "node server/reset.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.95.0",
+    "express": "^5.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.4",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^10.0.7",
     "typescript": "^5.6.3",
     "vite": "^5.4.11"
   }
