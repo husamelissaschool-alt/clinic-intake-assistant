@@ -24,6 +24,8 @@ export function PatientList({ patients, selectedId, onSelect }: Props) {
           </li>
         ))}
       </ul>
+      {/* Pinned to the bottom, so the card can be as tall as the form beside it without looking empty. */}
+      <p className="list-foot">{patients.length} patients this morning</p>
     </section>
   )
 }

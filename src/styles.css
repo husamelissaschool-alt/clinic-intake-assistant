@@ -34,7 +34,7 @@ button { font: inherit; cursor: pointer; }
 .topbar { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px; }
 .topbar h1 { font-size: 28px; letter-spacing: -0.01em; }
 .topbar p { color: var(--muted); }
-.columns { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+.columns { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 20px; align-items: stretch; }
 .detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
@@ -44,7 +44,9 @@ button { font: inherit; cursor: pointer; }
 .pill.warn { background: var(--warn-bg); color: var(--warn-ink); }
 .pill.ai { background: #e7f6ef; color: var(--ok); }
 
+.list { display: flex; flex-direction: column; }
 .list ul { display: flex; flex-direction: column; gap: 6px; }
+.list-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid transparent; border-radius: 12px; background: none; text-align: left; color: inherit; }
 .row:hover { background: var(--bg); }
 .row.selected { background: var(--tint); border-color: #b9d2f7; }
