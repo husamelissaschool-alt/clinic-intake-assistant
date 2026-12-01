@@ -17,7 +17,7 @@ export function PatientList({ patients, selectedId, onSelect }: Props) {
               <span className="avatar">{p.initials}</span>
               <span className="who">
                 <strong>{p.fullName}</strong>
-                <small>Intake form received</small>
+                <small>Record {p.record_no} · Form received</small>
               </span>
               <span className="time">{p.arrived}</span>
             </button>
