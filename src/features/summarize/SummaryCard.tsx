@@ -1,8 +1,8 @@
 // NEW IN WEEK 2. This file did not exist in the baseline.
 //
-// The card that shows the assistant's answer. Three rules shape it: the AI text is labeled, it is
-// kept apart from the patient's own words in the form below, and it says what it is not (a
-// diagnosis). The styles it uses (.summary and .pill.ai) were already in styles.css.
+// The card that shows the assistant's answer. Two rules shape it: the AI text is labeled, and it
+// is kept apart from the patient's own words in the form below. The styles it uses (.summary and
+// .pill.ai) were already in styles.css.
 import type { Summary } from './summarize'
 
 type Props = {
@@ -46,7 +46,6 @@ export function SummaryCard({ summary, error, busy }: Props) {
           ) : (
             <p className="summary-text">{summary.text}</p>
           )}
-          <small>Written from the intake form only. Not a diagnosis. Check it against the form below.</small>
           {/* The cost line. Every call has a price and a delay, and the nurse can see both. */}
           <small>
             {summary.usage.inputTokens} tokens in · {summary.usage.outputTokens} tokens out · {summary.usage.totalTokens} billed in total · {summary.seconds.toFixed(1)} seconds
