@@ -52,7 +52,7 @@ as an optional late "take it hosted" week.
 |---|---|
 | Public GitHub repository | <https://github.com/husamelissaschool-alt/clinic-intake-assistant> (account `husamelissaschool-alt`) |
 | Branch | `main` only. No other branches. |
-| Tags | `baseline` at b37366c, a commit beside `main` (the Week 2 version with the Week 2 files taken out, same look, Settings panel with only the description). `week-2` at 4b38c0b, the tip of `main` as of December 1, 2026. Both tags were recreated on December 1; if `git ls-remote --tags origin` still shows baseline at 9fce171 or week-2 at 209980b, the remote push has not run yet. |
+| Tags | `baseline` at b37366c, a commit beside `main` (the Week 2 version with the Week 2 files taken out, same look, Settings panel with only the description). `week-2` at 4b38c0b, the tip of `main` as of December 1, 2026. Both tags are on GitHub and both releases were published again on them on December 1, 2026, `week-2` marked Latest. |
 | Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> (`week-2` is marked Latest, `baseline` is not) |
 | Compare view for Week 2 | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2> |
 | Local clone on the computer named devsam | `C:\Users\Husam\OneDrive\Documents\Claude\UCSD - Building LLM-Powered Applications - CSE-X414.22\clinic-intake-assistant` |
