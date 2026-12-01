@@ -77,19 +77,20 @@ export function SettingsPanel({ info, onChange, onClose }: Props) {
     <div className="settings-backdrop" onClick={onClose}>
       {/* Clicks inside the panel must not close it, so they stop here. */}
       <form className="card settings" onClick={(e) => e.stopPropagation()} onSubmit={save} aria-label="Settings">
+        {/* Which version this is comes first. The text is in src/about.ts, which each week updates. */}
         <div className="card-head">
-          <h2>Settings</h2>
+          <div className="about-head">
+            <h2>{ABOUT.app}</h2>
+            <span className="pill">{ABOUT.week}</span>
+          </div>
           <button type="button" className="link dark" onClick={onClose}>Close</button>
         </div>
-
-        {/* Which version this is. The text comes from src/about.ts, which each week updates. */}
         <section className="about" aria-label="About this version">
-          <div className="about-head">
-            <span className="pill">{ABOUT.week}</span>
-            <h3>{ABOUT.app} · {ABOUT.feature}</h3>
-          </div>
+          <h3>{ABOUT.feature}</h3>
           <p className="muted">{ABOUT.description}</p>
         </section>
+
+        <h2 className="settings-title">Settings</h2>
 
         <h3>Gemini API key</h3>
         <p className="muted">
