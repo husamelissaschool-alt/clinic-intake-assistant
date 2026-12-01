@@ -1,8 +1,6 @@
-// NEW IN WEEK 2. This file did not exist in the baseline.
-//
 // What this version of the app is. The Settings panel shows it at the top, so anyone running
 // the app can tell which week's release they have and what it does. Each week updates this
-// file: that is the whole change for the "about" block.
+// file: that is the whole change for the description block.
 export const ABOUT = {
   app: 'Clinic Intake Assistant',
   week: 'Week 2',

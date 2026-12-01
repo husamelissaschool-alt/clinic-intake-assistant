@@ -115,8 +115,8 @@ On your own computer, `git diff baseline week-2` shows the same thing.
 | `src/components/` | The screens |
 | `src/lib/` | Loading data from the server, formatting, the shared row types |
 | `src/features/summarize/` | Week 2: the button's request and the summary card |
-| `src/features/settings/` | Week 2: the Settings panel (about this version, key, model) and its two requests |
-| `src/about.ts` | Week 2: which week this is and what the app does, shown at the top of Settings. Each week updates it |
+| `src/features/settings/` | The Settings panel. Baseline: the description of this version. Week 2 adds the key and model sections and the two requests |
+| `src/about.ts` | Which week this is and what the app does, shown at the top of Settings. Each week updates it |
 | `server/index.ts` | The server and its routes |
 | `server/db.ts` | The only file that speaks SQL |
 | `server/schema.sql`, `server/seed.sql` | The two tables and the six fictional patients |

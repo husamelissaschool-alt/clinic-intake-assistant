@@ -1,17 +1,17 @@
 // The page. It decides what is on screen: today's patients on the left and the selected
-// patient's intake form on the right.
+// patient's intake form on the right, with a Settings button that opens the panel.
 //
-// Week 2 adds the Summarize button, the summary card and the Settings panel. Every Week 2 change
-// in this file sits between a "Week 2" and an "end Week 2" marker, so you can see exactly what
-// the week added.
+// Week 2 adds the Summarize button, the summary card and the key and model settings. Every Week 2
+// change in this file sits between a "Week 2" and an "end Week 2" marker, so you can see exactly
+// what the week added.
 import { useEffect, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
 import { PatientHeader } from './components/PatientHeader'
 import { PatientList } from './components/PatientList'
 import { TopBar } from './components/TopBar'
-// ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { SettingsPanel } from './features/settings/SettingsPanel'
+// ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { loadSettings, type SettingsInfo } from './features/settings/settings'
 import { SummaryCard } from './features/summarize/SummaryCard'
 import { requestSummary, type Summary } from './features/summarize/summarize'
@@ -24,6 +24,8 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // A problem loading the patients, shown at the top of the page.
   const [error, setError] = useState('')
+  // Whether the Settings panel is open.
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   // ── Week 2 ───────────────────────────────────────────────────────────────────────────────────
   // One summary (or one error) per patient id, kept only while the page is open. Nothing the
@@ -32,9 +34,8 @@ export default function App() {
   const [summaryErrors, setSummaryErrors] = useState<Record<string, string>>({})
   // The id of the patient being summarized right now, or null. Only one request runs at a time.
   const [busyId, setBusyId] = useState<string | null>(null)
-  // What the server says about the model and the key, and whether the Settings panel is open.
+  // What the server says about the model and the key.
   const [settings, setSettings] = useState<SettingsInfo | null>(null)
-  const [settingsOpen, setSettingsOpen] = useState(false)
 
   // Ask the server once whether a key is saved, so the page can say so next to the button.
   useEffect(() => {
@@ -76,13 +77,13 @@ export default function App() {
     <div className="app">
       <TopBar
         actions={
-          // ── Week 2: the key status and the Settings button live in the top bar's slot.
           <>
+            {/* ── Week 2: the key status next to the Settings button. */}
             {settings && !settings.geminiKey.saved && <span className="pill warn">No Gemini key saved</span>}
             {settings && settings.geminiKey.saved && <span className="pill ok">Key saved · {settings.geminiKey.hint}</span>}
+            {/* ── end Week 2 */}
             <button className="secondary" onClick={() => setSettingsOpen(true)}>Settings</button>
           </>
-          // ── end Week 2
         }
       />
       <main className="main">
@@ -129,9 +130,8 @@ export default function App() {
         </div>
       </main>
       <Footer />
-      {/* ── Week 2: the Settings panel, shown over the page when open. */}
-      {settingsOpen && <SettingsPanel info={settings} onChange={setSettings} onClose={() => setSettingsOpen(false)} />}
-      {/* ── end Week 2 */}
+      {/* The Settings panel, shown over the page when open. Week 2 passes it `info` and `onChange`. */}
+      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} info={settings} onChange={setSettings} />}
     </div>
   )
 }
