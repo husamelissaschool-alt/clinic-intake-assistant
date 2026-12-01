@@ -82,6 +82,11 @@ button { font: inherit; cursor: pointer; }
 .summary { border: 1.5px solid var(--tint-line); }
 .summary-text { font-size: 16px; white-space: pre-line; }
 .summary small { display: block; margin-top: 10px; color: var(--muted); }
+.summary-lines { display: flex; flex-direction: column; gap: 8px; }
+.summary-line { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-radius: 10px; background: var(--bg); font-size: 16px; }
+.summary-line dt { color: var(--muted); font-size: 13px; font-weight: 600; padding-top: 2px; }
+.summary-line.flagged { background: var(--warn-bg); }
+.summary-line.flagged dt { color: var(--warn-ink); }
 
 /* The band at the bottom. */
 .footer { background: var(--blue); color: #fff; padding: 24px 40px; display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; font-size: 14px; }
@@ -94,7 +99,7 @@ button { font: inherit; cursor: pointer; }
   .page-head h1 { font-size: 28px; }
   .columns { grid-template-columns: 1fr; gap: 16px; }
   .card { padding: 16px; }
-  .field { grid-template-columns: 1fr; gap: 2px; }
+  .field, .summary-line { grid-template-columns: 1fr; gap: 2px; }
 }
 
 /* ── Week 2 ── the Settings panel and its fields. */

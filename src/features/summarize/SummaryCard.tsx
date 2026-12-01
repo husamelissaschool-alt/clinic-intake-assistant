@@ -11,10 +11,18 @@ type Props = {
   busy: boolean // true while a request for this patient is in flight
 }
 
+/**
+ * The server's instruction asks for exactly three lines with fixed jobs. When the answer has
+ * three lines, the card labels them so the nurse can find each one at a glance. Any other shape
+ * is shown as plain text: the card never rearranges what the model said.
+ */
+const LINE_LABELS = ['Why they are here', 'Medications and allergies', 'Also note']
+
 /** Shows the assistant's summary, clearly marked as AI generated and kept apart from the form. */
 export function SummaryCard({ summary, error, busy }: Props) {
   // Nothing to show yet: the nurse has not clicked Summarize for this patient.
   if (!summary && !error && !busy) return null
+  const lines = summary ? summary.text.split('\n').map((line) => line.trim()).filter(Boolean) : []
   return (
     // aria-live asks screen readers to announce the text when it changes.
     <div className="card summary" aria-live="polite">
@@ -26,7 +34,18 @@ export function SummaryCard({ summary, error, busy }: Props) {
       {error && !busy && <p className="notice error">{error}</p>}
       {summary && !busy && (
         <>
-          <p className="summary-text">{summary.text}</p>
+          {lines.length === LINE_LABELS.length ? (
+            <dl className="summary-lines">
+              {lines.map((line, i) => (
+                <div key={i} className={i === 1 ? 'summary-line flagged' : 'summary-line'}>
+                  <dt>{LINE_LABELS[i]}</dt>
+                  <dd>{line}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="summary-text">{summary.text}</p>
+          )}
           <small>Written from the intake form only. Not a diagnosis. Check it against the form below.</small>
           {/* The cost line. Every call has a price and a delay, and the nurse can see both. */}
           <small>
