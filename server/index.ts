@@ -5,7 +5,8 @@
 // The browser asks this server for what it needs and the server decides what to answer. Week 2
 // adds the AI call here, key included, and the browser never sees either.
 //
-// Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker.
+// Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker, and every
+// Week 3 change between a "Week 3" and an "end Week 3" marker.
 //
 // `npm run dev` starts this server together with the page. `npm run dev:api` starts it alone.
 import express from 'express'
@@ -19,6 +20,12 @@ import { generateText } from './gemini.ts'
 import { getGeminiKey, getGeminiModel, keyStatus, modelStatus, readSettings, writeSettings } from './settings.ts'
 import { summarize } from './summarize.ts'
 // ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+import { listCallsToday, recordCall } from './db.ts'
+import { testConnection } from './testConnection.ts'
+import { outcomeLabel, totals } from './usage.ts'
+import type { CallLimits } from './callModel.ts'
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
 const PORT = Number(process.env.API_PORT ?? 8787)
@@ -86,11 +93,39 @@ app.post('/api/summarize', async (req, res) => {
     findPatient: (id) => toPatients(listPatients(db)).find((p) => p.id === id),
     apiKey: getGeminiKey(),
     model: getGeminiModel(),
-    generate: (apiKey, model, system, input) => generateText({ apiKey, model, system, input }),
+    // ── Week 3: the adapter is given the feature's limits, and every call leaves a usage record.
+    generate,
+    record: (row) => recordCall(db, row),
+    // ── end Week 3
   })
   res.status(result.status).json(result.body)
 })
 // ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+/** One real call to the adapter, with the limits the feature chose. Both AI features use this. */
+function generate(apiKey: string, model: string, system: string, input: string, limits: CallLimits) {
+  return generateText({ apiKey, model, system, input, maxOutputTokens: limits.maxOutputTokens, timeoutMs: limits.timeoutMs })
+}
+
+/** The Test connection button in Settings: one tiny call, and the numbers it produced. */
+app.post('/api/test-connection', async (_req, res) => {
+  const result = await testConnection({
+    apiKey: getGeminiKey(),
+    model: getGeminiModel(),
+    generate,
+    record: (row) => recordCall(db, row),
+  })
+  res.status(result.status).json(result.body)
+})
+
+/** Today's usage records, newest first, with the totals. Numbers and labels only; see usage.ts. */
+app.get('/api/usage', (_req, res) => {
+  const calls = listCallsToday(db)
+  // Each row gets the words for its outcome, so the page shows "Busy (429)" without knowing the codes.
+  res.json({ calls: calls.map((c) => ({ ...c, label: outcomeLabel(c.outcome, c.attempts) })), totals: totals(calls) })
+})
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so
 // `npm start` gives one address for the whole app. While developing, Vite serves the page

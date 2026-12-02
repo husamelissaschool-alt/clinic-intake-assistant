@@ -1,6 +1,6 @@
 # Clinic Intake Assistant: Project Notes for Other Chats
 
-Last updated December 1, 2026 by Husam El-Issa. A live copy of these notes is also at
+Last updated December 2, 2026 by Husam El-Issa. A live copy of these notes is also at
 <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je>. When one copy changes, change the other.
 
 ## What this project is
@@ -73,7 +73,8 @@ the release points at. A release zip is the whole app, seed included: `npm insta
 |---|---|---|
 | Baseline | `baseline` | The front desk with no AI: today's patients and the intake form, served from the local SQLite database. |
 | Week 2 | `week-2` | A **Summarize intake** button. The page asks the local server; the server builds the form text, adds the instructions and the student's Gemini key, calls `gemini-3.5-flash-lite` and returns a three-line summary marked as AI generated. A Settings panel to save the key and to change the model name when one is retired. Tests with a fake model, `npm test`. |
-| Week 3 and later | not made yet | Candidates: a second AI feature, a hosted database and sign-in as an optional "take it hosted" week. |
+| Week 3 | `week-3` | **A dependable AI call.** No new AI feature. The server puts a time limit on every attempt (10 s), retries 429/500/503/504 and dropped connections up to 3 attempts with pauses of about 1 s and 2 s plus jitter, never retries 400/401/403/404, and gives a plain message when every attempt fails. A **Test connection** button in Settings. An **AI usage** panel over a new `ai_calls` table (time, feature, model, tokens in/out, seconds, attempts, outcome; never text). 27 tests. |
+| Week 4 and later | not made yet | Week 4 is prompt engineering (the instructions). Candidates later: a second AI feature, streaming (Week 5), evaluation (Week 8), a hosted database and sign-in as an optional "take it hosted" week. |
 
 In Week 2 the lesson is the shape, not the feature: browser to our server to the model, with the
 key and the instructions on the server. The server sends the model only the form text, which
@@ -112,9 +113,33 @@ leaves out the patient's name, contact details and insurance numbers.
 - The Week 2 guide was rewritten for the local-server version, with a by-hand path and an
   AI-tool path, and its diagram redrawn.
 
+**Week 3, December 2, 2026.**
+
+- Built from the Week 3 lecture text (43 slides, "Stack and Setup"), whose slide 41 names the
+  demo: Test connection, a time limit with retries, and an AI usage panel. Nothing else was added.
+  The lecture itself was left as written; the demo deck claims only what the code does.
+- New server files: `retry.ts` (isRetryable, withRetry, the flowchart of slide 29),
+  `callModel.ts` (the dependable call: time limit, retries, one usage record per call, plain
+  messages; both AI features go through it), `usage.ts` (record type, outcome labels, totals),
+  `testConnection.ts`. Changed: `gemini.ts` (AbortSignal timeout → ProviderError 504; fetch
+  failure → ProviderError 0), `summarize.ts` (LIMITS constant beside the call; reply carries
+  `seconds` and `attempts`), `db.ts` and `schema.sql` (`ai_calls`, created with IF NOT EXISTS on
+  every start so a Week 2 database upgrades itself), `index.ts` (`POST /api/test-connection`,
+  `GET /api/usage`).
+- Page: Test connection section in Settings; `src/features/usage/` panel with the slide 36
+  columns and a totals line; the summary card shows the server-measured seconds and "N attempts"
+  when more than one; busy text "Reading the form. If the model is busy, the server waits and
+  tries again." The page never retries.
+- Decisions: retries are shown after the fact (a live "trying again" line needs streaming, which
+  is Week 5); the lecture's optional second-model fallback is not built; the time limit is 10 s
+  (the lecture names no number); 3 attempts and 1 s / 2 s pauses match slides 27 and 30.
+- Verified on devsam with a real key: Test connection answered in 0.8 s; a real summary in 0.7 s;
+  a wrong model name gave the 404 message on one attempt and a highlighted failed row in the
+  usage panel. `npm test` = 27 passing, `npm run build` passes.
+
 **Open.**
 
-- Week 3 content has not been started.
+- Week 4 content has not been started.
 
 ## Rules and conventions every chat must follow
 
@@ -164,8 +189,9 @@ These came from Husam directly and apply to any chat working on this project.
   `clinic-dev`). It runs `npm run dev`, which starts both the page and the server, so the app
   can be opened in the built-in browser. Do not set a generic `PORT` variable for it: the server
   reads `API_PORT` and defaults to 8787.
-- Husam has no Gemini key saved on devsam. The key must never be pasted into a chat; he enters it
-  in the app's Settings panel himself.
+- A Gemini key is saved on devsam in `server/data/settings.json` (Git-ignored). The key must never
+  be pasted into a chat and no chat opens that file; Husam enters or removes it in the app's
+  Settings panel himself.
 
 To start on another computer: clone the repo from GitHub, run `npm install`, then `npm run dev`.
 The README covers the rest.
@@ -181,7 +207,7 @@ Extended Studies, Winter 2027). The teaching app is the Clinic Intake Assistant:
 TypeScript page, a small local Express server, and a SQLite database built into Node, all running
 on the student's own computer with nothing to set up. Every patient is fictional. The public repo
 is https://github.com/husamelissaschool-alt/clinic-intake-assistant with one branch (main), a tag
-and a GitHub release per week (baseline, week-2 so far). Each week adds one AI feature; students
+and a GitHub release per week (baseline, week-2, week-3 so far). Each week adds one AI feature; students
 download the release and rebuild the change by hand or with an AI coding tool. Read the project
 notes at https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je (also docs/PROJECT-NOTES.md in the
 repo) before doing anything. Rules: never ask me for a GitHub token, API key or password; never
