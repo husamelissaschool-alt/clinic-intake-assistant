@@ -275,10 +275,19 @@ test('the adapter turns a timeout into 504 and a dropped connection into status 
     new Promise<Response>((_resolve, reject) => {
       init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
     })) as unknown as typeof fetch
-  await assert.rejects(
-    generateText({ apiKey: 'k', system: 's', input: 'i', timeoutMs: 20, fetchFn: neverAnswers }),
-    (e: ProviderError) => e.status === 504 && /0.02 seconds/.test(e.message),
-  )
+  // The timer behind AbortSignal.timeout does not keep Node running on its own. In the app a real
+  // network request does that; here nothing else is pending, so on Node 22 the test runner saw an
+  // idle process and cancelled this test and the next one. An ordinary timer holds the door open
+  // until the time limit has fired, and is cleared right after.
+  const holdOpen = setTimeout(() => {}, 1000)
+  try {
+    await assert.rejects(
+      generateText({ apiKey: 'k', system: 's', input: 'i', timeoutMs: 20, fetchFn: neverAnswers }),
+      (e: ProviderError) => e.status === 504 && /0.02 seconds/.test(e.message),
+    )
+  } finally {
+    clearTimeout(holdOpen)
+  }
   const noNetwork = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
   await assert.rejects(generateText({ apiKey: 'k', system: 's', input: 'i', fetchFn: noNetwork }), (e: ProviderError) => e.status === 0)
 })
