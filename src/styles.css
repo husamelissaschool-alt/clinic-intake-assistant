@@ -135,3 +135,19 @@ button { font: inherit; cursor: pointer; }
 .usage-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .usage-table tr.failed td { background: var(--warn-bg); }
 /* ── end Week 3 ── */
+
+/* ── Week 4 ── two buttons in the patient header, the urgency flag in the color of its label, and the select in Settings. */
+.head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.patient-head .grow { min-width: 240px; } /* with two buttons, the name keeps its width and the buttons wrap below it */
+.flag { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px; border: 1.5px solid; }
+.flag-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.flag-pill { text-transform: capitalize; color: #fff; }
+.flag.urgent { background: var(--error-bg); border-color: #f0b9a3; } .flag.urgent .flag-pill { background: var(--error-ink); }
+.flag.soon { background: var(--warn-bg); border-color: #ecd39a; } .flag.soon .flag-pill { background: var(--warn-ink); }
+.flag.routine { background: var(--ok-bg); border-color: #b9e3cb; } .flag.routine .flag-pill { background: var(--ok); }
+.flag .actions { display: flex; gap: 10px; }
+.flag-aside { margin-bottom: 12px; }
+.notice.warn { background: var(--warn-bg); color: var(--warn-ink); margin-bottom: 12px; }
+.intake .summary-line dd ul { display: flex; flex-direction: column; gap: 2px; }
+.settings select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+/* ── end Week 4 ── */

@@ -8,6 +8,9 @@
 //   4. a plain message for each kind of failure, with the provider's own words kept on the server
 // The feature still owns its instructions, its input and its limits. This file owns the waiting.
 import { ProviderError, type Generated } from './gemini.ts'
+// ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
+import type { ThinkingLevel } from './gemini.ts'
+// ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
 import { withRetry, type AttemptedError, type RetryDeps, type RetryLimits } from './retry.ts'
 import type { Feature, Outcome, UsageRecord } from './usage.ts'
 
@@ -17,6 +20,12 @@ export type CallLimits = RetryLimits & {
   maxOutputTokens: number
   /** How long one attempt may take before it counts as a failure. */
   timeoutMs: number
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  /** How much the model thinks before it answers. Left out, the model's own default applies. */
+  thinkingLevel?: ThinkingLevel
+  /** A JSON schema the answer must fit. Left out, the answer is plain text. */
+  responseSchema?: object
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 }
 
 /** What callModel needs from the outside world. index.ts wires the real pieces; tests pass fakes. */

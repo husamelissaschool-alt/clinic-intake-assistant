@@ -20,7 +20,22 @@ const here = dirname(fileURLToPath(import.meta.url))
 export const SETTINGS_PATH = join(here, 'data', 'settings.json')
 
 /** What the file holds. More settings can join these in later weeks. */
-export type Settings = { geminiApiKey?: string; geminiModel?: string }
+export type Settings = {
+  geminiApiKey?: string
+  geminiModel?: string
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  /** The teaching control: which of the four urgency prompts the Structured intake button uses. */
+  urgencyPromptVersion?: number
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
+}
+
+// ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
+/** The urgency prompt version in use: 1 to 4. The app's own version is 4, the only one code can check. */
+export function getUrgencyVersion(path: string = SETTINGS_PATH): 1 | 2 | 3 | 4 {
+  const v = readSettings(path).urgencyPromptVersion
+  return v === 1 || v === 2 || v === 3 ? v : 4
+}
+// ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
 
 /** What the page is allowed to know about the key: whether one exists, where from, and a hint. */
 export type KeyStatus = {

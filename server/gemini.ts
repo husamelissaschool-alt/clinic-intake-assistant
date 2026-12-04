@@ -9,6 +9,10 @@
 // Week 3 adds a time limit on each call and turns a dropped connection into a ProviderError, so
 // that "the provider did not answer" is one case the rest of the server can handle. Every Week 3
 // change in this file sits between a "Week 3" and an "end Week 3" marker.
+//
+// Week 4 adds the two request fields that prompt engineering needs: a thinking level, and a JSON
+// schema the answer must fit (Google calls it the response format). It also reads the thinking
+// tokens the provider reports. Every Week 4 change sits between "Week 4" and "end Week 4" markers.
 
 /**
  * The default model. A small, fast model is enough for three lines of plain text.
@@ -22,8 +26,25 @@ const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 /** What the adapter returns: the text, plus the token counts the provider reported. */
 export type Generated = {
   text: string
-  usage: { inputTokens: number; outputTokens: number; totalTokens: number }
+  usage: {
+    inputTokens: number
+    /** The answer's tokens. Week 4: the thinking tokens are added in here, because they are billed as output. */
+    outputTokens: number
+    totalTokens: number
+    // ── Week 4 ─────────────────────────────────────────────────────────────────────────────────
+    /** How many of the output tokens were thinking. 0 for a model that did not think. */
+    thoughtTokens?: number
+    // ── end Week 4 ─────────────────────────────────────────────────────────────────────────────
+  }
 }
+
+// ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
+/**
+ * How much the model may think before it answers. The names are Google's. This model's default is
+ * minimal; "medium" and "high" buy more connected reasoning for more tokens and more seconds.
+ */
+export type ThinkingLevel = 'minimal' | 'low' | 'medium' | 'high'
+// ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
 
 /**
  * Thrown when the provider does not give a usable answer. `status` is the HTTP status it returned.
@@ -41,7 +62,11 @@ export class ProviderError extends Error {
 /** The parts of the provider's reply that the adapter reads. Everything else is ignored. */
 type InteractionResponse = {
   steps?: { type: string; content?: { type: string; text?: string }[] }[]
-  usage?: { total_input_tokens?: number; total_output_tokens?: number; total_tokens?: number }
+  usage?: { total_input_tokens?: number; total_output_tokens?: number; total_tokens?: number; total_thought_tokens?: number }
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  /** "incomplete" when the output cap cut the answer off. A cut-off answer is never shown. */
+  status?: string
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 }
 
 type Options = {
@@ -53,6 +78,10 @@ type Options = {
   // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
   timeoutMs?: number // how long this one attempt may take; the feature decides, see summarize.ts
   // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  thinkingLevel?: ThinkingLevel // how much the model thinks first; left out, the model uses its default
+  responseSchema?: object // a JSON schema the answer must fit; left out, the answer is plain text
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
   fetchFn?: typeof fetch // replaced by a fake in the tests, so they need no key and no network
 }
 
@@ -73,7 +102,21 @@ export async function generateText(opts: Options): Promise<Generated> {
         model: opts.model ?? MODEL,
         system_instruction: opts.system,
         input: opts.input,
-        generation_config: { max_output_tokens: opts.maxOutputTokens ?? 1000 },
+        generation_config: {
+          // Week 4: this cap counts the thinking tokens too, so a feature that asks for more
+          // thinking must leave room for it (see urgencyVersions.ts).
+          max_output_tokens: opts.maxOutputTokens ?? 1000,
+          // ── Week 4 ───────────────────────────────────────────────────────────────────────────
+          ...(opts.thinkingLevel && { thinking_level: opts.thinkingLevel }),
+          // ── end Week 4 ───────────────────────────────────────────────────────────────────────
+        },
+        // ── Week 4 ─────────────────────────────────────────────────────────────────────────────
+        // The shape of the answer, sent as a schema. The provider then holds the model to it: the
+        // answer parses, the required fields are there, an enum field holds one of its values.
+        ...(opts.responseSchema && {
+          response_format: { type: 'text', mime_type: 'application/json', schema: opts.responseSchema },
+        }),
+        // ── end Week 4 ─────────────────────────────────────────────────────────────────────────
         store: false, // do not keep this exchange on Google's side for later turns
       }),
       signal: AbortSignal.timeout(timeoutMs),
@@ -101,13 +144,24 @@ export async function generateText(opts: Options): Promise<Generated> {
     .join('')
     .trim()
   if (!text) throw new ProviderError(502, 'The model returned no text.')
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  // The output cap was reached before the model finished. Half an answer is worse than none,
+  // especially half a JSON object, so it is treated as no answer. Not retried: it would be cut again.
+  if (data.status === 'incomplete') throw new ProviderError(502, 'The answer was cut off by the output cap.')
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 
+  // Missing counts become 0 rather than undefined, so the card can always print numbers.
+  const thoughtTokens = data.usage?.total_thought_tokens ?? 0
   return {
     text,
     usage: {
-      // Missing counts become 0 rather than undefined, so the card can always print numbers.
       inputTokens: data.usage?.total_input_tokens ?? 0,
-      outputTokens: data.usage?.total_output_tokens ?? 0,
+      // ── Week 4 ─────────────────────────────────────────────────────────────────────────────
+      // Google reports the thinking in its own field and leaves it out of the output count. It is
+      // billed as output, so it is added in here: "tokens out" on every screen is what you pay for.
+      outputTokens: (data.usage?.total_output_tokens ?? 0) + thoughtTokens,
+      thoughtTokens,
+      // ── end Week 4 ─────────────────────────────────────────────────────────────────────────
       totalTokens: data.usage?.total_tokens ?? 0,
     },
   }

@@ -7,7 +7,7 @@ It is a front desk screen for a small clinic. Each week of the course adds one A
 clinic and insurer in this repository is invented. Never load a real ID, a real insurance card or a
 real medical form into it.
 
-## This version: Week 3 (A dependable AI call)
+## This version: Week 4 (Prompt engineering)
 
 - Today's patients on the left, in order of arrival.
 - The selected patient's intake form on the right, exactly as the patient filled it in.
@@ -15,19 +15,23 @@ real medical form into it.
   text, adds the instructions and your Gemini key, calls the model, and a three-line summary
   comes back marked as AI generated.
 - A **Settings** panel where you paste your own Gemini key, once (Week 2).
-- **New this week:** the call to the model is now dependable. The server puts a **time limit** on
-  every attempt, **retries** the failures that may pass (busy, overloaded, timed out) and never the
-  ones that will not (a wrong key, a retired model), and gives the nurse a plain message when every
-  attempt fails.
-- **New this week:** a **Test connection** button in Settings. One tiny real call that proves the
-  key and the model name work.
-- **New this week:** an **AI usage** panel. Every call to the model is recorded as numbers and a
-  label: time, feature, model, tokens in and out, seconds, attempts, outcome. Never the text.
+- A dependable call (Week 3): a time limit on every attempt, retries for the failures that may
+  pass, a plain message when every attempt fails, a **Test connection** button and an **AI usage**
+  panel that records every call as numbers and labels, never text.
+- **New this week:** a **Structured intake** button. The model reads the form into named fields
+  (reason for visit, symptoms, medications, allergies) and suggests which form to read first:
+  **urgent**, **soon** or **routine**, with one sentence that quotes the form. Our code checks the
+  answer before the page shows it, and the nurse confirms or sets the flag aside.
+- **New this week:** **four versions of the same prompt**, kept as text files in `server/prompts/`
+  and saved with the code. Each one adds one technique from the lecture. A **teaching control** in
+  Settings picks which version the button uses, so you can see the difference on the same form.
+- **New this week:** `npm run try-prompts`, which runs all four prompts over a small test set
+  and prints a table: which labels matched, which words were found, tokens, seconds, failures.
 
 The pattern is still the lesson: **browser to our server to the model**. The key and the
 instructions stay on the server. The browser never talks to Google and never holds the key.
-Week 3 adds a second rule: **the page sends one request and never retries; the server does the
-waiting.**
+Week 3 added a second rule: **the page sends one request and never retries; the server does the
+waiting.** Week 4 adds a third: **the model suggests, the code checks, the nurse decides.**
 
 Everything runs on your own computer. There is no account to create and nothing to sign in to.
 The only thing you need from outside is a free Gemini key.
@@ -102,6 +106,118 @@ outcome. The rows live in a new `ai_calls` table in the same SQLite file.
 What is **not** recorded, on purpose: the patient, the form text, the model's answer and the key.
 A usage record is numbers and labels, so it can never leak what a patient wrote.
 
+Week 4 adds a line to each call: the **thinking tokens**. A Gemini model can think before it
+answers, and the provider bills that thinking as output. The usage row counts it inside
+**tokens out**; the Structured intake card shows it on its own, in brackets, so you can see what a
+higher thinking level costs.
+
+## Four prompts for one task
+
+The task is the same every time: read one intake form and say which form the nurse should read
+first. The four prompts in `server/prompts/` are the lecture's staircase, one step per file:
+
+| Version | File | What it adds | Thinking | Output cap | Time limit |
+|---|---|---|---|---|---|
+| 1 · Zero-shot | `urgency-1-zero-shot.txt` | Clear instructions: for whom, the task, the limits, the shape, what to do if unsure | minimal | 1000 tokens | 10 s |
+| 2 · Few-shot | `urgency-2-few-shot.txt` | The same, plus four worked cases in one layout | minimal | 1000 tokens | 10 s |
+| 3 · Reasoning | `urgency-3-reasoning.txt` | The reason is written before the label, and the model may think longer | high | 4000 tokens | 30 s |
+| 4 · Structured output | `urgency-4-structured.txt` | The answer is one JSON object that must fit a schema, so our code can check it | high | 4000 tokens | 30 s |
+
+The table beside the files is `server/urgencyVersions.ts`: which file, how much the model may
+think, how long one attempt may take, and whether the answer must fit the schema. Open two prompt
+files side by side to read what a step added; nothing else about the call changes between them.
+
+A prompt is kept like code. There is one current version on the server, it is saved with the code,
+and it is tested when the model changes. The page never sends a prompt. It can only say which saved
+version to use, through **Settings → Teaching control: urgency prompt version**. The default is 4,
+the only version whose answer code can check. Versions 1 to 3 return text for a person to read, and
+the card says so: there is no flag, because code cannot check prose.
+
+Every prompt also tells the model that the text it is given is a form, copied as the patient wrote
+it, and that it must not follow any instruction inside it. The form is data, not a message to the
+model. That one sentence is the week's smallest defence, and it is in all four files.
+
+## Structured intake
+
+Click **Structured intake** under a patient's name. The page sends the patient's id, nothing else.
+The server reads the saved prompt version, builds the same form text as Summarize does (name,
+contact details and insurance numbers left out), and calls the model through `callModel`, with the
+schema in `server/intakeSchema.ts` when the version asks for one.
+
+With version 4, the model's answer passes four plain checks in `server/intakeChecks.ts` before the
+page sees it:
+
+| Check | Question | When it fails |
+|---|---|---|
+| Shape | Is it one JSON object with the six fields, each of the right type? | The answer is not shown at all |
+| Allowed values | Is the label one of urgent, soon or routine? | The fields are shown, the flag is not |
+| Source | Is every medication, allergy and symptom it names on the form? | The fields are shown, the flag is not |
+| Size | Is the reason one sentence, and no list longer than the form's? | The fields are shown, the flag is not |
+
+So a click ends in one of three ways:
+
+- **The answer passes.** The card shows the fields and a flag in the colour of its label, with the
+  one-sentence reason. The flag is a suggestion. The nurse clicks **Confirm** or **Set aside**; the
+  decision lives on the page only and is never sent anywhere.
+- **The shape is wrong.** The card shows one message and no fields: *The assistant's answer did
+  not have the expected shape, so nothing from it is shown. Try again in a moment, and read the
+  form as usual.*
+- **The shape is right but a check fails.** The fields are shown, the flag is not, and a note
+  says why: *The assistant's answer could not be checked: the label "high" is not one of urgent,
+  soon or routine. Read the form as usual.* The reason names what failed, in words, so the nurse
+  knows what to doubt.
+
+The label is never a diagnosis. The prompt says so, the card says so, and the three labels mean
+only "read this form first", "read it before the routine ones" and "read it in turn".
+
+The card also shows what the call cost: tokens in, tokens out with the thinking tokens in brackets,
+the total billed, the seconds and the attempts. The same numbers go into the AI usage panel under
+the feature name **Structured intake** (version 4) or **Urgency v1 zero-shot**, **v2 few-shot**,
+**v3 reasoning** (the text versions), so you can compare the steps' cost there too.
+
+## Try the four prompts
+
+```bash
+npm run try-prompts
+```
+
+This runs every version over the test set, one call at a time with a four-second pause between
+calls (the free tier allows a few calls a minute), and prints one line per case and a summary
+table: labels matched, must-contain words found, tokens in, tokens out, of which thinking, seconds,
+failures. It uses the key and the model saved in Settings and records every call in the AI usage
+panel like any other. Twenty-four real calls take three to five minutes and cost a few thousand
+tokens in all. It needs a key; without one it stops with a message and makes no call.
+
+The point of the table is the lecture's point: change one thing in a prompt and measure, do not
+guess. Add a fifth file to `server/prompts/`, add a row to `server/urgencyVersions.ts`, run the
+command again, and the table tells you whether the change helped.
+
+## The test set
+
+`server/intakeTestSet.ts` holds six cases, one per fictional patient. Each has the label we expect
+(**urgent**, **soon** or **routine**), a few words the reason must mention, and one line that says
+why. The labels were invented for this course and reviewed by the instructor; they are not medical
+advice and they are not a diagnosis. The file is small on purpose: six cases are enough to see a
+prompt get better or worse, and short enough to read in a minute.
+
+## Starting a new feature
+
+Every feature in this app has the same shape: one prompt, one call to `callModel`, one checked
+answer, one small card. To start one of your own, copy these and rename them:
+
+- `server/intake.ts`: the feature's logic, testable without Express. One function that takes the
+  request and the dependencies and returns a status and a body.
+- `server/intakeChecks.ts`: the checks on the answer, in plain functions. Keep them, drop them or
+  write your own.
+- `src/features/intake/`: the page's request (`intake.ts`) and the card (`IntakeCard.tsx`).
+- One route in `server/index.ts`, one button in `src/App.tsx`, one feature name in
+  `server/usage.ts`.
+
+Write the prompt as a text file in `server/prompts/`, and the schema, if you want one, beside it.
+The call goes through `callModel` so it gets the time limit, the retries, the usage record and the
+plain messages for free. The app starts with no `server/data/` folder at all: the first start
+creates the database, and Settings asks for a key.
+
 ## If the model is retired
 
 Models get retired, and the app should not die with them. The Settings panel shows which model
@@ -145,6 +261,13 @@ the reply says two attempts; a fake that refuses the key is asked exactly once; 
 out three times produces the plain message; and every call leaves one usage record with no text
 from the form in it. The pauses are faked too, so the whole suite runs in well under a second.
 
+Week 4 adds tests for the checks (each of the four, passing and failing), for the three endings of
+a Structured intake click, for the four prompt files (every one labels the form as a form, versions
+2 to 4 cover every label with worked cases, the reason comes before the label from version 3 on,
+and no prompt names one of the six patients) and for what the adapter sends when a thinking level
+or a schema is set. The fake model answers with JSON for those, so the schema path runs with no key
+either.
+
 ## Useful commands
 
 | Command | What it does |
@@ -152,9 +275,29 @@ from the form in it. The pauses are faked too, so the whole suite runs in well u
 | `npm run dev` | Start the page and the server, and restart them when files change |
 | `npm run dev:web` / `npm run dev:api` | Start only one of the two |
 | `npm test` | Run the server tests with a fake model |
+| `npm run try-prompts` | Week 4: run all four prompts over the test set with your key and print the table |
 | `npm run db:reset` | Delete the database file and create it again from the seed (stop the server first) |
 | `npm run build` | Type-check the page and the server, then bundle the page into `dist/` |
 | `npm start` | Serve the built page and the API from one address, <http://localhost:8787> |
+
+## Finding the Week 4 changes
+
+Every file that is new this week starts with the comment `NEW IN WEEK 4`: `server/intake.ts`,
+`server/intakeChecks.ts`, `server/intakeSchema.ts`, `server/intakeTestSet.ts`,
+`server/urgencyVersions.ts`, `server/tryPrompts.ts`, the four new test files, and
+`src/features/intake/`. The four prompt files in `server/prompts/` are also new, but they are plain
+text that the model reads, so they carry no comment at all. In the files that already existed, each changed region sits between a
+`── Week 4 ──` and an `── end Week 4 ──` comment: the thinking level, the schema and the thinking
+tokens in `server/gemini.ts` and `server/callModel.ts`, the four feature names in
+`server/usage.ts`, the saved prompt version in `server/settings.ts`, the intake route and the
+settings fields in `server/index.ts`, the teaching control in `src/features/settings/`, the second
+button and the card in `src/App.tsx`, and the flag's colours in `src/styles.css`. Two files cannot
+carry such comments: `package.json` (the version number and the `try-prompts` script) and this
+README.
+
+To see the same changes side by side with the previous version, open the comparison on GitHub:
+<https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4>.
+On your own computer, `git diff week-3 week-4` shows the same thing.
 
 ## Finding the Week 3 changes
 
@@ -194,8 +337,9 @@ On your own computer, `git diff baseline week-2` shows the same thing.
 | `src/features/summarize/` | Week 2: the button's request and the summary card. Week 3: the card shows the server's seconds and the attempts |
 | `src/features/settings/` | The Settings panel. Baseline: the description of this version. Week 2 adds the key and model sections and the two requests. Week 3 adds Test connection |
 | `src/features/usage/` | Week 3: the AI usage panel and its one request |
+| `src/features/intake/` | Week 4: the Structured intake request and card, with the flag and the nurse's decision |
 | `src/about.ts` | Which week this is and what the app does, shown at the top of Settings. Each week updates it |
-| `server/index.ts` | The server and its routes. Week 3 adds `/api/test-connection` and `/api/usage` |
+| `server/index.ts` | The server and its routes. Week 3 adds `/api/test-connection` and `/api/usage`. Week 4 adds `/api/intake` and the prompt version in `/api/settings` |
 | `server/db.ts` | The only file that speaks SQL. Week 3 adds the `ai_calls` table and its two functions |
 | `server/schema.sql`, `server/seed.sql` | The tables and the six fictional patients |
 | `server/summarize.ts` | Week 2: the feature's logic, testable without Express. Week 3: the limits, written beside the call |
@@ -203,10 +347,17 @@ On your own computer, `git diff baseline week-2` shows the same thing.
 | `server/retry.ts` | Week 3: which failures to retry, and the growing pause between attempts |
 | `server/usage.ts` | Week 3: what a usage record holds, the outcome labels and the daily totals |
 | `server/testConnection.ts` | Week 3: the Test connection handler |
+| `server/intake.ts` | Week 4: the Structured intake feature. One call through `callModel`, the checks, the three endings |
+| `server/intakeChecks.ts` | Week 4: the four checks on the model's answer, as plain functions |
+| `server/intakeSchema.ts` | Week 4: the schema the answer must fit, and the three labels |
+| `server/prompts/` | Week 4: the four versions of the urgency prompt, one text file each |
+| `server/urgencyVersions.ts` | Week 4: the table beside the prompt files: thinking level, caps, schema or not |
+| `server/intakeTestSet.ts` | Week 4: six cases with the expected label and the words the reason must mention |
+| `server/tryPrompts.ts` | Week 4: `npm run try-prompts`, all four prompts over the test set, and the table |
 | `server/formText.ts` | Week 2: the text the model reads, with the identifying details left out |
-| `server/gemini.ts` | Week 2: the adapter, the one file with the model name and the provider call. Week 3: the time limit on each attempt |
-| `server/settings.ts` | Week 2: where the key and the model name are kept |
-| `server/tests/` | The tests, with the fake model. Week 2: `summarize.test.ts`. Week 3: `retry.test.ts`, `testConnection.test.ts` and more cases in the first file |
+| `server/gemini.ts` | Week 2: the adapter, the one file with the model name and the provider call. Week 3: the time limit on each attempt. Week 4: the thinking level, the schema and the thinking tokens |
+| `server/settings.ts` | Week 2: where the key and the model name are kept. Week 4: the saved prompt version |
+| `server/tests/` | The tests, with the fake model. Week 2: `summarize.test.ts`. Week 3: `retry.test.ts`, `testConnection.test.ts` and more cases in the first file. Week 4: `intakeChecks.test.ts`, `intake.test.ts`, `prompts.test.ts`, `gemini.test.ts` |
 | `server/data/` | The database file and the settings file. Created by the server, ignored by Git |
 
 ## Keys and secrets

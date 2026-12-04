@@ -8,10 +8,14 @@
 //
 // Week 3 adds a Test connection section under Model: one small real call that proves the key and
 // the model name work before anyone relies on them. Its changes sit between Week 3 markers.
+//
+// Week 4 adds a teaching control: which of the four urgency prompts the Structured intake button
+// uses. It is a setting saved on the server, like the model name; the page never sends a prompt.
+// Its changes sit between Week 4 markers.
 import { ABOUT } from '../../about'
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState, type FormEvent } from 'react'
-import { saveSettings, type SettingsInfo } from './settings'
+import { saveSettings, type SettingsChanges, type SettingsInfo } from './settings'
 // ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
 // ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
 import { testConnection } from './settings'
@@ -46,21 +50,30 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
     if (info) setModel(info.model.name)
   }, [info])
 
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  const [version, setVersion] = useState(info?.urgencyPromptVersion ?? 4)
+  useEffect(() => {
+    if (info) setVersion(info.urgencyPromptVersion)
+  }, [info])
+  const versionChanged = info !== null && version !== info.urgencyPromptVersion
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
+
   /** Sends the changes to the server. Nothing is sent for a field that did not change. */
   async function save(e?: FormEvent) {
     e?.preventDefault()
-    const changes: { geminiApiKey?: string; geminiModel?: string } = {}
+    const changes: SettingsChanges = {}
     if (key.trim()) changes.geminiApiKey = key
     // Typing the default name, or nothing, means "use the default": send an empty string, which
     // removes the saved name so the server falls back to the constant in gemini.ts.
     if (info && model.trim() !== info.model.name) changes.geminiModel = model.trim() === info.model.default ? '' : model
+    if (versionChanged) changes.urgencyPromptVersion = version // Week 4
     if (Object.keys(changes).length === 0) return
     await send(changes)
     setKey('')
   }
 
   /** One request to the server, with the error shown in the panel if it refuses. */
-  async function send(changes: { geminiApiKey?: string; geminiModel?: string }) {
+  async function send(changes: SettingsChanges) {
     setBusy(true)
     setError('')
     try {
@@ -197,9 +210,27 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
           )}
           {/* ── end Week 3 */}
 
+          {/* ── Week 4: the teaching control. Which of the four prompts the server uses for Structured intake. */}
+          <h3>Teaching control: urgency prompt version</h3>
+          <p className="muted">
+            For the Week 4 demonstration. The app's own version is 4, the only one whose answer code can check.
+            Versions 1 to 3 return text for a person to read, with no flag. The prompts are the four files in{' '}
+            <code>server/prompts/</code>; the page only says which saved one to use.
+          </p>
+          <label>
+            Prompt version
+            <select value={version} onChange={(e) => setVersion(Number(e.target.value))} disabled={busy || !info}>
+              <option value={1}>1 · Zero-shot: clear instructions, no examples</option>
+              <option value={2}>2 · Few-shot: the same instructions with worked cases</option>
+              <option value={3}>3 · Reasoning: the reason first, and a higher thinking level</option>
+              <option value={4}>4 · Structured output: a schema, and checks in our code (the app's own)</option>
+            </select>
+          </label>
+          {/* ── end Week 4 */}
+
           {error && <p className="notice error">{error}</p>}
           <div className="actions">
-            <button className="primary" disabled={busy || (key.trim() === '' && (!info || model.trim() === info.model.name))}>Save</button>
+            <button className="primary" disabled={busy || (key.trim() === '' && (!info || model.trim() === info.model.name) && !versionChanged)}>Save</button>
             {info?.geminiKey.source === 'settings' && (
               <button type="button" className="secondary" disabled={busy} onClick={() => send({ geminiApiKey: '' })}>Remove saved key</button>
             )}

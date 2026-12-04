@@ -5,8 +5,9 @@
 // The browser asks this server for what it needs and the server decides what to answer. Week 2
 // adds the AI call here, key included, and the browser never sees either.
 //
-// Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker, and every
-// Week 3 change between a "Week 3" and an "end Week 3" marker.
+// Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker, every
+// Week 3 change between a "Week 3" and an "end Week 3" marker, and every Week 4 change between a
+// "Week 4" and an "end Week 4" marker.
 //
 // `npm run dev` starts this server together with the page. `npm run dev:api` starts it alone.
 import express from 'express'
@@ -26,6 +27,11 @@ import { testConnection } from './testConnection.ts'
 import { outcomeLabel, totals } from './usage.ts'
 import type { CallLimits } from './callModel.ts'
 // ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
+import { intake } from './intake.ts'
+import { getUrgencyVersion } from './settings.ts'
+import { isVersion } from './urgencyVersions.ts'
+// ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
 const PORT = Number(process.env.API_PORT ?? 8787)
@@ -47,7 +53,7 @@ app.get('/api/patients', (_req, res) => {
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 /** What the Settings panel shows: the model in use and whether a key is saved. Never the key. */
 app.get('/api/settings', (_req, res) => {
-  res.json({ model: modelStatus(), geminiKey: keyStatus() })
+  res.json({ model: modelStatus(), geminiKey: keyStatus(), urgencyPromptVersion: getUrgencyVersion() /* Week 4 */ })
 })
 
 /**
@@ -56,9 +62,19 @@ app.get('/api/settings', (_req, res) => {
  * touched, so the panel can change one without resending the other.
  */
 app.put('/api/settings', (req, res) => {
-  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown }
+  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown; urgencyPromptVersion?: unknown }
   const settings = readSettings()
   let changed = false
+  // ── Week 4: the teaching control. A number from 1 to 4; anything else is refused.
+  if ('urgencyPromptVersion' in body) {
+    if (!isVersion(body.urgencyPromptVersion)) {
+      res.status(400).json({ error: 'Send urgencyPromptVersion as 1, 2, 3 or 4.' })
+      return
+    }
+    settings.urgencyPromptVersion = body.urgencyPromptVersion
+    changed = true
+  }
+  // ── end Week 4
   for (const field of ['geminiApiKey', 'geminiModel'] as const) {
     if (!(field in body)) continue
     const value = body[field]
@@ -80,7 +96,7 @@ app.put('/api/settings', (req, res) => {
     return
   }
   writeSettings(settings)
-  res.json({ model: modelStatus(), geminiKey: keyStatus() })
+  res.json({ model: modelStatus(), geminiKey: keyStatus(), urgencyPromptVersion: getUrgencyVersion() /* Week 4 */ })
 })
 
 /**
@@ -105,7 +121,15 @@ app.post('/api/summarize', async (req, res) => {
 // ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
 /** One real call to the adapter, with the limits the feature chose. Both AI features use this. */
 function generate(apiKey: string, model: string, system: string, input: string, limits: CallLimits) {
-  return generateText({ apiKey, model, system, input, maxOutputTokens: limits.maxOutputTokens, timeoutMs: limits.timeoutMs })
+  return generateText({
+    apiKey, model, system, input,
+    maxOutputTokens: limits.maxOutputTokens,
+    timeoutMs: limits.timeoutMs,
+    // ── Week 4: the two settings prompt engineering adds. Left out by the Week 2 and 3 features.
+    thinkingLevel: limits.thinkingLevel,
+    responseSchema: limits.responseSchema,
+    // ── end Week 4
+  })
 }
 
 /** The Test connection button in Settings: one tiny call, and the numbers it produced. */
@@ -126,6 +150,25 @@ app.get('/api/usage', (_req, res) => {
   res.json({ calls: calls.map((c) => ({ ...c, label: outcomeLabel(c.outcome, c.attempts) })), totals: totals(calls) })
 })
 // ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Structured intake: read one patient's form with the urgency prompt, check the answer, and return
+ * the fields and the flag. The page sends only the patient id. Which of the four prompts is used
+ * comes from the saved settings, never from the page.
+ */
+app.post('/api/intake', async (req, res) => {
+  const result = await intake(req.body, {
+    findPatient: (id) => toPatients(listPatients(db)).find((p) => p.id === id),
+    apiKey: getGeminiKey(),
+    model: getGeminiModel(),
+    version: getUrgencyVersion(),
+    generate,
+    record: (row) => recordCall(db, row),
+  })
+  res.status(result.status).json(result.body)
+})
+// ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so
 // `npm start` gives one address for the whole app. While developing, Vite serves the page

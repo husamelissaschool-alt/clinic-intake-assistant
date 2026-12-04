@@ -6,7 +6,18 @@
 // table (db.ts writes and reads them); this file says what a row means.
 
 /** Which feature made the call. One more name is added each week a feature arrives. */
-export type Feature = 'Summarize' | 'Test connection'
+export type Feature =
+  | 'Summarize'
+  | 'Test connection'
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  // The four steps of the urgency task. The first three are teaching versions; the fourth is the
+  // feature the app keeps, so it carries the button's name. Four names, so the usage panel can
+  // show what each step cost.
+  | 'Urgency v1 zero-shot'
+  | 'Urgency v2 few-shot'
+  | 'Urgency v3 reasoning'
+  | 'Structured intake'
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 
 /** How a call ended. A short code in the database; outcomeLabel() turns it into words. */
 export type Outcome =

@@ -1,6 +1,6 @@
 # Clinic Intake Assistant: Project Notes for Other Chats
 
-Last updated December 2, 2026 by Husam El-Issa. A live copy of these notes is also at
+Last updated December 4, 2026 by Husam El-Issa. A live copy of these notes is also at
 <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je>. When one copy changes, change the other.
 
 ## What this project is
@@ -37,6 +37,7 @@ up**:
 | Server | A small Express app, started by the same `npm run dev` | `server/index.ts` |
 | Database | SQLite through Node's built-in `node:sqlite` module (Node 22.13+). One file, created from `schema.sql` and `seed.sql` on first start, ignored by Git | `server/db.ts`, `server/data/clinic.sqlite` |
 | Model (Week 2) | Gemini, called from the server. The student's own free key, pasted once in a Settings panel and stored by the server in a Git-ignored file. The browser never talks to Google | `server/` (Week 2 files) |
+| Prompts (Week 4) | Plain text files, one per version, saved with the code. The page never sends a prompt; it can only pick a saved version through a teaching control in Settings | `server/prompts/`, `server/urgencyVersions.ts` |
 
 Rules that follow from this: no sign-in (a local app has nobody to keep out; sign-in came from
 the original bundle, not from the course), no shared database, no fake or canned AI answers in
@@ -52,13 +53,15 @@ as an optional late "take it hosted" week.
 |---|---|
 | Public GitHub repository | <https://github.com/husamelissaschool-alt/clinic-intake-assistant> (account `husamelissaschool-alt`) |
 | Branch | `main` only. No other branches. |
-| Tags | `baseline` at b37366c, a commit beside `main` (the Week 2 version with the Week 2 files taken out, same look, Settings panel with only the description). `week-2` at 4b38c0b. `week-3` at 1f4a00e, pushed December 2, 2026, with release "Week 3: a dependable AI call" marked Latest. |
-| Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> (`week-3` is marked Latest) |
-| Compare views | Week 2: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>. Week 3: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-2...week-3> |
+| Tags | `baseline` at b37366c, a commit beside `main` (the Week 2 version with the Week 2 files taken out, same look, Settings panel with only the description). `week-2` at 4b38c0b. `week-3` at 1f4a00e, pushed December 2, 2026, with release "Week 3: a dependable AI call" marked Latest. `week-4`: from Week 4 on, Husam creates the tag and the release himself from commands Claude Code gives him; see the state section for whether it exists yet. |
+| Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> |
+| Compare views | Week 2: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>. Week 3: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-2...week-3>. Week 4: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4> (works once the `week-4` tag is pushed) |
+| Handoff folder between the content chat and Claude Code | `Course Content\` beside the clone. Its README is the contract: Claude Code reads `For Claude Code\` (requests, briefs, decks as text) and writes only in `From Claude Code\` (plans, demo notes). Nothing from that folder is copied into the repo. The older `course-materials\` folder is superseded by it |
 | Local clone on the computer named devsam | `C:\Users\Husam\OneDrive\Documents\Claude\UCSD - Building LLM-Powered Applications - CSE-X414.22\clinic-intake-assistant` |
 | The original bundle the repo was cloned from | `clinic-intake-assistant.bundle` in the folder above the clone (the Supabase version) |
 | Week 2 demo guide (Claude Doc) | <https://claude.ai/artifact/1KicDBQ3DwKdKQAbaP77Eh> |
 | Week 3 demo guide (Claude Doc) | <https://claude.ai/artifact/SajjfLWYgMTvv6VHXHv97K> |
+| Week 4 demo guide (Claude Doc) | written December 4, 2026; the link is in the Claude Doc copy of these notes and in `Course Content\From Claude Code\Week04_Demo_Notes_from_Claude_Code.md` |
 | These notes (Claude Doc) | <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je> |
 | These notes (in the repo) | `docs/PROJECT-NOTES.md` on `main` |
 
@@ -75,7 +78,8 @@ the release points at. A release zip is the whole app, seed included: `npm insta
 | Baseline | `baseline` | The front desk with no AI: today's patients and the intake form, served from the local SQLite database. |
 | Week 2 | `week-2` | A **Summarize intake** button. The page asks the local server; the server builds the form text, adds the instructions and the student's Gemini key, calls `gemini-3.5-flash-lite` and returns a three-line summary marked as AI generated. A Settings panel to save the key and to change the model name when one is retired. Tests with a fake model, `npm test`. |
 | Week 3 | `week-3` | **A dependable AI call.** No new AI feature. The server puts a time limit on every attempt (10 s), retries 429/500/503/504 and dropped connections up to 3 attempts with pauses of about 1 s and 2 s plus jitter, never retries 400/401/403/404, and gives a plain message when every attempt fails. A **Test connection** button in Settings. An **AI usage** panel over a new `ai_calls` table (time, feature, model, tokens in/out, seconds, attempts, outcome; never text). 27 tests. |
-| Week 4 and later | not made yet | Week 4 is prompt engineering (the instructions). Candidates later: a second AI feature, streaming (Week 5), evaluation (Week 8), a hosted database and sign-in as an optional "take it hosted" week. |
+| Week 4 | `week-4` | **Prompt engineering.** A **Structured intake** button: the model reads the form into named fields (reason for visit, symptoms, medications, allergies) and suggests **urgent**, **soon** or **routine** with a one-sentence reason that quotes the form. Four versions of the prompt as text files in `server/prompts/` (zero-shot, few-shot, reasoning with the reason first and thinking level high, structured output with a JSON schema), a **teaching control** in Settings that picks the version (default 4), four plain checks in code (shape, allowed values, source, size) with three endings, a flag the nurse confirms or sets aside, thinking tokens counted inside tokens out and shown on their own, `npm run try-prompts` over a six-case test set. 59 tests. |
+| Week 5 and later | not made yet | Candidates: streaming (Week 5), evaluation (Week 8), a hosted database and sign-in as an optional "take it hosted" week. |
 
 In Week 2 the lesson is the shape, not the feature: browser to our server to the model, with the
 key and the instructions on the server. The server sends the model only the form text, which
@@ -139,9 +143,46 @@ leaves out the patient's name, contact details and insurance numbers.
   a wrong model name gave the 404 message on one attempt and a highlighted failed row in the
   usage panel. `npm test` = 27 passing, `npm run build` passes.
 
+**Week 4, December 4, 2026.**
+
+- Built from `Course Content\For Claude Code\Week04_Request_for_Claude_Code.md` and the Week 4
+  lecture text, after a plan (`From Claude Code\Week04_Plan_from_Claude_Code.md`) that Husam
+  approved. The lecture is the specification; the demo deck claims only what the code does.
+- New server files: `intake.ts` (the feature: one call through `callModel`, the checks, three
+  endings), `intakeChecks.ts` (parseShape, checkAllowedValues, checkSource, checkSize,
+  checkAnswer), `intakeSchema.ts` (the JSON schema and the three labels), `urgencyVersions.ts`
+  (the table beside the prompt files), `intakeTestSet.ts` (six cases, labels invented for the
+  course and reviewed by the instructor), `tryPrompts.ts`, and `prompts/urgency-1-zero-shot.txt`
+  to `urgency-4-structured.txt`. Changed: `gemini.ts` (`thinking_level` in `generation_config`,
+  top-level `response_format` with `mime_type: application/json` and the schema, `status:
+  incomplete` becomes a 502 error, `total_thought_tokens` added into tokens out and reported as
+  `thoughtTokens`), `callModel.ts` (`thinkingLevel`, `responseSchema` in the limits), `usage.ts`
+  (four feature names), `settings.ts` (`urgencyPromptVersion`, default 4), `index.ts`
+  (`POST /api/intake`; the version in `GET`/`PUT /api/settings`).
+- Page: `src/features/intake/` (request and card: fields, flag in the colour of its label,
+  Confirm / Set aside kept in page state only, cost line with thinking tokens in brackets, and a
+  note when a text version was used); a second button beside Summarize; the teaching control
+  select in Settings; Week 4 block in `styles.css`.
+- Decisions: the flag is a suggestion and the nurse's decision never leaves the page; versions 1
+  to 3 return text and no flag because code cannot check prose; the "If unsure" rule is "choose
+  soon"; every prompt tells the model the form is data and not instructions; thinking tokens
+  are billed as output, so they are counted inside tokens out everywhere and shown separately on
+  the card and in the try-prompts table; the try-prompts run paces calls four seconds apart for
+  the free tier.
+- Verified on devsam with a real key (model saved there: gemini-3.1-flash-lite): Structured
+  intake on Daniel Reyes gave urgent with the fields right and 1145 thinking tokens in 3.5 s;
+  version 1 on the same form gave a two-line text answer in 0.7 s with no flag; Confirm shows
+  "Confirmed by the nurse"; both rows appear in the AI usage panel. `npm test` = 59 passing,
+  `npm run build` passes. The try-prompts table is in the Week 4 demo notes.
+- Committed on `main` December 4, 2026. The `week-4` tag and release are Husam's to create (the
+  commands are in the Week 4 demo notes); until then the Week 4 compare link does not resolve.
+- A small test fix went in as its own commit first: the adapter timeout test keeps Node alive
+  during the fake timer, so the suite passes on Node 22 as well as Node 24.
+
 **Open.**
 
-- Week 4 content has not been started.
+- `week-4` tag and release, by Husam.
+- Week 5 content has not been started.
 
 ## Rules and conventions every chat must follow
 
@@ -177,6 +218,11 @@ These came from Husam directly and apply to any chat working on this project.
 - **Demo guides** go in a Claude Doc, one per week, in the same shape as the Week 2 guide: what
   the app does, install and run, demo script, new feature, code changes, the two ways to make
   them, checks before tagging.
+- **From Week 4 on, Husam creates the tag and the release himself.** Claude Code commits and
+  pushes `main`, then gives him the tag and release commands and the release text.
+- **The handoff folder is read-only except for `From Claude Code\`.** Nothing in `Course Content\`
+  is copied into the repo. Project 1 (`Week04_Project1_Brief.md`) is the students' own work: the
+  app must not build it or anything that resembles it.
 
 ## Tooling on devsam and the setup already done
 
@@ -209,7 +255,7 @@ Extended Studies, Winter 2027). The teaching app is the Clinic Intake Assistant:
 TypeScript page, a small local Express server, and a SQLite database built into Node, all running
 on the student's own computer with nothing to set up. Every patient is fictional. The public repo
 is https://github.com/husamelissaschool-alt/clinic-intake-assistant with one branch (main), a tag
-and a GitHub release per week (baseline, week-2, week-3 so far). Each week adds one AI feature; students
+and a GitHub release per week (baseline, week-2, week-3, week-4 so far). Each week adds one AI feature; students
 download the release and rebuild the change by hand or with an AI coding tool. Read the project
 notes at https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je (also docs/PROJECT-NOTES.md in the
 repo) before doing anything. Rules: never ask me for a GitHub token, API key or password; never

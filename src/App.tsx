@@ -5,6 +5,8 @@
 // change in this file sits between a "Week 2" and an "end Week 2" marker, so you can see exactly
 // what the week added. Week 3 adds the AI usage button and panel, between Week 3 markers. Nothing
 // about the Summarize call changes here: the page still sends one request and never retries.
+// Week 4 adds the Structured intake button and card, and the nurse's decision about the flag,
+// between Week 4 markers. The page still sends one request with one id, and never a prompt.
 import { useEffect, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -20,6 +22,10 @@ import { requestSummary, type Summary } from './features/summarize/summarize'
 // ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
 import { UsagePanel } from './features/usage/UsagePanel'
 // ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
+import { IntakeCard, type FlagDecision } from './features/intake/IntakeCard'
+import { requestIntake, type IntakeResult } from './features/intake/intake'
+// ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
 import { loadPatients } from './lib/data'
 import type { Patient } from './lib/types'
 
@@ -64,6 +70,30 @@ export default function App() {
     setBusyId(null)
   }
   // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
+
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  // One structured answer (or one error) per patient id, like the summaries: kept while the page
+  // is open, never saved. The nurse's decision about the flag is kept the same way. Nothing the
+  // model says reorders the patient list.
+  const [intakes, setIntakes] = useState<Record<string, IntakeResult>>({})
+  const [intakeErrors, setIntakeErrors] = useState<Record<string, string>>({})
+  const [flagDecisions, setFlagDecisions] = useState<Record<string, FlagDecision>>({})
+  const [intakeBusyId, setIntakeBusyId] = useState<string | null>(null)
+
+  /** Runs when the nurse clicks Structured intake. One request; the server chooses the prompt version. */
+  async function readIntake(patient: Patient) {
+    setIntakeBusyId(patient.id)
+    setIntakeErrors((all) => ({ ...all, [patient.id]: '' }))
+    setFlagDecisions((all) => ({ ...all, [patient.id]: 'open' })) // a new answer is a new suggestion
+    try {
+      const result = await requestIntake(patient)
+      setIntakes((all) => ({ ...all, [patient.id]: result }))
+    } catch (e) {
+      setIntakeErrors((all) => ({ ...all, [patient.id]: (e as Error).message }))
+    }
+    setIntakeBusyId(null)
+  }
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 
   // Load today's patients once, when the page opens, and select the first one by default.
   useEffect(() => {
@@ -115,23 +145,45 @@ export default function App() {
               <PatientHeader
                 patient={selected}
                 actions={
-                  <button
-                    className="primary"
-                    disabled={noKey || busyId !== null}
-                    title={noKey ? 'Add a Gemini key in Settings first' : undefined}
-                    onClick={() => summarize(selected)}
-                  >
-                    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM5 14l.7 2 2 .7-2 .7L5 19l-.7-1.9-2-.7 2-.7L5 14z"/></svg>
-                    {summaries[selected.id] ? 'Summarize again' : 'Summarize intake'}
-                  </button>
+                  <span className="head-actions">
+                    <button
+                      className="primary"
+                      disabled={noKey || busyId !== null || intakeBusyId !== null}
+                      title={noKey ? 'Add a Gemini key in Settings first' : undefined}
+                      onClick={() => summarize(selected)}
+                    >
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM5 14l.7 2 2 .7-2 .7L5 19l-.7-1.9-2-.7 2-.7L5 14z"/></svg>
+                      {summaries[selected.id] ? 'Summarize again' : 'Summarize intake'}
+                    </button>
+                    {/* ── Week 4: the second AI button. Same rule: off without a key, one request per click. */}
+                    <button
+                      className="secondary"
+                      disabled={noKey || busyId !== null || intakeBusyId !== null}
+                      title={noKey ? 'Add a Gemini key in Settings first' : undefined}
+                      onClick={() => readIntake(selected)}
+                    >
+                      Structured intake
+                    </button>
+                    {/* ── end Week 4 */}
+                  </span>
                 }
               />
               {noKey && (
                 <p className="notice">
-                  Summarize is off until a Gemini key is saved.{' '}
+                  {/* Week 4: two buttons now, so the sentence names the assistant and not one button. */}
+                  The assistant's buttons are off until a Gemini key is saved.{' '}
                   <button className="link" onClick={() => setSettingsOpen(true)}>Open Settings</button> to add one.
                 </p>
               )}
+              {/* ── Week 4: the structured card, above the summary. Both sit above the form, never in place of it. */}
+              <IntakeCard
+                result={intakes[selected.id]}
+                error={intakeErrors[selected.id]}
+                busy={intakeBusyId === selected.id}
+                decision={flagDecisions[selected.id] ?? 'open'}
+                onDecide={(d) => setFlagDecisions((all) => ({ ...all, [selected.id]: d }))}
+              />
+              {/* ── end Week 4 */}
               {/* ── Week 2: the card sits between the header and the form. It is empty until the nurse asks. */}
               <SummaryCard summary={summaries[selected.id]} error={summaryErrors[selected.id]} busy={busyId === selected.id} />
               {/* ── end Week 2 */}
