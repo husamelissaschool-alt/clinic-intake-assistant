@@ -13,6 +13,7 @@ export function PatientHeader({ patient, actions }: { patient: Patient; actions?
         </h2>
         <p className="muted">
           {patient.sex}, {patient.age} · Born {longDate(patient.date_of_birth)}
+          {patient.language !== 'English' && ` · ${patient.language}${patient.interpreter_needed ? ', interpreter needed' : ''}`}
         </p>
       </div>
       {actions}

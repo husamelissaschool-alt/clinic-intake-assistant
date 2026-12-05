@@ -2,13 +2,16 @@
 -- A teaching example with fictional patients. Not a medical product.
 --
 -- This is SQLite. The database is one file, server/data/clinic.sqlite, which the server creates
--- from this file and seed.sql the first time it starts. Delete the file (or run `npm run db:reset`)
--- to start over. SQLite has no JSON or array column types, so lists and nested records are stored
--- as JSON text and parsed by the server (see db.ts).
+-- from this file and seed.ts the first time it starts. Delete the file (or run `npm run db:reset`)
+-- to start over. SQLite has no JSON, array or boolean column types, so lists and nested records
+-- are stored as JSON text and yes/no answers as 0 or 1; db.ts turns them back.
+--
+-- The columns follow the paper intake form (public/paper/intake-form-blank.png) section by
+-- section, so a nurse typing from a scan and the database agree on what a field is called.
 
 CREATE TABLE IF NOT EXISTS patients (
   id TEXT PRIMARY KEY,
-  record_no TEXT NOT NULL UNIQUE,
+  record_no TEXT NOT NULL UNIQUE,             -- 004-218, given out in order
   first_name TEXT NOT NULL,
   middle_initial TEXT NOT NULL DEFAULT '',
   last_name TEXT NOT NULL,
@@ -17,8 +20,13 @@ CREATE TABLE IF NOT EXISTS patients (
   phone TEXT NOT NULL DEFAULT '',
   email TEXT NOT NULL DEFAULT '',
   language TEXT NOT NULL DEFAULT 'English',
+  interpreter_needed INTEGER NOT NULL DEFAULT 0,  -- 0 or 1
+  address TEXT NOT NULL DEFAULT '{"street":"","city":"","state":"","zip":""}',  -- JSON
   emergency_contact TEXT NOT NULL,            -- JSON: {"name","relation","phone"}
-  insurance TEXT,                             -- JSON: {"company","plan","member_id","group_no"}, or NULL
+  insurance TEXT,                             -- JSON: {"company","plan","member_id","group_no"}, or NULL for none
+  primary_care TEXT NOT NULL DEFAULT '',      -- the patient's regular doctor, as written
+  pharmacy TEXT NOT NULL DEFAULT '',
+  preferred_contact TEXT NOT NULL DEFAULT '', -- Phone call, Text message, Email
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -26,36 +34,59 @@ CREATE TABLE IF NOT EXISTS intake_forms (
   id INTEGER PRIMARY KEY,
   patient_id TEXT NOT NULL REFERENCES patients (id) ON DELETE CASCADE,
   visit_date TEXT NOT NULL,                   -- YYYY-MM-DD
-  arrived_at TEXT NOT NULL,                   -- HH:MM
-  signed_at TEXT NOT NULL,                    -- HH:MM
-  reason TEXT NOT NULL,
+  arrived_at TEXT NOT NULL,                   -- HH:MM, written by the nurse at check-in
+
+  -- Visit
+  reason TEXT NOT NULL,                       -- in the patient's words
   started TEXT NOT NULL DEFAULT '',
-  pain_score INTEGER NOT NULL DEFAULT 0 CHECK (pain_score BETWEEN 0 AND 10),
-  symptoms TEXT NOT NULL DEFAULT '[]',        -- JSON list of strings
-  conditions TEXT NOT NULL DEFAULT '[]',      -- JSON list of strings
-  medications TEXT NOT NULL DEFAULT '[]',     -- JSON list of {"name","dose","frequency","note"}
-  allergies TEXT NOT NULL DEFAULT '[]',       -- JSON list of {"name","reaction"}
-  no_known_allergies INTEGER NOT NULL DEFAULT 0,  -- 0 or 1; SQLite has no boolean type
+  better_worse TEXT NOT NULL DEFAULT '',
+  pain_score INTEGER CHECK (pain_score IS NULL OR pain_score BETWEEN 0 AND 10),  -- NULL when left blank
+  fever_at_home TEXT NOT NULL DEFAULT '',
+
+  -- Symptoms
+  symptoms TEXT NOT NULL DEFAULT '[]',        -- JSON list of the boxes checked
+
+  -- History
+  conditions TEXT NOT NULL DEFAULT '[]',      -- JSON list of the boxes checked
+  surgeries TEXT NOT NULL DEFAULT '[]',       -- JSON list of {"what","year"}
+  family_history TEXT NOT NULL DEFAULT '[]',  -- JSON list of the boxes checked
+
+  -- Medications
+  medications TEXT NOT NULL DEFAULT '[]',     -- JSON list of {"name","dose","frequency","last_taken","prescribed_by"}
+  no_medications INTEGER NOT NULL DEFAULT 0,  -- the "I take no medications" box
   blood_thinner TEXT NOT NULL DEFAULT '',
+
+  -- Allergies
+  allergies TEXT NOT NULL DEFAULT '[]',       -- JSON list of {"name","reaction","severity"}
+  no_known_allergies INTEGER NOT NULL DEFAULT 0,
+
+  -- Habits and risk
   tobacco TEXT NOT NULL DEFAULT '',
-  notes TEXT NOT NULL DEFAULT '',
+  alcohol TEXT NOT NULL DEFAULT '',
+  pregnancy TEXT NOT NULL DEFAULT '',
+  recent_travel TEXT NOT NULL DEFAULT '',
+  exposure_ill TEXT NOT NULL DEFAULT '',
+
+  -- Care
   preferred_times TEXT NOT NULL DEFAULT '',
+
+  -- Anything else
+  notes TEXT NOT NULL DEFAULT '',
+
+  -- Nurse section: vitals at the desk, kept as written
+  temperature TEXT NOT NULL DEFAULT '',
+  pulse TEXT NOT NULL DEFAULT '',
+  blood_pressure TEXT NOT NULL DEFAULT '',
+  oxygen TEXT NOT NULL DEFAULT '',
+  nurse_note TEXT NOT NULL DEFAULT '',
+
+  -- Sign-off
+  signed_by TEXT NOT NULL DEFAULT 'Patient',
+  signed_at TEXT NOT NULL DEFAULT '',         -- HH:MM
+
+  -- The scanned paper form, if there is one. "fixtures/<file>" ships with the app in
+  -- server/scans/; "uploads/<file>" was uploaded through the page and sits in server/data/scans/.
+  scan_file TEXT,
+
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
-
--- ── Week 3 ──────────────────────────────────────────────────────────────────────────────────────
--- One row per model call: the numbers and a label, never the text. Notice what is not here:
--- no patient id, no form text, no answer, no key. db.ts also creates this table on an existing
--- database, so a Week 2 database gains it without `npm run db:reset`.
-CREATE TABLE IF NOT EXISTS ai_calls (
-  id INTEGER PRIMARY KEY,
-  at TEXT NOT NULL,                           -- when the call started, ISO 8601
-  feature TEXT NOT NULL,                      -- 'Summarize', 'Test connection', later more
-  model TEXT NOT NULL,                        -- the model that was asked
-  input_tokens INTEGER NOT NULL DEFAULT 0,
-  output_tokens INTEGER NOT NULL DEFAULT 0,
-  seconds REAL NOT NULL DEFAULT 0,            -- measured on the server, pauses between attempts included
-  attempts INTEGER NOT NULL DEFAULT 1,
-  outcome TEXT NOT NULL                       -- 'success', 'busy', 'timed_out', ... (see usage.ts)
-);
--- ── end Week 3 ──────────────────────────────────────────────────────────────────────────────────

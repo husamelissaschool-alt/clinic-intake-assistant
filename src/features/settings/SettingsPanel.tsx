@@ -1,132 +1,17 @@
 // The Settings panel. In the baseline it only says which version of the app this is, from
-// src/about.ts. Week 2 adds a Settings section under it, where the person running the app pastes
-// their own Gemini key, once, and can change which model is called. Both go to the server and are
-// stored there. The panel shows only whether a key exists and its last four characters. The key
-// input is a password field so the key is not on screen in class.
-//
-// Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker.
-//
-// Week 3 adds a Test connection section under Model: one small real call that proves the key and
-// the model name work before anyone relies on them. Its changes sit between Week 3 markers.
-//
-// Week 4 adds a teaching control: which of the four urgency prompts the Structured intake button
-// uses. It is a setting saved on the server, like the model name; the page never sends a prompt.
-// Its changes sit between Week 4 markers.
+// src/about.ts. Later weeks add their settings under the description.
 import { ABOUT } from '../../about'
-// ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
-import { useEffect, useState, type FormEvent } from 'react'
-import { saveSettings, type SettingsChanges, type SettingsInfo } from './settings'
-// ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
-// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
-import { testConnection } from './settings'
-// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 type Props = {
   onClose: () => void
-  // ── Week 2 ───────────────────────────────────────────────────────────────────────────────────
-  info: SettingsInfo | null // what the server last told us, or null while loading
-  onChange: (info: SettingsInfo) => void // called after a save, so the page can update
-  // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
 }
 
-// ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
-/** Where to get a key. Google's AI Studio gives one free with a Google account. */
-const KEY_PAGE = 'https://aistudio.google.com/apikey'
-/** Where Google lists the models that exist today and their names. */
-const MODELS_PAGE = 'https://ai.google.dev/gemini-api/docs/models'
-/** Where Google says which models have a free tier. Pick one marked "Free of charge". */
-const PRICING_PAGE = 'https://ai.google.dev/gemini-api/docs/pricing'
-// ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
-
-export function SettingsPanel({ onClose, info, onChange }: Props) {
-  // ── Week 2 ───────────────────────────────────────────────────────────────────────────────────
-  const [key, setKey] = useState('')
-  const [model, setModel] = useState(info?.model.name ?? '')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-
-  // When the server's answer arrives after the panel opened, show the model name it reports.
-  useEffect(() => {
-    if (info) setModel(info.model.name)
-  }, [info])
-
-  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
-  const [version, setVersion] = useState(info?.urgencyPromptVersion ?? 4)
-  useEffect(() => {
-    if (info) setVersion(info.urgencyPromptVersion)
-  }, [info])
-  const versionChanged = info !== null && version !== info.urgencyPromptVersion
-  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
-
-  /** Sends the changes to the server. Nothing is sent for a field that did not change. */
-  async function save(e?: FormEvent) {
-    e?.preventDefault()
-    const changes: SettingsChanges = {}
-    if (key.trim()) changes.geminiApiKey = key
-    // Typing the default name, or nothing, means "use the default": send an empty string, which
-    // removes the saved name so the server falls back to the constant in gemini.ts.
-    if (info && model.trim() !== info.model.name) changes.geminiModel = model.trim() === info.model.default ? '' : model
-    if (versionChanged) changes.urgencyPromptVersion = version // Week 4
-    if (Object.keys(changes).length === 0) return
-    await send(changes)
-    setKey('')
-  }
-
-  /** One request to the server, with the error shown in the panel if it refuses. */
-  async function send(changes: SettingsChanges) {
-    setBusy(true)
-    setError('')
-    try {
-      onChange(await saveSettings(changes))
-    } catch (err) {
-      setError((err as Error).message)
-    }
-    setBusy(false)
-  }
-
-  const keyStatus = !info
-    ? 'Loading.'
-    : !info.geminiKey.saved
-      ? 'No key saved. The Summarize button will not work until you add one.'
-      : info.geminiKey.source === 'environment'
-        ? `Using the key from the GEMINI_API_KEY environment variable (ends in ${info.geminiKey.hint}).`
-        : `A key is saved on this computer (ends in ${info.geminiKey.hint}).`
-
-  const modelStatus = !info
-    ? ''
-    : info.model.source === 'default'
-      ? `Using the default model, ${info.model.default}.`
-      : info.model.source === 'environment'
-        ? `Using ${info.model.name} from the GEMINI_MODEL environment variable.`
-        : `Using ${info.model.name}, saved on this computer. The default is ${info.model.default}.`
-
-  const fromEnvironment = (source: string | null | undefined) => source === 'environment'
-  // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
-
-  // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
-  // The last test result, shown under the button. 'ok' and 'error' both carry a sentence.
-  const [connection, setConnection] = useState<{ state: 'idle' | 'testing' | 'ok' | 'error'; text: string }>({ state: 'idle', text: '' })
-
-  /** Runs when the person clicks Test connection. One real call; the result is a sentence. */
-  async function runTest() {
-    setConnection({ state: 'testing', text: 'Asking the model for one word.' })
-    try {
-      const r = await testConnection()
-      setConnection({
-        state: 'ok',
-        text: `Connected. ${r.model} answered in ${r.seconds.toFixed(1)} seconds · ${r.usage.inputTokens} tokens in · ${r.usage.outputTokens} ${r.usage.outputTokens === 1 ? 'token' : 'tokens'} out${r.attempts > 1 ? ` · ${r.attempts} attempts` : ''}.`,
-      })
-    } catch (err) {
-      setConnection({ state: 'error', text: (err as Error).message })
-    }
-  }
-  // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
-
+export function SettingsPanel({ onClose }: Props) {
   return (
     <div className="settings-backdrop" onClick={onClose}>
       {/* Clicks inside the panel must not close it, so they stop here. */}
       <section className="card settings" onClick={(e) => e.stopPropagation()} aria-label="Settings">
-        {/* Which version this is comes first. The text is in src/about.ts, which each week updates. */}
+        {/* Which version this is. The text is in src/about.ts, which each week updates. */}
         <div className="card-head">
           <div className="about-head">
             <h2>{ABOUT.app}</h2>
@@ -138,105 +23,6 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
           <h3>{ABOUT.feature}</h3>
           <p className="muted">{ABOUT.description}</p>
         </div>
-
-        {/* ── Week 2: the settings themselves. The baseline has nothing to set. */}
-        <form className="settings-form" onSubmit={save}>
-          <h2 className="settings-title">Settings</h2>
-
-          <h3>Gemini API key</h3>
-          <p className="muted">
-            The assistant uses Gemini through your own Google key. Get a free key at{' '}
-            <a href={KEY_PAGE} target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>, paste it here and save.
-            It is stored on this computer by the server, in a file Git ignores. The page never keeps it.
-          </p>
-          <p className="notice">{keyStatus}</p>
-          <label>
-            Gemini API key
-            <input
-              type="password"
-              autoComplete="off"
-              placeholder="Paste a key"
-              value={key}
-              onChange={(e) => setKey(e.target.value)}
-              disabled={busy || fromEnvironment(info?.geminiKey.source)}
-            />
-          </label>
-
-          <h3>Model</h3>
-          <p className="muted">
-            Models get retired. If the assistant says the model is not available, type the ID of a current one
-            from <a href={MODELS_PAGE} target="_blank" rel="noreferrer">Google's model list</a> and save. Pick a model marked
-            Stable, and check that <a href={PRICING_PAGE} target="_blank" rel="noreferrer">the pricing page</a> shows it as
-            free of charge. Leave it as the default otherwise.
-          </p>
-          {modelStatus && <p className="notice">{modelStatus}</p>}
-          <label>
-            Model name
-            <span className="field-row">
-              <input
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder={info?.model.default ?? 'gemini-…'}
-                value={model}
-                onChange={(e) => setModel(e.target.value)}
-                disabled={busy || !info || fromEnvironment(info.model.source)}
-              />
-              {info && info.model.source !== 'environment' && model !== info.model.default && (
-                <button type="button" className="link dark" onClick={() => setModel(info.model.default)}>Use default</button>
-              )}
-            </span>
-          </label>
-
-          {/* ── Week 3: one real call to prove the key and the model name work. */}
-          <h3>Test connection</h3>
-          <p className="muted">
-            Sends one tiny request to the model with the saved key and the model above, and reports what came back.
-            A good way to check a new key or a new model name before a patient is waiting.
-          </p>
-          <div className="actions">
-            <button
-              type="button"
-              className="secondary"
-              disabled={busy || !info || !info.geminiKey.saved || connection.state === 'testing'}
-              title={info && !info.geminiKey.saved ? 'Save a key first' : undefined}
-              onClick={runTest}
-            >
-              {connection.state === 'testing' ? 'Testing…' : 'Test connection'}
-            </button>
-          </div>
-          {connection.state !== 'idle' && (
-            <p className={connection.state === 'error' ? 'notice error' : 'notice'} aria-live="polite">{connection.text}</p>
-          )}
-          {/* ── end Week 3 */}
-
-          {/* ── Week 4: the teaching control. Which of the four prompts the server uses for Structured intake. */}
-          <h3>Teaching control: urgency prompt version</h3>
-          <p className="muted">
-            For the Week 4 demonstration. The app's own version is 4, the only one whose answer code can check.
-            Versions 1 to 3 return text for a person to read, with no flag. The prompts are the four files in{' '}
-            <code>server/prompts/</code>; the page only says which saved one to use.
-          </p>
-          <label>
-            Prompt version
-            <select value={version} onChange={(e) => setVersion(Number(e.target.value))} disabled={busy || !info}>
-              <option value={1}>1 · Zero-shot: clear instructions, no examples</option>
-              <option value={2}>2 · Few-shot: the same instructions with worked cases</option>
-              <option value={3}>3 · Reasoning: the reason first, and a higher thinking level</option>
-              <option value={4}>4 · Structured output: a schema, and checks in our code (the app's own)</option>
-            </select>
-          </label>
-          {/* ── end Week 4 */}
-
-          {error && <p className="notice error">{error}</p>}
-          <div className="actions">
-            <button className="primary" disabled={busy || (key.trim() === '' && (!info || model.trim() === info.model.name) && !versionChanged)}>Save</button>
-            {info?.geminiKey.source === 'settings' && (
-              <button type="button" className="secondary" disabled={busy} onClick={() => send({ geminiApiKey: '' })}>Remove saved key</button>
-            )}
-          </div>
-        </form>
-        {/* ── end Week 2 */}
       </section>
     </div>
   )

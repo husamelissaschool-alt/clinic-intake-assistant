@@ -6,7 +6,7 @@
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 'Plus Jakarta Sans', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-h1, h2, p, ul, dl, dd { margin: 0; }
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
 ul { padding: 0; list-style: none; }
 button { font: inherit; cursor: pointer; }
 .muted { color: var(--muted); }
@@ -25,13 +25,16 @@ button { font: inherit; cursor: pointer; }
 .topbar nav a.active, .topbar nav a:hover { border-bottom-color: var(--blue); }
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
 
-/* The page. */
-.main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px; display: flex; flex-direction: column; gap: 24px; }
+/* The page. It grows wider while a scan is open beside a form, so both have room. */
+.main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 40px; display: flex; flex-direction: column; gap: 24px; transition: max-width 0.2s; }
+.main.wide { max-width: 1560px; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; }
 .page-head h1 { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
 .page-head p { color: var(--muted); font-size: 17px; margin-top: 6px; }
-.columns { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.columns { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 24px; align-items: start; }
 .detail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.detail-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.detail-body.with-scan { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 
 /* Cards, pills and avatars. */
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; }
@@ -44,9 +47,11 @@ button { font: inherit; cursor: pointer; }
 .avatar.large { width: 56px; height: 56px; border-radius: 14px; font-size: 18px; }
 .record { display: inline-block; vertical-align: middle; margin-left: 6px; padding: 2px 8px; border-radius: 6px; background: var(--tint); color: var(--blue); font-size: 13px; font-weight: 700; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
 
-/* The patient list. */
-.list { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-.list ul { display: flex; flex-direction: column; gap: 8px; }
+/* The patient list. On a tall form it stays in view while the form scrolls. */
+.list { padding: 20px; display: flex; flex-direction: column; gap: 12px; position: sticky; top: 24px; max-height: calc(100vh - 48px); }
+.list .card-head { align-items: flex-start; }
+.list .card-head .muted { font-size: 13px; }
+.list ul { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .list-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 .row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px; min-height: 60px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: left; color: inherit; }
 .row:hover { border-color: var(--tint-line); background: var(--bg); }
@@ -61,16 +66,59 @@ button { font: inherit; cursor: pointer; }
 /* The selected patient. */
 .patient-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .patient-head h2 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+.patient-head .grow { min-width: 240px; }
+.head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* The row of visits: today first, then the earlier ones. */
+.visit-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.visit-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; }
+.visit-tab:hover { background: var(--bg); }
+.visit-tab.selected { border-color: var(--blue); background: var(--tint); color: var(--blue); }
+.visit-tab .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); opacity: 0.7; }
+
+/* The form: sections in the order of the paper form, each a title and its rows. */
+.form-section { margin-top: 14px; }
+.form-section h3 { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue); padding-bottom: 6px; }
 .field { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; padding: 11px 0; border-top: 1px solid var(--line-soft); }
 .field dt { color: var(--muted); font-size: 13px; font-weight: 600; }
+.field dt small { display: block; font-weight: 500; font-size: 12px; opacity: 0.8; }
 .field ul { display: flex; flex-direction: column; gap: 2px; }
+.field li small { font-size: 13px; }
+.blank { color: var(--muted); font-style: italic; }
 .signed { margin-top: 12px; font-size: 13px; }
+
+/* The same form, with boxes to type in. */
+.form.editing .field dd { display: flex; flex-direction: column; gap: 8px; }
+.form.editing input:not([type='checkbox']), .form.editing select, .form.editing textarea { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+.form.editing textarea { resize: vertical; }
+.form.editing input:focus, .form.editing select:focus, .form.editing textarea:focus { outline: 2px solid var(--tint-line); border-color: var(--blue); }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: center; }
+.pair.name { grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr); }
+.pair.city { grid-template-columns: minmax(0, 1fr) 64px 110px; }
+.pair.vitals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.checks { display: grid; gap: 6px 12px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink); cursor: pointer; }
+.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--blue); }
+.line { display: grid; gap: 6px; align-items: center; }
+.line.medication { grid-template-columns: 1.4fr 0.8fr 1fr 1fr 1fr auto; }
+.line.allergy { grid-template-columns: 1.2fr 1.4fr 0.9fr auto; }
+.line.surgery { grid-template-columns: 1fr 90px auto; }
+.line .link { font-size: 13px; white-space: nowrap; }
+.form-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* The scanned paper form beside the typed one. */
+.scan { padding: 16px 20px; position: sticky; top: 24px; display: flex; flex-direction: column; max-height: calc(100vh - 48px); }
+.scan-actions { display: flex; gap: 14px; align-items: center; font-size: 13px; }
+.scan-view { flex: 1; min-height: 480px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: #e9edf3; }
+.scan-view img { display: block; max-width: none; }
+.scan-view iframe { display: block; width: 100%; height: 100%; min-height: 480px; border: none; }
 
 /* Buttons and notices. */
 .primary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; background: var(--blue); color: #fff; border: none; border-radius: 10px; padding: 10px 18px; font-weight: 700; }
 .primary:hover { background: var(--blue-dark); }
 .primary:disabled { opacity: 0.55; cursor: default; }
-.secondary { min-height: 44px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 9px 16px; font-weight: 600; }
+.primary.small { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+.secondary { display: inline-flex; align-items: center; min-height: 44px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 9px 16px; font-weight: 600; text-decoration: none; }
 .secondary:hover { background: var(--bg); }
 .secondary:disabled { opacity: 0.6; cursor: default; }
 .link { background: none; border: none; color: var(--blue); text-decoration: underline; padding: 0; text-align: left; font: inherit; }
@@ -93,61 +141,34 @@ button { font: inherit; cursor: pointer; }
 .footer strong { font-size: 16px; margin-right: 16px; }
 .footer span { opacity: 0.9; }
 
+/* With a scan open, the form is half as wide, so the label sits above the value. */
+.with-scan .field { grid-template-columns: 1fr; gap: 2px; }
+.with-scan .line.medication { grid-template-columns: 1fr 1fr 1fr; }
+.with-scan .line.medication .link { grid-column: 3; justify-self: end; }
+
+@media (max-width: 1100px) {
+  .detail-body.with-scan { grid-template-columns: 1fr; }
+  .scan { position: static; max-height: none; }
+  .scan-view { max-height: 70vh; }
+}
+
 @media (max-width: 900px) {
   .topbar, .footer { padding-left: 16px; padding-right: 16px; }
   .main { padding: 20px 16px 32px; gap: 16px; }
   .page-head h1 { font-size: 28px; }
   .columns { grid-template-columns: 1fr; gap: 16px; }
+  .list { position: static; max-height: none; }
   .card { padding: 16px; }
   .field, .summary-line { grid-template-columns: 1fr; gap: 2px; }
+  .line.medication { grid-template-columns: 1fr 1fr; }
+  .pair.vitals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-
 
 /* The Settings panel: the description of this version, and in later weeks the settings under it. */
 .settings-backdrop { position: fixed; inset: 0; background: rgba(16, 23, 42, 0.45); display: grid; place-items: center; padding: 24px; z-index: 10; }
-.settings { width: min(540px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.settings { width: min(540px, 100%); display: flex; flex-direction: column; gap: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
 .settings h3 { margin: 6px 0 0; font-size: 14px; font-weight: 700; }
 .settings .about { padding: 12px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .settings .about-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .settings .about h3 { margin: 0; font-size: 15px; }
 .settings .about p { font-size: 14px; }
-
-/* ── Week 2 ── the key and model fields in the Settings panel. */
-.settings-form { display: flex; flex-direction: column; gap: 14px; }
-.settings .settings-title { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 16px; }
-.settings label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
-.settings input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
-.settings .actions { display: flex; gap: 10px; flex-wrap: wrap; }
-.settings .field-row { display: flex; gap: 10px; align-items: center; }
-.settings .field-row input { flex: 1; min-width: 0; }
-/* ── end Week 2 ── */
-
-/* ── Week 3 ── the Settings panel grew a section, so on a short window it scrolls inside itself. */
-.settings { max-height: calc(100vh - 48px); overflow-y: auto; }
-/* The AI usage panel: a wider card with a table of today's calls. */
-.settings.usage { width: min(920px, 100%); }
-.usage-actions { display: flex; gap: 14px; }
-.usage-totals { font-weight: 600; }
-.usage-scroll { overflow-x: auto; }
-.usage-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-.usage-table th, .usage-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.usage-table th { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
-.usage-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.usage-table tr.failed td { background: var(--warn-bg); }
-/* ── end Week 3 ── */
-
-/* ── Week 4 ── two buttons in the patient header, the urgency flag in the color of its label, and the select in Settings. */
-.head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.patient-head .grow { min-width: 240px; } /* with two buttons, the name keeps its width and the buttons wrap below it */
-.flag { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px; border: 1.5px solid; }
-.flag-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.flag-pill { text-transform: capitalize; color: #fff; }
-.flag.urgent { background: var(--error-bg); border-color: #f0b9a3; } .flag.urgent .flag-pill { background: var(--error-ink); }
-.flag.soon { background: var(--warn-bg); border-color: #ecd39a; } .flag.soon .flag-pill { background: var(--warn-ink); }
-.flag.routine { background: var(--ok-bg); border-color: #b9e3cb; } .flag.routine .flag-pill { background: var(--ok); }
-.flag .actions { display: flex; gap: 10px; }
-.flag-aside { margin-bottom: 12px; }
-.notice.warn { background: var(--warn-bg); color: var(--warn-ink); margin-bottom: 12px; }
-.intake .summary-line dd ul { display: flex; flex-direction: column; gap: 2px; }
-.settings select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
-/* ── end Week 4 ── */

@@ -14,5 +14,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["./**/*.ts", "../src/lib/types.ts", "../src/lib/format.ts"]
+  "include": ["./**/*.ts", "../src/lib/types.ts", "../src/lib/format.ts", "../src/lib/clinic.ts"]
 }

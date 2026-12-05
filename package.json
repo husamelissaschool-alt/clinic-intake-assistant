@@ -1,7 +1,7 @@
 {
   "name": "clinic-intake-assistant",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.1.0",
   "type": "module",
   "description": "Course app for Building LLM-Powered Applications (CSE-X414.22). A teaching example with fictional patients. Not a medical product.",
   "engines": {
@@ -14,8 +14,7 @@
     "build": "tsc --noEmit && tsc --noEmit -p server && vite build",
     "start": "node server/index.ts",
     "db:reset": "node server/reset.ts",
-    "test": "node --test \"server/tests/*.test.ts\"",
-    "try-prompts": "node server/tryPrompts.ts"
+    "test": "node --test \"server/tests/*.test.ts\""
   },
   "dependencies": {
     "express": "^5.3.0",

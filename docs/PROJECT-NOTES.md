@@ -1,6 +1,6 @@
 # Clinic Intake Assistant: Project Notes for Other Chats
 
-Last updated December 4, 2026 by Husam El-Issa. A live copy of these notes is also at
+Last updated December 5, 2026 by Husam El-Issa. A live copy of these notes is also at
 <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je>. When one copy changes, change the other.
 
 ## What this project is
@@ -35,7 +35,8 @@ up**:
 |---|---|---|
 | Page | React 18, Vite 5, TypeScript | `src/` |
 | Server | A small Express app, started by the same `npm run dev` | `server/index.ts` |
-| Database | SQLite through Node's built-in `node:sqlite` module (Node 22.13+). One file, created from `schema.sql` and `seed.sql` on first start, ignored by Git | `server/db.ts`, `server/data/clinic.sqlite` |
+| Database | SQLite through Node's built-in `node:sqlite` module (Node 22.13+). One file, created from `schema.sql` and filled from `seed.ts` on first start, ignored by Git. Two tables, `patients` and `intake_forms` (one row per visit; checkbox lists as JSON text; `scan_file` names the scan) | `server/db.ts`, `server/data/clinic.sqlite` |
+| Scans (since December 5, 2026) | Pictures or PDFs of the filled paper form, sent by the page as base64 inside the JSON body of `POST /api/patients`, served by `GET /api/scans/:formId`. The twelve that ship with the app are committed; uploads are ignored by Git | `server/scans.ts`, `server/scans/fixtures/`, `server/data/scans/uploads/` |
 | Model (Week 2) | Gemini, called from the server. The student's own free key, pasted once in a Settings panel and stored by the server in a Git-ignored file. The browser never talks to Google | `server/` (Week 2 files) |
 | Prompts (Week 4) | Plain text files, one per version, saved with the code. The page never sends a prompt; it can only pick a saved version through a teaching control in Settings | `server/prompts/`, `server/urgencyVersions.ts` |
 
@@ -53,7 +54,7 @@ as an optional late "take it hosted" week.
 |---|---|
 | Public GitHub repository | <https://github.com/husamelissaschool-alt/clinic-intake-assistant> (account `husamelissaschool-alt`) |
 | Branch | `main` only. No other branches. |
-| Tags | `baseline` at b37366c, a commit beside `main` (the Week 2 version with the Week 2 files taken out, same look, Settings panel with only the description). `week-2` at 4b38c0b. `week-3` at 1f4a00e, pushed December 2, 2026, with release "Week 3: a dependable AI call" marked Latest. `week-4`: from Week 4 on, Husam creates the tag and the release himself from commands Claude Code gives him; see the state section for whether it exists yet. |
+| Tags | `baseline` at b37366c (a side commit beside `main`), `week-2` at 4b38c0b, `week-3` at 1f4a00e (release "Week 3: a dependable AI call", marked Latest). No `week-4` tag. **All three are to be re-pointed** to the rebuilt versions once roadmap step 2 is done (see the December 5 state): delete the remote tag, push the new one, republish the release, as was done on December 1; never a force-push. From Week 4 on, Husam creates the tag and the release himself from commands Claude Code gives him. |
 | Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> |
 | Compare views | Week 2: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>. Week 3: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-2...week-3>. Week 4: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4> (works once the `week-4` tag is pushed) |
 | Handoff folder between the content chat and Claude Code | `Course Content\` beside the clone. Its README is the contract: Claude Code reads `For Claude Code\` (requests, briefs, decks as text) and writes only in `From Claude Code\` (plans, demo notes). Nothing from that folder is copied into the repo. The older `course-materials\` folder is superseded by it |
@@ -73,13 +74,18 @@ compare any two weeks with `git diff`. The release is the thing students use; th
 the release points at. A release zip is the whole app, seed included: `npm install` and
 `npm run dev` are the only steps.
 
+The rows for Weeks 2 to 4 describe the versions at the tags as they stand. On December 5, 2026 the
+app was redirected (see the December 5 state): the baseline was rebuilt, and Weeks 2 to 4 are to be
+rebuilt on it and the tags re-pointed. The roadmap file in the handoff folder is the plan for all
+nine weeks.
+
 | Week | Tag and release | What it adds |
 |---|---|---|
-| Baseline | `baseline` | The front desk with no AI: today's patients and the intake form, served from the local SQLite database. |
+| Week 1 | `baseline` | **The front desk, no AI.** Rebuilt December 5, 2026: twelve patients with up to two earlier visits each (visit tabs), an intake form of about forty fields in eleven sections, **New patient** (the same form, empty; Save gives the record number), **Upload scan** (a picture or PDF of the filled paper form shown beside the empty form and saved with the visit), **Show scan** on every visit that has one, a printable blank paper form, twelve scan fixtures (three deliberately imperfect) and two walk-in scans for the demo. Settings holds only the description. 8 tests. The version at the current `baseline` tag is the older six-patient one. |
 | Week 2 | `week-2` | A **Summarize intake** button. The page asks the local server; the server builds the form text, adds the instructions and the student's Gemini key, calls `gemini-3.5-flash-lite` and returns a three-line summary marked as AI generated. A Settings panel to save the key and to change the model name when one is retired. Tests with a fake model, `npm test`. |
 | Week 3 | `week-3` | **A dependable AI call.** No new AI feature. The server puts a time limit on every attempt (10 s), retries 429/500/503/504 and dropped connections up to 3 attempts with pauses of about 1 s and 2 s plus jitter, never retries 400/401/403/404, and gives a plain message when every attempt fails. A **Test connection** button in Settings. An **AI usage** panel over a new `ai_calls` table (time, feature, model, tokens in/out, seconds, attempts, outcome; never text). 27 tests. |
 | Week 4 | `week-4` | **Prompt engineering.** A **Structured intake** button: the model reads the form into named fields (reason for visit, symptoms, medications, allergies) and suggests **urgent**, **soon** or **routine** with a one-sentence reason that quotes the form. Four versions of the prompt as text files in `server/prompts/` (zero-shot, few-shot, reasoning with the reason first and thinking level high, structured output with a JSON schema), a **teaching control** in Settings that picks the version (default 4), four plain checks in code (shape, allowed values, source, size) with three endings, a flag the nurse confirms or sets aside, thinking tokens counted inside tokens out and shown on their own, `npm run try-prompts` over a six-case test set. 59 tests. |
-| Week 5 and later | not made yet | Candidates: streaming (Week 5), evaluation (Week 8), a hosted database and sign-in as an optional "take it hosted" week. |
+| Week 5 to 9 | not made yet | From the roadmap: a chat about the patient, streamed, with history in SQLite (5); answers from the clinic's own documents by retrieval (6); the model reads the scan into the form and calls tools (7); scoring it all (8); guardrails, injection in a scanned form, audit trail (9). |
 
 In Week 2 the lesson is the shape, not the feature: browser to our server to the model, with the
 key and the instructions on the server. The server sends the model only the form text, which
@@ -181,8 +187,84 @@ leaves out the patient's name, contact details and insurance numbers.
 
 **Open.**
 
-- `week-4` tag and release, by Husam.
-- Week 5 content has not been started.
+- Superseded on December 5, 2026: see the state section for that day. No `week-4` tag or release is to be made from 2b906af.
+
+
+## State as of December 5, 2026
+
+**The direction changed.** Husam judged the AI features built so far (Summarize, Structured
+intake, the urgency flag) not practical: the intake form is already structured, so reading it into
+fields is work the typed data already does. New direction, in his words: the app takes an intake
+form by scan or upload, or by hand into a built-in form; then a model fills the form from the scan;
+then the features work on the filled form (a summary of a richer form, missing fields, urgency,
+allergy and medication conflicts, risk, who is seen first). At least ten preloaded patients, a
+longer intake form, the look unchanged. The demos and decks of Weeks 1 to 4 may all change.
+
+The whole-course plan is `Course Content\From Claude Code\Course_Roadmap_from_Claude_Code.md`:
+one feature a week, aligned to the Week 1 lecture's arc and to the course page's outcomes
+(baseline; Summarize; the dependable call; Intake review with flags; chat; retrieval; Read the scan
+and tools; evaluation; guardrails). Husam approved building its step 1 with the scan read kept in
+Week 7 and twelve patients. Checked that day with the saved key: the Interactions API accepts
+`input` as a list of parts (text plus a base64 image) together with a `response_format` schema,
+and read a drawn scan correctly in 4 seconds, so Week 7 is buildable on the free tier.
+
+**The baseline was rebuilt (Week 1), December 5, 2026**, as the commit on `main` right after
+2b906af (its hash is in the Week 1 demo notes). The older code is not rewritten; it stays in
+history at 2b906af and earlier. What the commit does:
+
+- Removes the Week 2 to 4 code: the Gemini adapter, `callModel`, retries, usage, settings, the
+  four prompts, Summarize, Structured intake, `try-prompts`, their tests and page features. The
+  baseline has no AI, no key and no Settings beyond the description, as the rules say.
+- The intake form grows to about forty fields in eleven sections (patient with address, language,
+  interpreter, emergency contact and insurance; visit; twenty symptom boxes in four groups; past
+  conditions, surgeries with year, family history; medications with dose, frequency, last taken
+  and prescriber; allergies with reaction and severity; habits and risk; care; anything else; the
+  nurse's section with vitals; sign-off). The lists live in `src/lib/formLists.ts`, the row types
+  in `src/lib/types.ts`, the schema in `server/schema.sql`.
+- Twelve patients in `server/seed.ts` (records 004-218 to 004-229), twenty-five forms, each
+  patient with up to two earlier visits, on the clinic day `2027-01-19` (`src/lib/clinic.ts`).
+  They were written so later weeks have something to find: a penicillin allergy against a listed
+  amoxicillin (Grace Lindqvist), warfarin with a fall (Tom Whitfield), a pregnancy with a high
+  blood pressure (Sofia Marchetti), a child whose mother signs (Leo Brennan), five medications and
+  low oxygen (Walter Osei), a mostly blank form (Kevin Doyle), two patients who need an interpreter
+  (Elena Sokolova, Rosa Delgado), a missed dose (Daniel Reyes), a run-out prescription (Elena).
+- The page: the list in arrival order with the earlier-visit count, visit tabs, the read-only form
+  with "Left blank" where the patient wrote nothing, **Show scan** opening the scan beside the
+  form (zoom, open, hide), **New patient** with the full editor in `src/features/newPatient/`,
+  **Upload scan** (JPEG, PNG, WebP or PDF, 20 MB) shown beside the empty form, a **Blank paper
+  form** link, and the notice "<name> was added as record <number>" after Save.
+- The server: `GET /api/patients`, `POST /api/patients` (checked by `server/newPatient.ts`,
+  answers 201 or a 400 with one sentence), `GET /api/scans/:formId`, `GET /api/health`. A
+  database from before this commit (no `scan_file` column) is set aside as
+  `clinic.sqlite.before-<date>` and a new one is created; nothing is deleted.
+- The paper form: `tools/paper-form/` draws it with Windows PowerShell and the drawing library
+  that ships with Windows (`make-scans.ps1`, data from `export-forms.ts`); the blank form is
+  `public/paper/intake-form-blank.png`; the twelve fixtures in `server/scans/fixtures/` are in
+  five handwriting fonts with a blue-pen nurse section; three are imperfect on purpose (a
+  crossed-out word, a page cut off through the signature, a mostly blank form); two walk-ins for the
+  New patient demo, Omar Haddad and Linda Park, are in `public/paper/` and not in the database.
+- No week markers: this is the baseline, the point every later diff starts from.
+
+Verified on devsam: `npm test` = 8 passing, `npm run build` passes, and in the browser the
+twelve patients list in arrival order, the visit tabs and Show scan work, and a walk-in was added
+from the Omar Haddad scan as record 004-230 with the scan beside the form and no console errors.
+
+**Next, in the roadmap's order.** Step 2: Summarize (Week 2) and the dependable call (Week 3)
+rebuilt on the new form as new commits, reusing the code at 2b906af, with the adapter taking
+`input` as a list of parts so Week 7 needs no change there; then the `baseline`, `week-2`
+and `week-3` tags and releases re-pointed. Step 3: Week 4 as **Intake review** (an urgency label
+with a reason, plus flags that connect facts across the form), reusing the prompt files, schema,
+checks, test set, try-prompts and teaching control from 2b906af with the task changed. Each step
+follows the plan, approve, build, notes cycle, and the Week 1 demo notes are in
+`Course Content\From Claude Code\Week01_Demo_Notes_from_Claude_Code.md`.
+
+**Open.**
+
+- Roadmap steps 2 and 3, as above; the tags to re-point after step 2.
+- The Week 1 to 4 decks and guides, to be redone from the new tags by the content chat.
+- A git stash on the home computer holds the December 5 Week 4 label rename (measured worse than
+  urgent / soon / routine); it is not to be applied.
+
 
 ## Rules and conventions every chat must follow
 
@@ -197,6 +279,8 @@ These came from Husam directly and apply to any chat working on this project.
 - **Do not edit project files unless asked.** When asked, make the change as one commit on
   `main` with a message that says why.
 - **Every patient is fictional.** Never add real names, IDs, insurance cards or medical forms.
+  The students know this and Husam says so when he demos: do not add fictional-data labels,
+  warnings or caveats to lectures, demo notes, slides or the app, and do not raise it in chat.
 - **Everything students use must be free and local.** No account beyond a Google account for a
   Gemini key, nothing shared between students, nothing hosted.
 - **Secrets stay on the server.** A key lives only in the Git-ignored file the server writes, or
@@ -255,7 +339,8 @@ Extended Studies, Winter 2027). The teaching app is the Clinic Intake Assistant:
 TypeScript page, a small local Express server, and a SQLite database built into Node, all running
 on the student's own computer with nothing to set up. Every patient is fictional. The public repo
 is https://github.com/husamelissaschool-alt/clinic-intake-assistant with one branch (main), a tag
-and a GitHub release per week (baseline, week-2, week-3, week-4 so far). Each week adds one AI feature; students
+and a GitHub release per week (baseline, week-2, week-3 so far; after a December 5, 2026 redirect the
+app was rebuilt from the baseline and those tags are to be re-pointed). Each week adds one AI feature; students
 download the release and rebuild the change by hand or with an AI coding tool. Read the project
 notes at https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je (also docs/PROJECT-NOTES.md in the
 repo) before doing anything. Rules: never ask me for a GitHub token, API key or password; never

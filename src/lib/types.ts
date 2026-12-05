@@ -1,28 +1,86 @@
-// The shape of a row as it comes from the database (and from the bundled sample data).
-export type Medication = { name: string; dose: string; frequency: string; note: string }
-export type Allergy = { name: string; reaction: string }
+// The shape of a patient and an intake form as they come from the server. The server reads them
+// from SQLite (server/db.ts) and the page shows them (src/components/). Both sides import this
+// file, so the two can never disagree about a field name.
+//
+// The intake form follows the paper form in public/paper/ section by section: Patient, Visit,
+// Symptoms, History, Medications, Allergies, Habits and risk, Care, Anything else, the nurse's
+// section and the sign-off. Everything the patient writes is kept as the patient wrote it.
 
+/** One line of the medication table on the form. */
+export type Medication = { name: string; dose: string; frequency: string; last_taken: string; prescribed_by: string }
+/** One line of the allergy table. Severity is Mild, Moderate or Severe, in the patient's judgment. */
+export type Allergy = { name: string; reaction: string; severity: string }
+/** One line of the surgeries and hospital stays table. */
+export type Surgery = { what: string; year: string }
+
+/** The address block on the paper form. Every field may be empty: not every patient fills it in. */
+export type Address = { street: string; city: string; state: string; zip: string }
+export type EmergencyContact = { name: string; relation: string; phone: string }
+export type Insurance = { company: string; plan: string; member_id: string; group_no: string }
+
+/** One visit: the intake form the patient filled in that day, plus what the nurse wrote at the desk. */
 export type IntakeFormRow = {
+  id: number
   visit_date: string            // 2027-01-19
-  arrived_at: string            // 09:42 or 09:42:00
-  signed_at: string
-  reason: string
+  arrived_at: string            // 09:42, written by the nurse when the patient checks in
+
+  // Visit
+  reason: string                // in the patient's words
   started: string
-  pain_score: number
+  better_worse: string          // what makes it better or worse
+  pain_score: number | null     // 0 to 10, or null when the box was left blank
+  fever_at_home: string
+
+  // Symptoms: the labels of the boxes the patient checked (see SYMPTOMS in src/lib/formLists.ts)
   symptoms: string[]
-  conditions: string[]
+
+  // History
+  conditions: string[]          // checked boxes
+  surgeries: Surgery[]
+  family_history: string[]      // checked boxes
+
+  // Medications
   medications: Medication[]
+  no_medications: boolean       // the "I take no medications" box
+  blood_thinner: string         // Yes, No, Not sure, or whatever the patient wrote
+
+  // Allergies
   allergies: Allergy[]
-  no_known_allergies: boolean
-  blood_thinner: string
-  tobacco: string
+  no_known_allergies: boolean   // the "No known allergies" box
+
+  // Habits and risk
+  tobacco: string               // Never, Former, Current
+  alcohol: string               // None, Occasionally, Weekly, Daily
+  pregnancy: string             // Does not apply, No, Yes, Breastfeeding, Not sure
+  recent_travel: string
+  exposure_ill: string          // contact with anyone ill in the last two weeks
+
+  // Care
+  preferred_times: string       // when the patient can come in
+
+  // Anything else
   notes: string
-  preferred_times: string
+
+  // Nurse section: vitals taken at the desk, kept as written ("128/82", "98%")
+  temperature: string
+  pulse: string
+  blood_pressure: string
+  oxygen: string
+  nurse_note: string
+
+  // Sign-off
+  signed_by: string             // Patient, or Parent or guardian (and who)
+  signed_at: string             // 09:51
+
+  // The scanned paper form, if there is one: a file name the server resolves (see server/scans.ts).
+  // "fixtures/..." ships with the app, "uploads/..." was uploaded through the page.
+  scan_file: string | null
 }
 
+/** A patient and every visit they have had, newest first. */
 export type PatientRow = {
   id: string
-  record_no: string
+  record_no: string             // 004-218, given out by the clinic in order
   first_name: string
   middle_initial: string
   last_name: string
@@ -31,17 +89,33 @@ export type PatientRow = {
   phone: string
   email: string
   language: string
-  emergency_contact: { name: string; relation: string; phone: string }
-  insurance: { company: string; plan: string; member_id: string; group_no: string } | null
+  interpreter_needed: boolean
+  address: Address
+  emergency_contact: EmergencyContact
+  insurance: Insurance | null   // null when the patient has none
+  primary_care: string          // the patient's regular doctor, as written
+  pharmacy: string
+  preferred_contact: string     // Phone call, Text message, Email
   intake_forms: IntakeFormRow[]
 }
 
-// What the screens use: one patient with today's intake form.
+/** What the screens use: one patient, with the newest visit ready to show and the rest behind it. */
 export type Patient = Omit<PatientRow, 'intake_forms'> & {
   fullName: string
   initials: string
-  age: number
+  age: number                   // on the day of the newest visit
   arrived: string               // 9:42 AM
   signed: string
-  intake: IntakeFormRow
+  intake: IntakeFormRow         // the newest visit
+  visits: IntakeFormRow[]       // every visit, newest first (intake is visits[0])
+}
+
+/**
+ * What the page sends when the nurse saves a new patient: the patient, today's form, and the
+ * scan if one was uploaded. The server gives the patient an id and a record number.
+ */
+export type NewPatient = {
+  patient: Omit<PatientRow, 'id' | 'record_no' | 'intake_forms'>
+  form: Omit<IntakeFormRow, 'id' | 'scan_file'>
+  scan: { name: string; type: string; data: string } | null   // data is base64
 }

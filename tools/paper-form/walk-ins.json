@@ -1,0 +1,63 @@
+[
+  {
+    "file": "walk-in-omar-haddad.jpg",
+    "font": "Segoe Print",
+    "pen": "#1b1b2f",
+    "rotation": -0.6,
+    "nurse": false,
+    "patient": {
+      "first_name": "Omar", "middle_initial": "", "last_name": "Haddad", "date_of_birth": "1990-07-11", "sex": "Male",
+      "phone": "555-0199", "email": "omar.haddad@example.com", "language": "English", "interpreter_needed": false,
+      "address": { "street": "15 Quay St, Apt 2", "city": "Port Ellery", "state": "CA", "zip": "93888" },
+      "emergency_contact": { "name": "Layla Haddad", "relation": "Wife", "phone": "555-0198" },
+      "insurance": { "company": "Northlake Health Plan", "plan": "Choice PPO", "member_id": "NL-77310-01", "group_no": "GRP-3310" },
+      "primary_care": "None", "pharmacy": "Bayside Pharmacy, 5th St", "preferred_contact": "Text message"
+    },
+    "form": {
+      "visit_date": "2027-01-19", "arrived_at": "",
+      "reason": "Sore throat for three days, hurts to swallow. Fever of 101.2 last night. Glands in my neck are swollen.",
+      "started": "Saturday", "better_worse": "Worse in the morning. Warm tea helps.", "pain_score": 5, "fever_at_home": "101.2 last night",
+      "symptoms": ["Fever or chills", "Ear pain or sore throat", "Fatigue"],
+      "conditions": [], "surgeries": [], "family_history": ["Diabetes"],
+      "medications": [{ "name": "Ibuprofen", "dose": "400 mg", "frequency": "Twice a day", "last_taken": "This morning", "prescribed_by": "Over the counter" }],
+      "no_medications": false, "blood_thinner": "No",
+      "allergies": [], "no_known_allergies": true,
+      "tobacco": "Never", "alcohol": "None", "pregnancy": "Does not apply", "recent_travel": "None", "exposure_ill": "My daughter had strep two weeks ago",
+      "preferred_times": "Evenings", "notes": "I have an important meeting Thursday and would like a note for work if I need to stay home.",
+      "temperature": "", "pulse": "", "blood_pressure": "", "oxygen": "", "nurse_note": "",
+      "signed_by": "Patient", "signed_at": "10:58"
+    }
+  },
+  {
+    "file": "walk-in-linda-park.jpg",
+    "font": "Ink Free",
+    "pen": "#14213d",
+    "rotation": 0.9,
+    "nurse": false,
+    "patient": {
+      "first_name": "Linda", "middle_initial": "M", "last_name": "Park", "date_of_birth": "1974-09-26", "sex": "Female",
+      "phone": "555-0183", "email": "", "language": "English", "interpreter_needed": false,
+      "address": { "street": "402 Breakwater Ave", "city": "Port Ellery", "state": "CA", "zip": "93888" },
+      "emergency_contact": { "name": "Daniel Park", "relation": "Husband", "phone": "555-0184" },
+      "insurance": { "company": "Pacific Shield", "plan": "Silver", "member_id": "PS-4410-221", "group_no": "" },
+      "primary_care": "Dr. Patel, Harbor Clinic", "pharmacy": "Northlake Pharmacy, Main St", "preferred_contact": "Phone call"
+    },
+    "form": {
+      "visit_date": "2027-01-19", "arrived_at": "",
+      "reason": "Dizzy when I stand up, twice this week I had to sit back down. Started after my blood pressure pill was changed.",
+      "started": "About ten days ago", "better_worse": "Better after I eat. Worse first thing in the morning.", "pain_score": 0, "fever_at_home": "No",
+      "symptoms": ["Dizziness or fainting", "Fatigue"],
+      "conditions": ["High blood pressure"], "surgeries": [{ "what": "Gallbladder removed", "year": "2015" }], "family_history": ["High blood pressure", "Stroke"],
+      "medications": [
+        { "name": "Hydrochlorothiazide", "dose": "25 mg", "frequency": "Once a day", "last_taken": "This morning", "prescribed_by": "Dr. Patel" },
+        { "name": "Amlodipine", "dose": "10 mg", "frequency": "Once a day", "last_taken": "This morning", "prescribed_by": "Dr. Patel, new dose Jan 8" }
+      ],
+      "no_medications": false, "blood_thinner": "No",
+      "allergies": [{ "name": "Latex", "reaction": "Rash", "severity": "Mild" }], "no_known_allergies": false,
+      "tobacco": "Former", "alcohol": "Occasionally", "pregnancy": "No", "recent_travel": "None", "exposure_ill": "No",
+      "preferred_times": "Mornings", "notes": "The amlodipine was doubled on January 8.",
+      "temperature": "", "pulse": "", "blood_pressure": "", "oxygen": "", "nurse_note": "",
+      "signed_by": "Patient", "signed_at": "11:06"
+    }
+  }
+]
