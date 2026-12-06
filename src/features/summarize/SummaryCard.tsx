@@ -30,7 +30,9 @@ export function SummaryCard({ summary, error, busy }: Props) {
         <h2>Assistant summary</h2>
         <span className="pill ai">AI generated</span>
       </div>
-      {busy && <p className="muted">Reading the form.</p>}
+      {/* ── Week 3: the page cannot see a retry happen, so the waiting text says what the server may be doing. */}
+      {busy && <p className="muted">Reading the form. If the model is busy, the server waits and tries again.</p>}
+      {/* ── end Week 3 */}
       {error && !busy && <p className="notice error">{error}</p>}
       {summary && !busy && (
         <>
@@ -46,9 +48,13 @@ export function SummaryCard({ summary, error, busy }: Props) {
           ) : (
             <p className="summary-text">{summary.text}</p>
           )}
-          {/* The cost line. Every call has a price and a delay, and the nurse can see both. */}
+          {/* The cost line. Every call has a price and a delay, and the nurse can see both.
+              Week 3: the seconds now come from the server, and a retry shows up as "2 attempts". */}
           <small>
             {summary.usage.inputTokens} tokens in · {summary.usage.outputTokens} tokens out · {summary.usage.totalTokens} billed in total · {summary.seconds.toFixed(1)} seconds
+            {/* ── Week 3 */}
+            {summary.attempts > 1 && ` · ${summary.attempts} attempts`}
+            {/* ── end Week 3 */}
           </small>
         </>
       )}

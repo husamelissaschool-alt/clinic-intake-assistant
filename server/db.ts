@@ -11,6 +11,9 @@ import { DatabaseSync } from 'node:sqlite'
 import { fileURLToPath } from 'node:url'
 import type { IntakeFormRow, NewPatient, PatientRow } from '../src/lib/types.ts'
 import { SEED_PATIENTS, type SeedForm, type SeedPatient } from './seed.ts'
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+import type { Feature, Outcome, UsageRecord } from './usage.ts'
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 /** The folder this file is in, so the paths below work no matter where `node` was started. */
 const here = dirname(fileURLToPath(import.meta.url))
@@ -39,6 +42,21 @@ export function openDatabase(path: string = DB_PATH): DatabaseSync {
     seedDatabase(db, SEED_PATIENTS)
     if (path !== ':memory:') console.log(`Created the database with the ${SEED_PATIENTS.length} sample patients: ${path}`)
   }
+  // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
+  // A database made in Week 2 has no ai_calls table. IF NOT EXISTS adds it on the next start and
+  // does nothing on a database that already has it, so nobody needs to reset their data.
+  db.exec(`CREATE TABLE IF NOT EXISTS ai_calls (
+    id INTEGER PRIMARY KEY,
+    at TEXT NOT NULL,
+    feature TEXT NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    seconds REAL NOT NULL DEFAULT 0,
+    attempts INTEGER NOT NULL DEFAULT 1,
+    outcome TEXT NOT NULL
+  )`)
+  // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
   return db
 }
 
@@ -65,6 +83,45 @@ export function seedDatabase(db: DatabaseSync, patients: SeedPatient[]): void {
     throw e
   }
 }
+
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+/** Keeps one usage record. Called once per model call, whether it worked or not. */
+export function recordCall(db: DatabaseSync, row: UsageRecord): void {
+  db.prepare(
+    'INSERT INTO ai_calls (at, feature, model, input_tokens, output_tokens, seconds, attempts, outcome) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  ).run(row.at, row.feature, row.model, row.inputTokens, row.outputTokens, row.seconds, row.attempts, row.outcome)
+}
+
+/** A row as SQLite returns it: snake_case columns, which the function below turns back into a UsageRecord. */
+type CallSql = {
+  at: string
+  feature: Feature
+  model: string
+  input_tokens: number
+  output_tokens: number
+  seconds: number
+  attempts: number
+  outcome: Outcome
+}
+
+/** Today's calls, newest first. "Today" is this computer's day: midnight to now, local time. */
+export function listCallsToday(db: DatabaseSync, now: Date = new Date()): UsageRecord[] {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString()
+  const rows = db
+    .prepare('SELECT at, feature, model, input_tokens, output_tokens, seconds, attempts, outcome FROM ai_calls WHERE at >= ? ORDER BY at DESC, id DESC')
+    .all(midnight) as unknown as CallSql[]
+  return rows.map((r) => ({
+    at: r.at,
+    feature: r.feature,
+    model: r.model,
+    inputTokens: r.input_tokens,
+    outputTokens: r.output_tokens,
+    seconds: r.seconds,
+    attempts: r.attempts,
+    outcome: r.outcome,
+  }))
+}
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 // ── Writing ─────────────────────────────────────────────────────────────────────────────────────
 

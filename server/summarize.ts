@@ -11,12 +11,35 @@
 //   4. build the text the model will read (formText.ts leaves the identifying details out)
 //   5. call the model with the server's instructions
 //   6. return only what the page needs
+//
+// Week 3 changes job 5: the call now goes through callModel.ts, which adds a time limit, retries
+// and a usage record, and it maps every failure to a plain message. The limits are written here,
+// beside the call. Every Week 3 change in this file sits between a "Week 3" and an "end Week 3" marker.
 import { formText } from './formText.ts'
-import { ProviderError, type Generated } from './gemini.ts'
 import type { IntakeFormRow, Patient } from '../src/lib/types.ts'
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+import { callModel, type CallLimits } from './callModel.ts'
+import type { Generated } from './gemini.ts'
+import type { RetryDeps } from './retry.ts'
+import type { UsageRecord } from './usage.ts'
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 /** Longer than any real intake form. Anything bigger is refused before it costs anything. */
 export const MAX_FORM_CHARS = 8000
+
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+/**
+ * The limits on every Summarize call, in one place a reviewer can read without opening the
+ * adapter. Change a number here and the server restarts with the new one.
+ */
+export const LIMITS: CallLimits = {
+  maxOutputTokens: 1000, // four short lines need far less; this is a ceiling, not a target
+  timeoutMs: 10_000, // one attempt may take 10 seconds; a normal answer takes one or two
+  maxAttempts: 3, // the first try and at most two more
+  firstPauseMs: 1000, // 1 second before the second attempt, 2 seconds before the third
+  jitterMs: 500, // plus up to half a second at random, so retries do not line up
+}
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 // The instructions live on the server. The browser never sees them and cannot change them.
 // Change the wording here and the server restarts; no browser code needs to change.
@@ -47,8 +70,14 @@ export type Deps = {
   apiKey: string | undefined
   /** The model name to call: from Settings, the environment, or the default in gemini.ts. */
   model: string
-  /** Asks a model for text. index.ts wires this to gemini.ts; the tests pass a fake. */
-  generate: (apiKey: string, model: string, system: string, input: string) => Promise<Generated>
+  /** Asks a model for text once. index.ts wires this to gemini.ts; the tests pass a fake. */
+  generate: (apiKey: string, model: string, system: string, input: string, limits: CallLimits) => Promise<Generated>
+  // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
+  /** Keeps one usage record per call. index.ts wires this to the database. */
+  record: (row: UsageRecord) => void
+  /** Only the tests set this, so retries do not really wait. */
+  retry?: RetryDeps
+  // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
 }
 
 /** Checks the request, asks the model and shapes the reply. Never throws. */
@@ -75,30 +104,20 @@ export async function summarize(payload: unknown, deps: Deps): Promise<Result> {
     return { status: 400, body: { error: 'The form text is too long to summarize.' } }
   }
 
-  try {
-    // Job 5: call the model with the server's instructions and the server's key.
-    const result = await deps.generate(deps.apiKey, deps.model, SYSTEM_INSTRUCTION, text)
-    // Job 6: return only what the page needs. The raw provider response stays on the server.
-    return { status: 200, body: { summary: result.text, usage: result.usage } }
-  } catch (error) {
-    // Never forward the provider's own error text to the browser: it can contain the key, quota
-    // details or internal names. Map each failure to a short message a nurse can act on.
-    if (error instanceof ProviderError) {
-      if (error.status === 429) {
-        // 429 means "too many requests": the key's rate limit or free quota is used up for now.
-        return { status: 429, body: { error: 'The assistant is busy right now. Wait a minute and try again.' } }
-      }
-      if (error.status === 400 || error.status === 401 || error.status === 403) {
-        // The provider refused the key itself. The most common mistake in class: a typo in the key.
-        return { status: 401, body: { error: 'Google did not accept the Gemini key. Check it in Settings.' } }
-      }
-      if (error.status === 404) {
-        // The provider does not know the model. Models get retired; the name can be changed in Settings.
-        return { status: 404, body: { error: `The model ${deps.model} is not available. Change it in Settings.` } }
-      }
-    }
-    // Everything else: log the detail for the developer, tell the nurse the form is safe.
-    console.error('summarize failed:', error instanceof Error ? error.message : error)
-    return { status: 502, body: { error: 'The assistant is unavailable right now. The form is unchanged.' } }
-  }
+  // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
+  // Job 5: call the model with the server's instructions, the server's key and the limits above.
+  // callModel() waits and retries as needed, writes the usage record, and never throws.
+  const call = await callModel('Summarize', SYSTEM_INSTRUCTION, text, LIMITS, {
+    apiKey: deps.apiKey,
+    model: deps.model,
+    generate: deps.generate,
+    record: deps.record,
+    retry: deps.retry,
+  })
+  // A failure arrives as a status and a plain message. The provider's own words stayed on the server.
+  if (!call.ok) return { status: call.status, body: { error: call.error, attempts: call.attempts } }
+
+  // Job 6: return only what the page needs. The raw provider response stays on the server.
+  return { status: 200, body: { summary: call.text, usage: call.usage, seconds: call.seconds, attempts: call.attempts } }
+  // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
 }

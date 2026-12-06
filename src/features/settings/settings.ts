@@ -3,6 +3,8 @@
 // The browser side of Settings: two small requests to the server. The page can send a key and a
 // model name, and ask what is in use. It can never read a saved key back; the server only ever
 // returns a hint. The model name is not secret, so it comes back in full.
+//
+// Week 3 adds a third request, testConnection(), between Week 3 markers.
 export type SettingsInfo = {
   /** The model the server will call, where that choice came from, and the built-in default. */
   model: { name: string; source: 'settings' | 'environment' | 'default'; default: string }
@@ -18,6 +20,29 @@ export async function loadSettings(): Promise<SettingsInfo> {
   if (!response.ok) throw new Error('Could not load the settings.')
   return (await response.json()) as SettingsInfo
 }
+
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+/** What a successful test call reports. The model's one-word answer is not included; only the numbers are. */
+export type ConnectionResult = {
+  model: string
+  usage: { inputTokens: number; outputTokens: number; totalTokens: number }
+  seconds: number
+  attempts: number
+}
+
+/** Asks the server to make one tiny real call to the model and report how it went. */
+export async function testConnection(): Promise<ConnectionResult> {
+  let response: Response
+  try {
+    response = await fetch('/api/test-connection', { method: 'POST' })
+  } catch {
+    throw new Error('Could not reach the server. Is npm run dev still running?')
+  }
+  const data = await response.json().catch(() => null)
+  if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'The test did not complete.')
+  return data as ConnectionResult
+}
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 /** Sends changes to the server to keep. Returns what the server now has. */
 export async function saveSettings(changes: SettingsChanges): Promise<SettingsInfo> {

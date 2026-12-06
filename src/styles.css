@@ -182,3 +182,15 @@ button { font: inherit; cursor: pointer; }
 .settings .field-row { display: flex; gap: 10px; align-items: center; }
 .settings .field-row input { flex: 1; min-width: 0; }
 /* ── end Week 2 ── */
+
+/* ── Week 3 ── the AI usage panel: a wider card with a table of today's calls. */
+.settings.usage { width: min(920px, 100%); }
+.usage-actions { display: flex; gap: 14px; }
+.usage-totals { font-weight: 600; }
+.usage-scroll { overflow-x: auto; }
+.usage-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.usage-table th, .usage-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.usage-table th { color: var(--muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.02em; }
+.usage-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.usage-table tr.failed td { background: var(--warn-bg); }
+/* ── end Week 3 ── */

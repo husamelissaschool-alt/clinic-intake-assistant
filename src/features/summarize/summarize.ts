@@ -3,6 +3,10 @@
 // The browser side of the Summarize feature: one function that asks our own server for a
 // summary. It is deliberately small. Everything that costs money or needs a key lives on the
 // server (server/summarize.ts), not here.
+//
+// Week 3: the page still sends ONE request and never retries. The server retries inside that one
+// request, measures the time, and reports both back. Every Week 3 change in this file sits
+// between a "Week 3" and an "end Week 3" marker.
 import type { IntakeFormRow } from '../../lib/types'
 
 /** What the page gets back: the summary text plus the numbers the footer of the card shows. */
@@ -10,8 +14,12 @@ export type Summary = {
   text: string
   /** Token counts as the model reported them. Tokens are what the provider bills for. */
   usage: { inputTokens: number; outputTokens: number; totalTokens: number }
-  /** Round trip from click to answer, measured in the browser. */
+  // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
+  /** How long the server waited for the answer, every attempt and pause included. Measured on the server. */
   seconds: number
+  /** How many times the server asked the model. 1 means the first attempt worked. */
+  attempts: number
+  // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
 }
 
 /**
@@ -20,7 +28,6 @@ export type Summary = {
  * The page sends only the visit's id. The server looks the form up and does the rest.
  */
 export async function requestSummary(visit: IntakeFormRow): Promise<Summary> {
-  const started = performance.now()
   let response: Response
   try {
     response = await fetch('/api/summarize', {
@@ -36,5 +43,7 @@ export async function requestSummary(visit: IntakeFormRow): Promise<Summary> {
   if (!response.ok) {
     throw new Error(typeof data?.error === 'string' ? data.error : 'The assistant could not be reached. Try again in a moment.')
   }
-  return { text: data.summary, usage: data.usage, seconds: (performance.now() - started) / 1000 }
+  // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
+  return { text: data.summary, usage: data.usage, seconds: data.seconds ?? 0, attempts: data.attempts ?? 1 }
+  // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
 }

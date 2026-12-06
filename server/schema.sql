@@ -90,3 +90,20 @@ CREATE TABLE IF NOT EXISTS intake_forms (
 
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- ── Week 3 ──────────────────────────────────────────────────────────────────────────────────────
+-- One row per model call: the numbers and a label, never the text. Notice what is not here:
+-- no patient id, no form text, no answer, no key. db.ts also creates this table on an existing
+-- database, so a Week 2 database gains it without `npm run db:reset`.
+CREATE TABLE IF NOT EXISTS ai_calls (
+  id INTEGER PRIMARY KEY,
+  at TEXT NOT NULL,                           -- when the call started, ISO 8601
+  feature TEXT NOT NULL,                      -- 'Summarize', 'Test connection', later more
+  model TEXT NOT NULL,                        -- the model that was asked
+  input_tokens INTEGER NOT NULL DEFAULT 0,
+  output_tokens INTEGER NOT NULL DEFAULT 0,
+  seconds REAL NOT NULL DEFAULT 0,            -- measured on the server, pauses between attempts included
+  attempts INTEGER NOT NULL DEFAULT 1,
+  outcome TEXT NOT NULL                       -- 'success', 'busy', 'timed_out', ... (see usage.ts)
+);
+-- ── end Week 3 ──────────────────────────────────────────────────────────────────────────────────

@@ -4,7 +4,8 @@
 //
 // Week 2 adds the Summarize button, the summary card and the key and model settings. Every Week 2
 // change in this file sits between a "Week 2" and an "end Week 2" marker, so you can see exactly
-// what the week added.
+// what the week added. Week 3 adds the AI usage button and panel, between Week 3 markers. Nothing
+// about the Summarize call changes here: the page still sends one request and never retries.
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -20,6 +21,9 @@ import { loadSettings, type SettingsInfo } from './features/settings/settings'
 import { SummaryCard } from './features/summarize/SummaryCard'
 import { requestSummary, type Summary } from './features/summarize/summarize'
 // ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+import { UsagePanel } from './features/usage/UsagePanel'
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
 import { shortDate } from './lib/format'
@@ -38,6 +42,10 @@ export default function App() {
   const [notice, setNotice] = useState('')
   // Whether the Settings panel is open.
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
+  // Whether the AI usage panel is open.
+  const [usageOpen, setUsageOpen] = useState(false)
+  // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
 
   // The New patient form: whether it is open, and the scan the nurse picked for it. The browser
   // gives a picked file a temporary address (an object URL) so the page can show it before it is saved.
@@ -138,6 +146,9 @@ export default function App() {
             {settings && !settings.geminiKey.saved && <span className="pill warn">No Gemini key saved</span>}
             {settings && settings.geminiKey.saved && <span className="pill ok">Key saved · {settings.geminiKey.hint}</span>}
             {/* ── end Week 2 */}
+            {/* ── Week 3: today's model calls, as numbers. */}
+            <button className="secondary" onClick={() => setUsageOpen(true)}>AI usage</button>
+            {/* ── end Week 3 */}
             <button className="secondary" onClick={() => setSettingsOpen(true)}>Settings</button>
           </>
         }
@@ -241,6 +252,9 @@ export default function App() {
       <Footer />
       {/* The Settings panel, shown over the page when open. Week 2 passes it `info` and `onChange`. */}
       {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} info={settings} onChange={setSettings} />}
+      {/* ── Week 3: the AI usage panel, shown over the page when open. It loads today's records when it opens. */}
+      {usageOpen && <UsagePanel onClose={() => setUsageOpen(false)} />}
+      {/* ── end Week 3 */}
     </div>
   )
 }

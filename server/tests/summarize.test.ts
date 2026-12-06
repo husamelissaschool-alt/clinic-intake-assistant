@@ -4,6 +4,10 @@
 // These tests use a fake model and a fake patient, so they need no key, no network and no money.
 // The fake model exists only here. The running app never invents an answer.
 // Each test is headed by the rule it protects, so a failing test tells you which rule broke.
+//
+// Week 3: the handler now takes a `record` function and the fake model takes the limits as a fifth
+// argument. The Week 2 tests are kept and adjusted; the new tests sit between Week 3 markers, and
+// the retry logic itself has its own file, retry.test.ts.
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -14,7 +18,10 @@ import type { IntakeFormRow, PatientRow } from '../../src/lib/types.ts'
 import { formText } from '../formText.ts'
 import { generateText, MODEL, ProviderError } from '../gemini.ts'
 import { getGeminiKey, getGeminiModel, keyStatus, modelStatus, readSettings, writeSettings } from '../settings.ts'
-import { summarize, SYSTEM_INSTRUCTION, type Deps, type Visit } from '../summarize.ts'
+import { LIMITS, summarize, SYSTEM_INSTRUCTION, type Deps, type Visit } from '../summarize.ts'
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+import type { UsageRecord } from '../usage.ts'
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 /** One fictional visit, half filled in, the way a paper form comes back. */
 const form: IntakeFormRow = {
@@ -47,20 +54,33 @@ const visit: Visit = { patient, visit: patient.intake }
 const usage = { inputTokens: 214, outputTokens: 58, totalTokens: 431 }
 /** A model that always answers the same summary, instantly and for free. */
 const fakeModel = async () => ({ text: 'A four line summary.', usage })
-/** Dependencies that work: a key, a visit lookup that knows form 7, and the fake model. */
-const working: Deps = { findVisit: (id) => (id === 7 ? visit : undefined), apiKey: 'test-key', model: 'test-model', generate: fakeModel }
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+/** Retries without the real pauses: the tests must not wait a second between attempts. */
+const instantly = { sleep: async () => {}, random: () => 0 }
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
+/** Dependencies that work: a key, a visit lookup that knows form 7, the fake model, and a record sink. */
+const working: Deps = {
+  findVisit: (id) => (id === 7 ? visit : undefined),
+  apiKey: 'test-key',
+  model: 'test-model',
+  generate: fakeModel,
+  record: () => {},
+  retry: instantly,
+}
 
-// Rule: the handler sends the server's instructions and the form text to the model, with the key
-// and the model name it was given, and returns exactly { summary, usage } and nothing else.
+// Rule: the handler sends the server's instructions and the form text to the model, with the key,
+// the model name and the limits it was given, and returns { summary, usage, seconds, attempts }.
 test('returns the summary and the token counts', async () => {
-  const seen: string[] = []
+  const seen: unknown[] = []
   const result = await summarize({ formId: 7 }, {
     ...working,
-    generate: async (apiKey, model, system, input) => { seen.push(apiKey, model, system, input); return fakeModel() },
+    generate: async (apiKey, model, system, input, limits) => { seen.push(apiKey, model, system, input, limits); return fakeModel() },
   })
   assert.equal(result.status, 200)
-  assert.deepEqual(result.body, { summary: 'A four line summary.', usage })
-  assert.deepEqual(seen, ['test-key', 'test-model', SYSTEM_INSTRUCTION, formText(patient, patient.intake)])
+  assert.deepEqual(seen, ['test-key', 'test-model', SYSTEM_INSTRUCTION, formText(patient, patient.intake), LIMITS])
+  const { seconds, ...rest } = result.body
+  assert.deepEqual(rest, { summary: 'A four line summary.', usage, attempts: 1 })
+  assert.equal(typeof seconds, 'number')
 })
 
 // Rule: the text sent to the model carries the form, not the person. Name, date of birth, phone,
@@ -99,7 +119,8 @@ test('without a key, says to add one in Settings and does not call the model', a
 
 // Rule: the provider's own error text never reaches the browser, because it can contain the key.
 // 429 maps to "busy", a refused key maps to 401 "check it in Settings", an unknown model maps to
-// 404 naming the model so it can be changed in Settings, everything else to 502.
+// 404 naming the model so it can be changed in Settings, an overloaded provider to 503.
+// (Week 3: the 429 and 503 answers arrive after the retries are used up; see the tests below.)
 test('hides provider errors from the browser', async () => {
   const failingWith = (status: number): Deps => ({ ...working, generate: async () => { throw new ProviderError(status, 'quota_exceeded for key AIza-secret') } })
   const busy = await summarize({ formId: 7 }, failingWith(429))
@@ -111,9 +132,86 @@ test('hides provider errors from the browser', async () => {
   assert.equal(gone.status, 404)
   assert.match(String(gone.body.error), /test-model/)
   assert.match(String(gone.body.error), /Settings/)
-  assert.equal(down.status, 502)
+  assert.equal(down.status, 503)
   assert.ok(!JSON.stringify([busy.body, badKey.body, gone.body, down.body]).includes('AIza'))
 })
+
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+// Rule: a "busy" answer is retried, and the nurse never hears about a retry that worked. The
+// reply says how many attempts it took, so the card and the usage panel can show it.
+test('retries a 429 and reports the attempts', async () => {
+  let calls = 0
+  const result = await summarize({ formId: 7 }, {
+    ...working,
+    generate: async () => { calls++; if (calls === 1) throw new ProviderError(429, 'busy'); return fakeModel() },
+  })
+  assert.equal(result.status, 200)
+  assert.equal(calls, 2)
+  assert.equal(result.body.attempts, 2)
+})
+
+// Rule: when every attempt is refused with 429, the message says how many attempts were made and
+// names the daily limit, because a 429 that will not go away usually means the allowance is gone.
+test('after three 429s, says so plainly and mentions the daily limit', async () => {
+  let calls = 0
+  const result = await summarize({ formId: 7 }, { ...working, generate: async () => { calls++; throw new ProviderError(429, 'RESOURCE_EXHAUSTED') } })
+  assert.equal(calls, LIMITS.maxAttempts)
+  assert.equal(result.status, 429)
+  assert.equal(result.body.attempts, 3)
+  assert.match(String(result.body.error), /3 attempts/)
+  assert.match(String(result.body.error), /daily limit/)
+})
+
+// Rule: a refused key (401) and an unknown model (404) are never retried. Waiting changes nothing
+// about a wrong key, and each retry would cost the person another wait.
+test('does not retry a refused key or an unknown model', async () => {
+  for (const status of [400, 401, 403, 404]) {
+    let calls = 0
+    await summarize({ formId: 7 }, { ...working, generate: async () => { calls++; throw new ProviderError(status, 'no') } })
+    assert.equal(calls, 1, `status ${status} must not be retried`)
+  }
+})
+
+// Rule: a timeout is retried, and if every attempt times out the nurse gets a plain message with
+// the limit in seconds, not a hung screen and not the provider's words.
+test('retries a timeout and then gives a plain message', async () => {
+  let calls = 0
+  const result = await summarize({ formId: 7 }, { ...working, generate: async () => { calls++; throw new ProviderError(504, 'The call took longer than 10 seconds.') } })
+  assert.equal(calls, 3)
+  assert.equal(result.status, 504)
+  assert.match(String(result.body.error), /10 seconds/)
+  assert.match(String(result.body.error), /3 attempts/)
+})
+
+// Rule: every call leaves exactly one usage record, success or failure, and the record holds
+// numbers and labels only. The form text, the patient's name, the answer and the key are not in it.
+test('records one usage row per call, without any text from the form', async () => {
+  const rows: UsageRecord[] = []
+  const record = (row: UsageRecord) => rows.push(row)
+  await summarize({ formId: 7 }, { ...working, record })
+  await summarize({ formId: 7 }, { ...working, record, generate: async () => { throw new ProviderError(401, 'key AIza-secret refused') } })
+  assert.equal(rows.length, 2)
+  assert.deepEqual(
+    rows.map((r) => [r.feature, r.model, r.inputTokens, r.outputTokens, r.attempts, r.outcome]),
+    [['Summarize', 'test-model', 214, 58, 1, 'success'], ['Summarize', 'test-model', 0, 0, 1, 'key_refused']],
+  )
+  const text = JSON.stringify(rows)
+  for (const secret of ['Cough', 'Albuterol', 'Nadia', 'Farouk', 'A four line summary', 'test-key', 'AIza']) {
+    assert.ok(!text.includes(secret), `a usage record must not include ${secret}`)
+  }
+  assert.ok(rows.every((r) => !Number.isNaN(Date.parse(r.at))), 'each record carries a parseable time')
+})
+
+// Rule: a request that was refused before the model was asked (no key, unknown visit) leaves no
+// usage record, because no call was made and nothing was spent.
+test('a refused request leaves no usage record', async () => {
+  const rows: UsageRecord[] = []
+  const record = (row: UsageRecord) => rows.push(row)
+  await summarize({ formId: 99 }, { ...working, record })
+  await summarize({ formId: 7 }, { ...working, record, apiKey: undefined })
+  assert.equal(rows.length, 0)
+})
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 // Rule: the model name has three layers: the environment, then the settings file, then the
 // default in gemini.ts. A fresh copy with no settings uses the default.
@@ -170,7 +268,7 @@ test('the adapter sends the key in a header, turns storage off and finds the ans
       usage: { total_input_tokens: 8, total_output_tokens: 12, total_tokens: 197 },
     }), { status: 200 })
   }) as unknown as typeof fetch
-  const result = await generateText({ apiKey: 'test-key', model: 'chosen-model', system: 'Be brief.', input: 'Hello', fetchFn })
+  const result = await generateText({ apiKey: 'test-key', model: 'chosen-model', system: 'Be brief.', input: 'Hello', maxOutputTokens: 321, fetchFn })
   assert.deepEqual(result, { text: 'The answer.', usage: { inputTokens: 8, outputTokens: 12, totalTokens: 197 } })
   const body = JSON.parse(request!.init.body as string)
   assert.equal(request!.url, 'https://generativelanguage.googleapis.com/v1beta/interactions')
@@ -178,8 +276,28 @@ test('the adapter sends the key in a header, turns storage off and finds the ans
   assert.equal(body.model, 'chosen-model')
   assert.equal(body.store, false)
   assert.equal(body.system_instruction, 'Be brief.')
+  assert.equal(body.generation_config.max_output_tokens, 321) // Week 3: the feature's cap reaches the request
   assert.ok(!request!.url.includes('test-key'))
+  assert.ok(request!.init.signal instanceof AbortSignal) // Week 3: every request carries a time limit
 })
+
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+// Rule: when the time limit passes the adapter raises a 504 of our own, and when the request never
+// reaches the provider it raises status 0. Both are ProviderErrors, so retry.ts can decide about
+// them like any other failure.
+test('the adapter turns a timeout into 504 and a dropped connection into status 0', async () => {
+  const neverAnswers = ((_url: string, init: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
+    })) as unknown as typeof fetch
+  await assert.rejects(
+    generateText({ apiKey: 'k', system: 's', input: 'i', timeoutMs: 20, fetchFn: neverAnswers }),
+    (e: ProviderError) => e.status === 504 && /0.02 seconds/.test(e.message),
+  )
+  const noNetwork = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
+  await assert.rejects(generateText({ apiKey: 'k', system: 's', input: 'i', fetchFn: noNetwork }), (e: ProviderError) => e.status === 0)
+})
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 // Rule: a failed HTTP call and an empty answer both become a ProviderError with a status the
 // handler can map, instead of an undefined that would crash the server.

@@ -5,11 +5,17 @@
 // input is a password field so the key is not on screen in class.
 //
 // Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker.
+//
+// Week 3 adds a Test connection section under Model: one small real call that proves the key and
+// the model name work before anyone relies on them. Its changes sit between Week 3 markers.
 import { ABOUT } from '../../about'
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState, type FormEvent } from 'react'
 import { saveSettings, type SettingsInfo } from './settings'
 // ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
+import { testConnection } from './settings'
+// ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
 
 type Props = {
   onClose: () => void
@@ -84,6 +90,25 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
   const fromEnvironment = (source: string | null | undefined) => source === 'environment'
   // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
 
+  // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
+  // The last test result, shown under the button. 'ok' and 'error' both carry a sentence.
+  const [connection, setConnection] = useState<{ state: 'idle' | 'testing' | 'ok' | 'error'; text: string }>({ state: 'idle', text: '' })
+
+  /** Runs when the person clicks Test connection. One real call; the result is a sentence. */
+  async function runTest() {
+    setConnection({ state: 'testing', text: 'Asking the model for one word.' })
+    try {
+      const r = await testConnection()
+      setConnection({
+        state: 'ok',
+        text: `Connected. ${r.model} answered in ${r.seconds.toFixed(1)} seconds · ${r.usage.inputTokens} tokens in · ${r.usage.outputTokens} ${r.usage.outputTokens === 1 ? 'token' : 'tokens'} out${r.attempts > 1 ? ` · ${r.attempts} attempts` : ''}.`,
+      })
+    } catch (err) {
+      setConnection({ state: 'error', text: (err as Error).message })
+    }
+  }
+  // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
+
   return (
     <div className="settings-backdrop" onClick={onClose}>
       {/* Clicks inside the panel must not close it, so they stop here. */}
@@ -149,6 +174,28 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
               )}
             </span>
           </label>
+
+          {/* ── Week 3: one real call to prove the key and the model name work. */}
+          <h3>Test connection</h3>
+          <p className="muted">
+            Sends one tiny request to the model with the saved key and the model above, and reports what came back.
+            A good way to check a new key or a new model name before a patient is waiting.
+          </p>
+          <div className="actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || !info || !info.geminiKey.saved || connection.state === 'testing'}
+              title={info && !info.geminiKey.saved ? 'Save a key first' : undefined}
+              onClick={runTest}
+            >
+              {connection.state === 'testing' ? 'Testing…' : 'Test connection'}
+            </button>
+          </div>
+          {connection.state !== 'idle' && (
+            <p className={connection.state === 'error' ? 'notice error' : 'notice'} aria-live="polite">{connection.text}</p>
+          )}
+          {/* ── end Week 3 */}
 
           {error && <p className="notice error">{error}</p>}
           <div className="actions">
