@@ -1,7 +1,7 @@
 {
   "name": "clinic-intake-assistant",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Course app for Building LLM-Powered Applications (CSE-X414.22). A teaching example with fictional patients. Not a medical product.",
   "engines": {

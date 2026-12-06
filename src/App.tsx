@@ -1,6 +1,10 @@
 // The page. It decides what is on screen: today's patients on the left and, on the right, either
 // the selected patient (header, visits, the form, and the scan when asked for) or the New patient
 // form with its scan beside it. A Settings button opens the panel that says which version this is.
+//
+// Week 2 adds the Summarize button, the summary card and the key and model settings. Every Week 2
+// change in this file sits between a "Week 2" and an "end Week 2" marker, so you can see exactly
+// what the week added.
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -11,10 +15,15 @@ import { TopBar } from './components/TopBar'
 import { VisitTabs } from './components/VisitTabs'
 import { NewPatientForm } from './features/newPatient/NewPatientForm'
 import { SettingsPanel } from './features/settings/SettingsPanel'
+// ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
+import { loadSettings, type SettingsInfo } from './features/settings/settings'
+import { SummaryCard } from './features/summarize/SummaryCard'
+import { requestSummary, type Summary } from './features/summarize/summarize'
+// ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
 import { shortDate } from './lib/format'
-import type { Patient } from './lib/types'
+import type { IntakeFormRow, Patient } from './lib/types'
 
 export default function App() {
   const [patients, setPatients] = useState<Patient[]>([])
@@ -35,6 +44,36 @@ export default function App() {
   const [adding, setAdding] = useState(false)
   const [pickedScan, setPickedScan] = useState<{ file: File; url: string } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+
+  // ── Week 2 ───────────────────────────────────────────────────────────────────────────────────
+  // One summary (or one error) per visit, by the form's id, kept only while the page is open.
+  // Nothing the model writes is saved to the database: reload the page and the summaries are gone.
+  const [summaries, setSummaries] = useState<Record<number, Summary>>({})
+  const [summaryErrors, setSummaryErrors] = useState<Record<number, string>>({})
+  // The id of the visit being summarized right now, or null. Only one request runs at a time.
+  const [busyId, setBusyId] = useState<number | null>(null)
+  // What the server says about the model and the key.
+  const [settings, setSettings] = useState<SettingsInfo | null>(null)
+
+  // Ask the server once whether a key is saved, so the page can say so next to the button.
+  useEffect(() => {
+    loadSettings().then(setSettings).catch(() => setSettings(null))
+  }, [])
+
+  /** Runs when the nurse clicks Summarize. Asks the server and keeps the answer for this visit. */
+  async function summarize(visit: IntakeFormRow) {
+    setBusyId(visit.id)
+    setSummaryErrors((all) => ({ ...all, [visit.id]: '' })) // clear the last error, if any
+    try {
+      const summary = await requestSummary(visit)
+      setSummaries((all) => ({ ...all, [visit.id]: summary }))
+    } catch (e) {
+      // requestSummary always throws a short message that is safe to show to the nurse.
+      setSummaryErrors((all) => ({ ...all, [visit.id]: (e as Error).message }))
+    }
+    setBusyId(null)
+  }
+  // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
 
   // Load the patients once, when the page opens, and select the first one by default.
   useEffect(() => {
@@ -84,10 +123,25 @@ export default function App() {
   const visit = selected?.visits[visitIndex] ?? selected?.intake ?? null
   // The page grows wider while a scan is open beside a form, so both have room.
   const showingScan = adding ? pickedScan !== null : scanOpen && Boolean(visit?.scan_file)
+  // ── Week 2 ───────────────────────────────────────────────────────────────────────────────────
+  // True once the server has said that no key is saved. While settings are still loading it is
+  // false, so the button does not flicker off and on.
+  const noKey = settings !== null && !settings.geminiKey.saved
+  // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
 
   return (
     <div className="app">
-      <TopBar actions={<button className="secondary" onClick={() => setSettingsOpen(true)}>Settings</button>} />
+      <TopBar
+        actions={
+          <>
+            {/* ── Week 2: the key status next to the Settings button. */}
+            {settings && !settings.geminiKey.saved && <span className="pill warn">No Gemini key saved</span>}
+            {settings && settings.geminiKey.saved && <span className="pill ok">Key saved · {settings.geminiKey.hint}</span>}
+            {/* ── end Week 2 */}
+            <button className="secondary" onClick={() => setSettingsOpen(true)}>Settings</button>
+          </>
+        }
+      />
       <main className={showingScan ? 'main wide' : 'main'}>
         <div className="page-head">
           <div>
@@ -135,14 +189,40 @@ export default function App() {
               <PatientHeader
                 patient={selected}
                 actions={
-                  visit.scan_file ? (
-                    <button type="button" className="secondary" onClick={() => setScanOpen((o) => !o)}>
-                      {scanOpen ? 'Hide scan' : 'Show scan'}
+                  <span className="head-actions">
+                    {visit.scan_file && (
+                      <button type="button" className="secondary" onClick={() => setScanOpen((o) => !o)}>
+                        {scanOpen ? 'Hide scan' : 'Show scan'}
+                      </button>
+                    )}
+                    {/* ── Week 2: the Summarize button, beside Show scan. Without a key there is nothing to
+                        call, so the button is off and the note under the header says why. Nothing on screen
+                        should look like it works when it cannot. */}
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={noKey || busyId !== null}
+                      title={noKey ? 'Add a Gemini key in Settings first' : undefined}
+                      onClick={() => summarize(visit)}
+                    >
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM5 14l.7 2 2 .7-2 .7L5 19l-.7-1.9-2-.7 2-.7L5 14z"/></svg>
+                      {summaries[visit.id] ? 'Summarize again' : 'Summarize intake'}
                     </button>
-                  ) : undefined
+                    {/* ── end Week 2 */}
+                  </span>
                 }
               />
               <VisitTabs visits={selected.visits} selected={visitIndex} onSelect={(i) => { setVisitIndex(i); setScanOpen(false) }} />
+              {/* ── Week 2: the note when there is no key, and the card. The card sits above the form and
+                  the scan, and is empty until the nurse asks. It is kept per visit, so each tab has its own. */}
+              {noKey && (
+                <p className="notice">
+                  Summarize is off until a Gemini key is saved.{' '}
+                  <button className="link" onClick={() => setSettingsOpen(true)}>Open Settings</button> to add one.
+                </p>
+              )}
+              <SummaryCard summary={summaries[visit.id]} error={summaryErrors[visit.id]} busy={busyId === visit.id} />
+              {/* ── end Week 2 */}
               <div className={showingScan ? 'detail-body with-scan' : 'detail-body'}>
                 {showingScan && (
                   <ScanPane
@@ -159,8 +239,8 @@ export default function App() {
         </div>
       </main>
       <Footer />
-      {/* The Settings panel, shown over the page when open. */}
-      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
+      {/* The Settings panel, shown over the page when open. Week 2 passes it `info` and `onChange`. */}
+      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} info={settings} onChange={setSettings} />}
     </div>
   )
 }

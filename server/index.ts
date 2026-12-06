@@ -2,8 +2,10 @@
 //
 // Why have a server at all, when everything runs on one laptop? Because the page in the browser
 // must never hold anything secret, and must never be the thing that decides what a user may see.
-// The browser asks this server for what it needs and the server decides what to answer. Later
-// weeks add AI calls here, keys included, and the browser never sees them.
+// The browser asks this server for what it needs and the server decides what to answer. Week 2
+// adds the AI call here, key included, and the browser never sees either.
+//
+// Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker.
 //
 // `npm run dev` starts this server together with the page. `npm run dev:api` starts it alone.
 import express from 'express'
@@ -13,6 +15,12 @@ import { fileURLToPath } from 'node:url'
 import { createPatient, getPatient, getScanFile, listPatients, openDatabase, setScanFile } from './db.ts'
 import { checkNewPatient } from './newPatient.ts'
 import { MAX_SCAN_BYTES, saveUpload, scanContentType, scanPath } from './scans.ts'
+// ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
+import { toPatients } from '../src/lib/format.ts'
+import { generateText } from './gemini.ts'
+import { getGeminiKey, getGeminiModel, keyStatus, modelStatus, readSettings, writeSettings } from './settings.ts'
+import { summarize, type Visit } from './summarize.ts'
+// ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
 const PORT = Number(process.env.API_PORT ?? 8787)
@@ -72,6 +80,69 @@ app.get('/api/scans/:formId', (req, res) => {
   }
   res.type(scanContentType(file)).sendFile(path)
 })
+
+// ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
+/** What the Settings panel shows: the model in use and whether a key is saved. Never the key. */
+app.get('/api/settings', (_req, res) => {
+  res.json({ model: modelStatus(), geminiKey: keyStatus() })
+})
+
+/**
+ * Saves what the Settings panel sends: a new key, a new model name, or both. An empty string
+ * removes the saved value, which puts the model back on its default. A field left out is not
+ * touched, so the panel can change one without resending the other.
+ */
+app.put('/api/settings', (req, res) => {
+  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown }
+  const settings = readSettings()
+  let changed = false
+  for (const field of ['geminiApiKey', 'geminiModel'] as const) {
+    if (!(field in body)) continue
+    const value = body[field]
+    if (typeof value !== 'string') {
+      res.status(400).json({ error: `Send ${field} as text.` })
+      return
+    }
+    const trimmed = value.trim()
+    if (trimmed && /\s/.test(trimmed)) {
+      res.status(400).json({ error: `A ${field === 'geminiApiKey' ? 'key' : 'model name'} has no spaces in it. Check what you pasted.` })
+      return
+    }
+    if (trimmed) settings[field] = trimmed
+    else delete settings[field]
+    changed = true
+  }
+  if (!changed) {
+    res.status(400).json({ error: 'Send geminiApiKey, geminiModel or both.' })
+    return
+  }
+  writeSettings(settings)
+  res.json({ model: modelStatus(), geminiKey: keyStatus() })
+})
+
+/** One visit and its patient, by the form's id. Twelve patients is small enough to load them all and look. */
+function findVisit(formId: number): Visit | undefined {
+  for (const patient of toPatients(listPatients(db))) {
+    const visit = patient.visits.find((v) => v.id === formId)
+    if (visit) return { patient, visit }
+  }
+  return undefined
+}
+
+/**
+ * Summarize one visit's intake form. The page sends only the form's id. This route finds the
+ * visit, reads the saved key and hands both to the handler, which does the thinking.
+ */
+app.post('/api/summarize', async (req, res) => {
+  const result = await summarize(req.body, {
+    findVisit,
+    apiKey: getGeminiKey(),
+    model: getGeminiModel(),
+    generate: (apiKey, model, system, input) => generateText({ apiKey, model, system, input }),
+  })
+  res.status(result.status).json(result.body)
+})
+// ── end Week 2 ─────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so
 // `npm start` gives one address for the whole app. While developing, Vite serves the page

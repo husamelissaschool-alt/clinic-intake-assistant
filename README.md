@@ -7,33 +7,46 @@ It is a front desk screen for a small clinic. Each week of the course adds one A
 clinic and insurer in this repository is invented. Never load a real ID, a real insurance card or a
 real medical form into it.
 
-## This version: Week 1 (the front desk, no AI yet)
+## This version: Week 2 (Summarize an intake form)
 
-This is the starting point. It does the front desk's work by hand, so that each later week can
-hand one piece of that work to a model and show what changed for the nurse.
+The first AI feature. Everything from Week 1 is still here and unchanged: the twelve patients in
+order of arrival, the forty-field intake form with its visit tabs and scans, **New patient** and
+**Upload scan**. Week 2 adds one button and one panel.
 
-- **Today's patients** on the left, in order of arrival: twelve of them, each with today's form
-  and up to two earlier visits.
-- **The intake form** on the right, exactly as the patient filled it in, section by section:
-  patient, visit, symptoms, history, medications, allergies, habits and risk, care, anything else,
-  the nurse's section and the sign-off. About forty fields. A blank field says so; the form never
-  invents a value.
-- **Visit tabs** above the form switch between today and the earlier visits. A dot on a tab means
-  that visit has a scanned form.
-- **Show scan** opens the scanned paper form beside the typed one, with a zoom and an **Open**
-  link to the picture itself.
-- **New patient** opens the same form, empty, for a walk-in. **Save patient** writes it to the
-  database; the server gives the record number and the patient joins the list at the arrival time
-  entered.
-- **Upload scan** on that screen takes a picture or a PDF of a filled paper form and shows it
-  beside the empty form, so the nurse types from it. The scan is saved with the visit and can be
-  opened again from the patient's page.
-- **Blank paper form** is the printable page the clinic hands to patients, so you can fill one in
-  by hand, photograph it and upload it.
-- **Settings** holds only the description of this version.
+- **Summarize intake**, beside **Show scan** above the form, asks the server for the four lines a
+  nurse reads before calling the patient in: why they are here, their medications and allergies,
+  the history that matters today, and what else to know before calling them in. The answer appears
+  in an **Assistant summary** card above the form, marked **AI generated**, with the token counts
+  and the seconds under it. Each visit has its own summary. Nothing the model writes is saved:
+  reload the page and the summaries are gone, the forms are untouched.
+- **Settings** gains two fields: your Gemini API key and the model name. The server keeps both in
+  `server/data/settings.json`, a file Git ignores. The page can ask whether a key is saved and see
+  its last four characters; it can never read the key back.
+- The top bar says **Key saved** or **No Gemini key saved**. Without a key the button is off and a
+  note under the header says why. Nothing on screen looks like it works when it cannot.
 
-There is no AI in this version, no key to paste and nothing to sign in to. Everything runs on
-your own computer.
+### The pattern of the week
+
+```
+Browser ── POST /api/summarize { formId } ──▶ our server ── the form as text + instructions + key ──▶ Gemini
+        ◀── { summary, usage } ──────────────            ◀── four lines + token counts ─────────────
+```
+
+The browser sends the visit's id and nothing else. The server looks the form up, turns it into
+plain text **without** the patient's name, date of birth, phone, email, address, emergency contact,
+insurance, doctor or pharmacy (`server/formText.ts`), adds the instructions (`server/summarize.ts`)
+and the key (`server/settings.ts`), calls the model (`server/gemini.ts`) and returns only the text
+and the counts. The provider's own error messages never reach the browser; each failure becomes one
+plain sentence the nurse can act on.
+
+### Get a key
+
+Summarize needs a Gemini key of your own. Get a free one at <https://aistudio.google.com/apikey>
+with a Google account, open **Settings** in the app, paste it and click **Save**. The free tier is
+enough for a class: a summary costs a few hundred tokens. If the app says the model is not
+available, type the name of a current model from [Google's model list](https://ai.google.dev/gemini-api/docs/models)
+in the same panel. Pick one that the [pricing page](https://ai.google.dev/gemini-api/docs/pricing)
+lists as free of charge.
 
 ## Run it
 
@@ -86,18 +99,24 @@ A scan can be a JPEG, PNG or WebP picture or a PDF, up to 20 MB. Uploads are kep
 Browser (React page)  ──fetch('/api/...')──▶  Server (Express)  ──SQL──▶  SQLite file
 src/                                           server/                      server/data/clinic.sqlite
                                                    │
-                                                   └──reads──▶  server/scans/fixtures/   (the twelve scans)
-                                                                server/data/scans/uploads/ (yours)
+                                                   ├──reads──▶  server/scans/fixtures/   (the twelve scans)
+                                                   │            server/data/scans/uploads/ (yours)
+                                                   │
+                                                   └──POST, with your key──▶  Gemini   (Week 2)
 ```
 
 - **The page** is React with Vite and TypeScript, in `src/`. It shows what the server gives it and
-  sends back only what the nurse typed, plus the scan as a file.
-- **The server** is a small Express app in `server/`. It owns the database and the scan files.
+  sends back only what the nurse typed, the scan as a file, and the id of a visit to summarize.
+- **The server** is a small Express app in `server/`. It owns the database, the scan files, the
+  key and the instructions, and it is the only thing that talks to the model.
 - **The database** is SQLite, built into Node.js. It is one file, created from `server/schema.sql`
   and filled from `server/seed.ts` the first time the server starts. Two tables: `patients` and
   `intake_forms`, one row per visit, with the checkbox lists stored as JSON text.
+- **The model** is Gemini, through Google's Interactions API, with the key you saved. One request
+  per click, nothing stored on Google's side (`store: false`), and the response read for its text
+  and token counts only.
 
-The server has four routes:
+The server has seven routes:
 
 | Route | What it does |
 |---|---|
@@ -105,6 +124,9 @@ The server has four routes:
 | `GET /api/patients` | Every patient with every visit, newest visit first |
 | `POST /api/patients` | Saves a new patient and today's form, with the scan if one was attached. Answers `201` with the patient, or `400` with one sentence that names what is wrong |
 | `GET /api/scans/:formId` | The scan of one visit, as the picture or PDF it was |
+| `GET /api/settings` | Week 2. The model in use and whether a key is saved, with its last four characters. Never the key |
+| `PUT /api/settings` | Week 2. Saves a key, a model name, or both. An empty string removes the saved value |
+| `POST /api/summarize` | Week 2. Takes `{ formId }`, answers `{ summary, usage }`, or a plain sentence with `400`, `401`, `404`, `429`, `502` or `503` |
 
 ## Test it
 
@@ -112,11 +134,16 @@ The server has four routes:
 npm test
 ```
 
-Eight tests, no network: the database is created in memory from the schema and the seed, a patient
-is added and read back, the next record number follows the highest one, a scan is attached to a
-visit; and the checks on what the page sends (the required fields, the dates and times, the pain
-score, the kinds of file a scan may be, lists with broken lines dropped). The tests use the same
-code as the running app.
+Seventeen tests, no network and no key. The eight from Week 1 cover the database and the checks on
+a new patient. The nine new ones cover Summarize with a fake model and a fake patient: the handler
+sends the server's instructions and the form text and returns only the summary and the counts; the
+form text carries the form and not the person; bad input and an unknown visit are refused before
+the model is called; without a key there is no call; the provider's error text never reaches the
+browser; the model name has three layers (environment, settings file, default); the settings file
+keeps the key and the page only ever learns a hint; the adapter sends the key in a header, turns
+storage off and finds the answer after a "thought" step; a failed call and an empty answer both
+become one kind of error the handler can map. The fake model exists only in the tests. The running
+app never invents an answer.
 
 ## Useful commands
 
@@ -131,11 +158,19 @@ code as the running app.
 
 ## Finding the Week N changes
 
-This is the baseline, so there is nothing to find yet. From Week 2 on, every file that is new in a
-week starts with the comment `NEW IN WEEK N`, and in the files that already existed each changed
-region sits between a `── Week N ──` and an `── end Week N ──` comment, so you can see exactly
-what the week added without reading a diff. Two files cannot carry such comments: `package.json`
-and this README.
+Every file that is new in a week starts with the comment `NEW IN WEEK N`, and in the files that
+already existed each changed region sits between a `── Week N ──` and an `── end Week N ──`
+comment, so you can see exactly what the week added without reading a diff. Two files cannot carry
+such comments: `package.json` and this README.
+
+**Week 2** is the first week with changes to find.
+
+- New files: `server/gemini.ts`, `server/settings.ts`, `server/formText.ts`, `server/summarize.ts`,
+  `server/tests/summarize.test.ts`, `src/features/summarize/SummaryCard.tsx`,
+  `src/features/summarize/summarize.ts`, `src/features/settings/settings.ts`.
+- Marked regions in: `server/index.ts` (three routes), `src/App.tsx` (the button, the card, the
+  key status), `src/features/settings/SettingsPanel.tsx` (the key and model fields),
+  `src/styles.css`. `src/about.ts` is rewritten each week.
 
 Each week also gets a Git tag and a GitHub release with the same name (`baseline`, `week-2`,
 `week-3`, and so on). To see one week's changes side by side with the previous one, open the
@@ -150,26 +185,31 @@ or run `git diff baseline week-2` on your own computer.
 | `src/App.tsx` | The page: the list on the left, the selected patient or the New patient screen on the right |
 | `src/components/` | The screens: the list, the patient header, the visit tabs, the read-only form, the scan pane, the top bar and footer |
 | `src/features/newPatient/` | The New patient editor and its draft |
-| `src/features/settings/` | The Settings panel, with the description of this version |
+| `src/features/settings/` | The Settings panel: the description of this version, and from Week 2 the key and model fields with their requests to the server |
+| `src/features/summarize/` | Week 2. The Summarize request and the Assistant summary card |
 | `src/lib/` | Loading and saving through the server, the row types, the form's checkbox lists, the clinic day, formatting |
 | `src/about.ts` | Which week this is and what the app does, shown at the top of Settings. Each week updates it |
-| `server/index.ts` | The server and its four routes |
+| `server/index.ts` | The server and its seven routes |
 | `server/db.ts` | The only file that speaks SQL |
 | `server/schema.sql`, `server/seed.ts` | The two tables, and the twelve fictional patients with their twenty-five forms |
 | `server/newPatient.ts` | The checks on what the page sends when a patient is saved |
 | `server/scans.ts` | Where scan files live, which kinds are allowed, and saving an upload |
+| `server/gemini.ts` | Week 2. The adapter: the one file that knows the provider, the model and the request shape |
+| `server/settings.ts` | Week 2. The saved key and model name, read from the settings file or the environment |
+| `server/formText.ts` | Week 2. The form as the text the model reads, with the identifying details left out |
+| `server/summarize.ts` | Week 2. The Summarize handler: the instructions, the checks, the plain messages for each failure |
 | `server/scans/fixtures/` | The twelve scans that ship with the app |
 | `server/tests/` | The tests, `npm test` |
-| `server/data/` | The database file and uploaded scans. Created by the server, ignored by Git |
+| `server/data/` | The database file, uploaded scans and, from Week 2, `settings.json` with your key. Created by the server, ignored by Git |
 | `public/paper/` | The blank paper form and the two walk-in scans |
 | `tools/paper-form/` | The program that draws the paper form and the scans, with its own README |
 
 ## What the later weeks add
 
-One AI feature a week, each one something the nurse cannot get from the typed data alone: a
-summary of the long form (Week 2), a call that can be leaned on, with a time limit, retries and a
-usage record (Week 3), a review of the whole form with a flag and a reason (Week 4), a chat about
-the patient (Week 5), answers from the clinic's own documents (Week 6), the model reading the scan
-into the form and calling tools (Week 7), scoring it all (Week 8) and guardrails (Week 9). From
-Week 2 on the pattern is always the same: **browser to our server to the model.** The key and the
-instructions stay on the server; the browser never talks to the model and never holds the key.
+One AI feature a week, each one something the nurse cannot get from the typed data alone. Week 3
+makes this call dependable: a time limit, retries for the failures that may pass, a Test connection
+button and a record of every call. Then a review of the whole form with a flag and a reason
+(Week 4), a chat about the patient (Week 5), answers from the clinic's own documents (Week 6), the
+model reading the scan into the form and calling tools (Week 7), scoring it all (Week 8) and
+guardrails (Week 9). The pattern never changes: **browser to our server to the model.** The key and
+the instructions stay on the server; the browser never talks to the model and never holds the key.
