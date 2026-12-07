@@ -55,7 +55,7 @@ as an optional late "take it hosted" week.
 |---|---|
 | Public GitHub repository | <https://github.com/husamelissaschool-alt/clinic-intake-assistant> (account `husamelissaschool-alt`) |
 | Branch | `main` only. No other branches. |
-| Tags | `baseline` at b37366c (a side commit beside `main`), `week-2` at 4b38c0b, `week-3` at 1f4a00e (release "Week 3: a dependable AI call", marked Latest). No `week-4` tag. **All three are to be re-pointed** to the rebuilt versions, which are now on `main` (roadmap step 2 is done, see the December 5 state): delete the remote tag, push the new one, republish the release, as was done on December 1; never a force-push. The commands are at the end of the Week 3 demo notes in the handoff folder. From Week 4 on, Husam creates the tag and the release himself from commands Claude Code gives him. |
+| Tags | `baseline` at 42b95ba, `week-2` at 029bd39, `week-3` at 3472d8a: the rebuilt versions, moved there on December 7, 2026 (the old tags were deleted on GitHub and pushed again; no commit changed, no force-push). No `week-4` tag. The three releases became drafts when their tags were deleted and are to be republished from the new tags, `week-3` marked Latest, with the text in the Week 3 demo notes. From Week 4 on, Husam creates the tag and the release himself from commands Claude Code gives him. |
 | Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> |
 | Compare views | Week 2: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>. Week 3: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-2...week-3>. Week 4: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4> (works once the `week-4` tag is pushed) |
 | Handoff folder between the content chat and Claude Code | `Course Content\` beside the clone. Its README is the contract: Claude Code reads `For Claude Code\` (requests, briefs, decks as text) and writes only in `From Claude Code\` (plans, demo notes). Nothing from that folder is copied into the repo. The older `course-materials\` folder is superseded by it |
@@ -77,8 +77,7 @@ the release points at. A release zip is the whole app, seed included: `npm insta
 
 On December 5, 2026 the app was redirected (see the December 5 state): the baseline was rebuilt,
 Weeks 2 and 3 were rebuilt on it the same day, and Week 4 is next. The rows for Weeks 1 to 3
-describe the rebuilt versions on `main`; the three tags still point at the older versions until
-they are re-pointed. The Week 4 row describes the version at 2b906af, which is to be replaced.
+describe the rebuilt versions, which the three tags point at since December 7, 2026. The Week 4 row describes the version at 2b906af, which is to be replaced.
 The roadmap file in the handoff folder is the plan for all nine weeks.
 
 | Week | Tag and release | What it adds |
@@ -270,16 +269,18 @@ commit (their hashes are in the Week 2 and Week 3 demo notes), pushed on Decembe
   the AI usage panel, seconds and attempts from the server. 35 tests. Verified on devsam: a
   summary in 4.7 s, Test connection in 5.8 s (17 tokens in, 1 out), both rows in the usage panel.
 
-**Next.** The three tags and releases re-pointed to the rebuilt commits (the commands are at the
-end of the Week 3 demo notes; the deletes are Husam's to run), then step 3: Week 4 as **Intake
-review** (an urgency label with a reason, plus flags that connect facts across the form), reusing
+**December 7, 2026.** The three tags were moved to the rebuilt commits; the releases are still to
+be republished. The Week 4 plan for **Intake review** was written to
+`Course ContentFrom Claude CodeWeek04_Plan_from_Claude_Code.md` and waits for approval.
+
+**Next.** Step 3: Week 4 as **Intake review** (an urgency label with a reason, plus flags that connect facts across the form), reusing
 the prompt files, schema, checks, test set, try-prompts and teaching control from 2b906af with the
 task changed. Each step follows the plan, approve, build, notes cycle. The demo notes for Weeks 1
 to 3 are in `Course Content\From Claude Code\`.
 
 **Open.**
 
-- The tags to re-point; then roadmap step 3.
+- The three releases to republish from the moved tags; the Week 4 plan to approve, then roadmap step 3.
 - The Week 1 to 4 decks and guides, to be redone from the new tags by the content chat.
 - A git stash on the home computer holds the December 5 Week 4 label rename (measured worse than
   urgent / soon / routine); it is not to be applied.
