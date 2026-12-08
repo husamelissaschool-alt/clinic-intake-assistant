@@ -27,7 +27,26 @@ export type Settings = {
   /** The teaching control: which of the four review prompts the Review intake button uses. */
   reviewPromptVersion?: number
   // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 5 ───────────────────────────────────────────────────────────────────────────────────
+  /** The teaching control: how much of the conversation Ask about this patient sends with a question. */
+  chatHistory?: string
+  // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
 }
+
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+/** How much of the conversation to send: all of it (the app's own), the last 3 exchanges, or none. */
+export type ChatHistorySetting = 'all' | 'last3' | 'none'
+
+export function isChatHistorySetting(value: unknown): value is ChatHistorySetting {
+  return value === 'all' || value === 'last3' || value === 'none'
+}
+
+/** The History sent setting in use. Anything missing or unknown means all of it. */
+export function getChatHistory(path: string = SETTINGS_PATH): ChatHistorySetting {
+  const v = readSettings(path).chatHistory
+  return isChatHistorySetting(v) ? v : 'all'
+}
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 
 // ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
 /** The review prompt version in use: 1 to 4. The app's own version is 4, the only one code can check. */

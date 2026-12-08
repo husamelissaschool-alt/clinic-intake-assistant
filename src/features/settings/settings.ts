@@ -13,10 +13,19 @@ export type SettingsInfo = {
   /** The teaching control: which of the four review prompts the server uses, 1 to 4. */
   reviewPromptVersion: number
   // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 5 ───────────────────────────────────────────────────────────────────────────────────
+  /** The second teaching control: how much of the conversation is sent with a question. */
+  chatHistory: ChatHistory
+  // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
 }
 
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+/** All of it (the app's own), the last 3 exchanges, or none. */
+export type ChatHistory = 'all' | 'last3' | 'none'
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
+
 /** What the panel can change. A field left out is not touched; an empty string removes the saved value. */
-export type SettingsChanges = { geminiApiKey?: string; geminiModel?: string; reviewPromptVersion?: number /* Week 4 */ }
+export type SettingsChanges = { geminiApiKey?: string; geminiModel?: string; reviewPromptVersion?: number /* Week 4 */; chatHistory?: ChatHistory /* Week 5 */ }
 
 /** Asks the server what it knows: the model in use and whether a key is saved. */
 export async function loadSettings(): Promise<SettingsInfo> {

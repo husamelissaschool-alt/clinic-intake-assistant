@@ -107,3 +107,22 @@ CREATE TABLE IF NOT EXISTS ai_calls (
   outcome TEXT NOT NULL                       -- 'success', 'busy', 'timed_out', ... (see usage.ts)
 );
 -- ── end Week 3 ──────────────────────────────────────────────────────────────────────────────────
+
+-- ── Week 5 ──────────────────────────────────────────────────────────────────────────────────────
+-- The conversation about one visit, for Ask about this patient. The model keeps nothing between
+-- calls, so this table is the conversation: the server reads it and sends it with every question.
+-- Only finished exchanges are written, a question and its answer together. Deleting a visit
+-- deletes its conversation. db.ts also creates this table on an existing database.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id INTEGER PRIMARY KEY,
+  form_id INTEGER NOT NULL REFERENCES intake_forms (id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('nurse', 'assistant')),
+  text TEXT NOT NULL,                         -- the question, or the finished answer
+  at TEXT NOT NULL,                           -- ISO 8601
+  unchecked INTEGER NOT NULL DEFAULT 0,       -- 1 when the answer quotes words that are not on the form
+  input_tokens INTEGER NOT NULL DEFAULT 0,    -- for an answer: the tokens sent, conversation included
+  output_tokens INTEGER NOT NULL DEFAULT 0,
+  seconds REAL NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS chat_messages_form ON chat_messages (form_id);
+-- ── end Week 5 ──────────────────────────────────────────────────────────────────────────────────

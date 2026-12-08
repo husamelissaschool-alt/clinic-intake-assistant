@@ -217,3 +217,16 @@ button { font: inherit; cursor: pointer; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: var(--tint-line); border-right-color: var(--blue); } }
 /* ── end Week 4 ── */
+/* ── Week 5: Ask about this patient. The nurse's questions on the right, the answers on the left. ── */
+.chat-log { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.chat-log:empty { display: none; }
+.chat-msg { max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 16px; }
+.chat-msg.nurse { align-self: flex-end; background: var(--tint); color: var(--blue-dark); }
+.chat-msg.assistant { align-self: flex-start; background: var(--bg); }
+.chat-msg.assistant p { margin: 0; white-space: pre-line; }
+.chat-msg .notice { margin: 8px 0 0; font-size: 14px; }
+.chat-msg small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+.chat-ask { display: flex; gap: 8px; }
+.chat-ask input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+.chat-ask input:focus { outline: 2px solid var(--tint-line); border-color: var(--blue); }
+/* ── end Week 5 ── */

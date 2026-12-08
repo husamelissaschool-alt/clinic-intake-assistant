@@ -11,7 +11,7 @@
 //
 // Week 4 adds a teaching control: which of the four review prompts the Review intake button uses.
 // It is a setting saved on the server, like the model name; the page never sends a prompt. Its
-// changes sit between Week 4 markers.
+// changes sit between Week 4 markers. Week 5 adds a second one, History sent, between Week 5 markers.
 import { ABOUT } from '../../about'
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState, type FormEvent } from 'react'
@@ -20,6 +20,9 @@ import { saveSettings, type SettingsChanges, type SettingsInfo } from './setting
 // ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
 import { testConnection } from './settings'
 // ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+import type { ChatHistory } from './settings'
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 
 type Props = {
   onClose: () => void
@@ -57,6 +60,13 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
   }, [info])
   const versionChanged = info !== null && version !== info.reviewPromptVersion
   // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 5 ───────────────────────────────────────────────────────────────────────────────────
+  const [history, setHistory] = useState<ChatHistory>(info?.chatHistory ?? 'all')
+  useEffect(() => {
+    if (info) setHistory(info.chatHistory)
+  }, [info])
+  const historyChanged = info !== null && history !== info.chatHistory
+  // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
 
   /** Sends the changes to the server. Nothing is sent for a field that did not change. */
   async function save(e?: FormEvent) {
@@ -67,6 +77,7 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
     // removes the saved name so the server falls back to the constant in gemini.ts.
     if (info && model.trim() !== info.model.name) changes.geminiModel = model.trim() === info.model.default ? '' : model
     if (versionChanged) changes.reviewPromptVersion = version // Week 4
+    if (historyChanged) changes.chatHistory = history // Week 5
     if (Object.keys(changes).length === 0) return
     await send(changes)
     setKey('')
@@ -227,10 +238,26 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
             </select>
           </label>
           {/* ── end Week 4 */}
+          {/* ── Week 5: the second teaching control. How much of the conversation goes with each question. */}
+          <h3>Teaching control: history sent</h3>
+          <p className="muted">
+            For the Week 5 demonstration. The model remembers nothing between questions, so the server sends the
+            conversation again with every question. With None, a question like "When did she last take it?" arrives
+            without the question that said what "it" is.
+          </p>
+          <label>
+            History sent
+            <select value={history} onChange={(e) => setHistory(e.target.value as ChatHistory)} disabled={busy || !info}>
+              <option value="all">All of it (the app's own, up to 20 exchanges)</option>
+              <option value="last3">The last 3 exchanges</option>
+              <option value="none">None: only the form and the new question</option>
+            </select>
+          </label>
+          {/* ── end Week 5 */}
 
           {error && <p className="notice error">{error}</p>}
           <div className="actions">
-            <button className="primary" disabled={busy || (key.trim() === '' && (!info || model.trim() === info.model.name) && !versionChanged)}>Save</button>
+            <button className="primary" disabled={busy || (key.trim() === '' && (!info || model.trim() === info.model.name) && !versionChanged && !historyChanged)}>Save</button>
             {info?.geminiKey.source === 'settings' && (
               <button type="button" className="secondary" disabled={busy} onClick={() => send({ geminiApiKey: '' })}>Remove saved key</button>
             )}

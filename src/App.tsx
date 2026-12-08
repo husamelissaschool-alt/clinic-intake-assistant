@@ -8,6 +8,8 @@
 // about the Summarize call changes here: the page still sends one request and never retries.
 // Week 4 adds the Review intake button and card, and the nurse's decision about the label, between
 // Week 4 markers. The page still sends one request with one id, and never a prompt.
+// Week 5 adds the Ask about this patient card under the other two, between Week 5 markers. The
+// card keeps its own state; the conversation itself lives in the server's database.
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -30,6 +32,9 @@ import { UsagePanel } from './features/usage/UsagePanel'
 import { ReviewCard, type LabelDecision } from './features/review/ReviewCard'
 import { requestReview, type ReviewResult } from './features/review/review'
 // ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+import { ChatCard } from './features/chat/ChatCard'
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
 import { shortDate } from './lib/format'
@@ -285,6 +290,10 @@ export default function App() {
               {/* ── end Week 4 */}
               <SummaryCard summary={summaries[visit.id]} error={summaryErrors[visit.id]} busy={busyId === visit.id} />
               {/* ── end Week 2 */}
+              {/* ── Week 5: the conversation about this visit, under the two cards and above the form.
+                  The key gives each visit its own card, so a visit tab shows that visit's conversation. */}
+              <ChatCard key={visit.id} formId={visit.id} noKey={noKey} />
+              {/* ── end Week 5 */}
               <div className={showingScan ? 'detail-body with-scan' : 'detail-body'}>
                 {showingScan && (
                   <ScanPane

@@ -7,16 +7,73 @@ It is a front desk screen for a small clinic. Each week of the course adds one A
 clinic and insurer in this repository is invented. Never load a real ID, a real insurance card or a
 real medical form into it.
 
-## This version: Week 4 (Intake review)
+## This version: Week 5 (Ask about this patient)
 
-One new AI feature, **Review intake**, beside **Summarize intake** above the form, and the lesson
-behind it: one task, four prompts in rising order of effort, and checks in our own code on what
-the model answers. Everything from Weeks 1 to 3 is still here and unchanged: the twelve patients
-in order of arrival, the forty-field intake form with its visit tabs and scans, **New patient**,
-**Upload scan**, **Summarize intake**, the dependable call with its time limit and retries,
-**Test connection** and **AI usage**.
+One new AI feature, **Ask about this patient**, a card under the two AI cards above the form, and
+the lesson behind it: the model remembers nothing between calls, so a conversation is something
+our own server keeps and sends; and an answer can be shown while it is still being written.
+Everything from Weeks 1 to 4 is still here and unchanged: the twelve patients in order of
+arrival, the forty-field intake form with its visit tabs and scans, **New patient**, **Upload
+scan**, **Summarize intake**, **Review intake** with its four prompts and its checks, **Test
+connection** and **AI usage**.
 
-What Week 4 adds:
+What Week 5 adds:
+
+- **Ask about this patient.** The nurse types a question about the form on screen ("When did he
+  last take the furosemide?") and presses **Ask**. The answer appears as it is written, a phrase at
+  a time, marked **AI generated**. It answers only from the form and quotes the form's words. It
+  says *The form does not say.* when the form does not, asks *Which one do you mean?* when an "it"
+  could mean several things, and never diagnoses or advises. The prompt is
+  `server/prompts/chat.txt`.
+- **The conversation is ours.** Each visit's questions and answers are saved in a new table,
+  `chat_messages`, so a refresh, or coming back to the patient later, shows the same conversation.
+  **Start over** deletes it. With every question the server reads the conversation back and sends
+  all of it to the model, with the form at the top. Google keeps nothing (`store: false`).
+- **What a conversation costs, on screen.** Under each answer: tokens in, tokens out, seconds.
+  Tokens in grow with every question, because every question carries all the ones before it
+  (912, then 1003, then 1037 for three questions about Walter Osei).
+- **Streaming.** The server asks Google for the answer as a stream of events and passes each piece
+  on to the page as one line of JSON. The first words of a short answer appear in under a second.
+- **History sent**, a teaching control in Settings: **All of it** (the app's own, up to 20
+  exchanges), **The last 3 exchanges**, or **None**. With None, "How often does he take it?"
+  arrives without the question that said what "it" is, and the model has to ask which one.
+- **The source check, after the fact.** Week 4's check runs on the finished answer. An answer that
+  puts in quotation marks words that are not on the form is saved with the line *This answer
+  quotes words that are not on the form. Check the form.* under it.
+
+### The pattern of the week
+
+```
+Browser ── POST /api/chat { formId, question } ──▶ our server ── reads the visit's conversation from SQLite
+                                                        │
+                                                        └── the prompt + [form and q1, a1, q2, a2, ..., new question] + key ──▶ Gemini, stream: true
+        ◀── one JSON line per piece { "type": "text" } ──      ◀── server-sent events, a piece at a time ──
+        ◀── last line { "type": "done", usage, ... } ──── after the source check, the exchange saved, one usage row
+```
+
+Four rules now. Week 2: **browser to our server to the model**; the key and the instructions
+stay on the server. Week 3: **the page sends one request and never retries; the server does the
+waiting.** Week 4: **the model suggests, the code checks, the nurse decides.** Week 5: **the model
+remembers nothing; our server keeps the conversation and sends it every time.**
+
+### What streaming costs
+
+- **No check before the nurse sees it.** Week 4 checked the answer before showing anything. A
+  streamed answer is on screen while it is written, so the check can only run afterwards, and can
+  only mark the answer.
+- **No retry after the first piece.** Before any text arrives, a busy or overloaded model is
+  retried as in Week 3. Once text is on screen, a retry would show the answer starting over, so the
+  card keeps what arrived, says *The answer stopped partway. Ask again.*, and nothing is saved.
+- **Two time limits**: 15 seconds for the first piece, 45 for the whole answer.
+- **Not faster.** The answer takes as long as it would without streaming; the nurse starts reading
+  sooner.
+
+## From Week 4: Intake review
+
+Week 4 added a second AI feature, **Review intake**, and the lesson behind it: one task, four
+prompts in rising order of effort, and checks in our own code on what the model answers.
+
+What Week 4 added:
 
 - **Review intake.** The server sends the form to the model with the review prompt, and the model
   answers with **flags** and a **label**. A flag is two facts on the form that belong together, or
@@ -42,7 +99,7 @@ What Week 4 adds:
   their own on the card, for example *1936 tokens out (1826 thinking)*.
 - **`npm run try-prompts`**: the four prompts over the twelve patients, one table.
 
-### The pattern of the week
+### The pattern of Week 4
 
 ```
 Browser ── POST /api/review { formId } ──▶ our server ── the form as text + the prompt file + the schema + key ──▶ Gemini
@@ -168,7 +225,7 @@ Every AI feature from here on has the same five parts, and Week 4 is the one to 
 Plus one route in `server/index.ts`, one feature name in `server/usage.ts`, a setting if the
 feature has one, and tests with a fake model.
 
-### Get a key
+## Get a key
 
 The assistant's buttons need a Gemini key of your own. Get a free one at <https://aistudio.google.com/apikey>
 with a Google account, open **Settings** in the app, paste it and click **Save**. The free tier is
@@ -232,24 +289,25 @@ src/                                           server/                      serv
                                                    ├──reads──▶  server/scans/fixtures/   (the twelve scans)
                                                    │            server/data/scans/uploads/ (yours)
                                                    │
-                                                   └──POST, with your key──▶  Gemini   (Weeks 2 and 4)
+                                                   └──POST, with your key──▶  Gemini   (Weeks 2, 4 and 5)
 ```
 
 - **The page** is React with Vite and TypeScript, in `src/`. It shows what the server gives it and
-  sends back only what the nurse typed, the scan as a file, and the id of a visit to summarize or
-  review.
+  sends back only what the nurse typed, the scan as a file, the id of a visit to summarize or
+  review, and from Week 5 a question about a visit.
 - **The server** is a small Express app in `server/`. It owns the database, the scan files, the
   key and the instructions, and it is the only thing that talks to the model.
 - **The database** is SQLite, built into Node.js. It is one file, created from `server/schema.sql`
-  and filled from `server/seed.ts` the first time the server starts. Three tables: `patients`,
-  `intake_forms` (one row per visit, with the checkbox lists stored as JSON text) and, from
-  Week 3, `ai_calls` (one row per model call, numbers and labels only). A database made in
-  Week 2 gains the new table on the next start; nothing needs resetting.
+  and filled from `server/seed.ts` the first time the server starts. Four tables: `patients`,
+  `intake_forms` (one row per visit, with the checkbox lists stored as JSON text), from Week 3
+  `ai_calls` (one row per model call, numbers and labels only), and from Week 5 `chat_messages`
+  (each visit's questions and finished answers). A database made in an earlier week gains the
+  new tables on the next start; nothing needs resetting.
 - **The model** is Gemini, through Google's Interactions API, with the key you saved. One request
   per click, nothing stored on Google's side (`store: false`), and the response read for its text
-  and token counts only.
+  and token counts only. From Week 5, Ask about this patient asks for the answer as a stream.
 
-The server has ten routes:
+The server has thirteen routes:
 
 | Route | What it does |
 |---|---|
@@ -258,11 +316,14 @@ The server has ten routes:
 | `POST /api/patients` | Saves a new patient and today's form, with the scan if one was attached. Answers `201` with the patient, or `400` with one sentence that names what is wrong |
 | `GET /api/scans/:formId` | The scan of one visit, as the picture or PDF it was |
 | `GET /api/settings` | Week 2. The model in use and whether a key is saved, with its last four characters. Never the key |
-| `PUT /api/settings` | Week 2. Saves a key, a model name, or both. An empty string removes the saved value. Week 4: also the review prompt version, 1 to 4 |
+| `PUT /api/settings` | Week 2. Saves a key, a model name, or both. An empty string removes the saved value. Week 4: also the review prompt version, 1 to 4. Week 5: also `chatHistory`, `all`, `last3` or `none` |
 | `POST /api/summarize` | Week 2. Takes `{ formId }`, answers `{ summary, usage, seconds, attempts }`, or a plain sentence with `400`, `401`, `404`, `429`, `502`, `503` or `504` |
 | `POST /api/test-connection` | Week 3. One tiny real call. Answers `{ model, usage, seconds, attempts }`, never the model's text |
 | `GET /api/usage` | Week 3. Today's call records, newest first, with the totals |
 | `POST /api/review` | Week 4. Takes `{ formId }`. With version 4, answers `{ version, review: { flags }, label, usage, seconds, attempts }`, plus `unchecked` with `label: null` when a check failed, or `502` when the answer had the wrong shape. With versions 1 to 3, `{ version, text, usage, seconds, attempts }`. Otherwise a plain sentence with the same statuses as Summarize |
+| `GET /api/chat/:formId` | Week 5. One visit's conversation, oldest first: `{ messages }`, each with its role, text, `unchecked` and, for an answer, its tokens and seconds |
+| `POST /api/chat` | Week 5. Takes `{ formId, question }`. A refusal comes back at once as a plain sentence (`400`, `404`, `503`). Otherwise `200` and one JSON object per line as the answer is written: `{"type":"text","text":...}` for each piece, then `{"type":"done", usage, seconds, attempts, unchecked, exchangesSent}` or `{"type":"error", error, stopped, attempts}`. Only a finished answer is saved, together with its question |
+| `DELETE /api/chat/:formId` | Week 5. Start over: deletes one visit's conversation |
 
 ## Test it
 
@@ -270,7 +331,7 @@ The server has ten routes:
 npm test
 ```
 
-Fifty-seven tests, no network and no key, in under a second. The eight from Week 1 cover the
+Seventy-seven tests, no network and no key, in under a second. The eight from Week 1 cover the
 database and the checks on a new patient. The Week 2 tests cover Summarize with a fake model and a
 fake patient: the handler sends the server's instructions and the form text and returns only what
 the page needs; the form text carries the form and not the person; bad input and an unknown visit
@@ -297,6 +358,17 @@ as the input. And the prompts themselves, kept like code: every version labels t
 to read, the few-shot versions cover every label and both empty cases, the flags and the reason
 come before the label from version 3 on, no prompt contains any of the twelve patients, and the
 schema, the type, the versions table and the test set agree with each other.
+
+Week 5 adds twenty. The event reader gives the same events however the network cuts the stream,
+even between `\r` and `\n`. The adapter asks for a stream, hands on only the answer's text and not
+the thinking step's, reads the usage from the last event, turns an error event into a failure, ends
+a stalled stream at the first-piece limit or the total limit, and treats a stream that closes
+early as no answer. `streamModel` retries before the first piece and never after it. What is sent:
+all, the last 3 or no earlier exchanges, never more than 20, the form once at the top, the new
+question last. The handler's refusals, a full turn saved as two messages, a failed and a stopped
+turn saving nothing, the source check marking an answer with a quote that is not on the form, the
+prompt's limits, and the table: one conversation per visit, Start over clearing one, a deleted visit
+taking its messages with it, and an older database gaining the table on the next start.
 
 ## Useful commands
 
@@ -356,11 +428,23 @@ such comments: `package.json` and this README.
   teaching control), `src/features/summarize/SummaryCard.tsx` (a turning circle while the model
   answers, on both cards), `src/styles.css`.
 
+**Week 5.**
+
+- New files: `server/chat.ts`, `server/chatHistory.ts`, `server/sse.ts`, `server/prompts/chat.txt`,
+  `server/tests/chat.test.ts`, `server/tests/stream.test.ts`, `src/features/chat/ChatCard.tsx`,
+  `src/features/chat/chat.ts`.
+- Marked regions in: `server/gemini.ts` (`streamText`, the conversation as steps),
+  `server/callModel.ts` (`streamModel`, no retry after the first piece), `server/usage.ts` (one
+  feature name), `server/settings.ts` (History sent), `server/db.ts` and `server/schema.sql` (the
+  `chat_messages` table and its three functions), `server/index.ts` (three routes, History sent in
+  Settings), `src/App.tsx` (the card), `src/features/settings/SettingsPanel.tsx` and `settings.ts`
+  (the teaching control), `src/styles.css`.
+
 Each week also gets a Git tag and a GitHub release with the same name (`baseline`, `week-2`,
-`week-3`, `week-4`, and so on). To see one week's changes side by side with the previous one, open the
+`week-3`, `week-4`, `week-5`, and so on). To see one week's changes side by side with the previous one, open the
 comparison on GitHub, for example
-<https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4>,
-or run `git diff week-3 week-4` on your own computer.
+<https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-4...week-5>,
+or run `git diff week-4 week-5` on your own computer.
 
 ## Where things are
 
@@ -373,11 +457,12 @@ or run `git diff week-3 week-4` on your own computer.
 | `src/features/summarize/` | Week 2. The Summarize request and the Assistant summary card |
 | `src/features/usage/` | Week 3. The AI usage panel and its request |
 | `src/features/review/` | Week 4. The Review intake request and the Intake review card |
+| `src/features/chat/` | Week 5. The three chat requests, the reader for the streamed answer, and the Ask about this patient card |
 | `src/lib/` | Loading and saving through the server, the row types, the form's checkbox lists, the clinic day, formatting |
 | `src/about.ts` | Which week this is and what the app does, shown at the top of Settings. Each week updates it |
-| `server/index.ts` | The server and its ten routes |
+| `server/index.ts` | The server and its thirteen routes |
 | `server/db.ts` | The only file that speaks SQL |
-| `server/schema.sql`, `server/seed.ts` | The three tables, and the twelve fictional patients with their twenty-five forms |
+| `server/schema.sql`, `server/seed.ts` | The four tables, and the twelve fictional patients with their twenty-five forms |
 | `server/newPatient.ts` | The checks on what the page sends when a patient is saved |
 | `server/scans.ts` | Where scan files live, which kinds are allowed, and saving an upload |
 | `server/gemini.ts` | Week 2. The adapter: the one file that knows the provider, the model and the request shape |
@@ -394,7 +479,10 @@ or run `git diff week-3 week-4` on your own computer.
 | `server/reviewVersions.ts` | Week 4. The table beside the prompt files: thinking level, time limit, output cap, schema |
 | `server/reviewTestSet.ts` | Week 4. The twelve cases with the labels we expect |
 | `server/tryPrompts.ts` | Week 4. `npm run try-prompts` |
-| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each |
+| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each. Week 5 adds `chat.txt` |
+| `server/chat.ts` | Week 5. The Ask about this patient handler: the refusals, the conversation sent with the question, the streamed call, the source check, saving the exchange |
+| `server/chatHistory.ts` | Week 5. Which earlier exchanges are sent for each History sent setting, and the conversation as Google's turns |
+| `server/sse.ts` | Week 5. Reads Google's stream of server-sent events, however the network cuts it |
 | `server/scans/fixtures/` | The twelve scans that ship with the app |
 | `server/tests/` | The tests, `npm test` |
 | `server/data/` | The database file, uploaded scans and, from Week 2, `settings.json` with your key. Created by the server, ignored by Git |
@@ -403,8 +491,8 @@ or run `git diff week-3 week-4` on your own computer.
 
 ## What the later weeks add
 
-One AI feature a week, each one something the nurse cannot get from the typed data alone: a chat
-about the patient (Week 5), answers from the clinic's own documents (Week 6), the model reading
+One AI feature a week, each one something the nurse cannot get from the typed data alone:
+answers from the clinic's own documents (Week 6), the model reading
 the scan into the form and calling tools (Week 7), scoring it all (Week 8) and guardrails (Week 9). Every one of them goes through the
 same dependable call, so each new feature is one more row in the usage table. The pattern never
 changes: **browser to our server to the model.** The key and the instructions stay on the server;

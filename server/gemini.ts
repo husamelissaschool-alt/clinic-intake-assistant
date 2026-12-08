@@ -13,6 +13,14 @@
 // Week 4 adds the two request fields that prompt engineering needs: a thinking level, and a JSON
 // schema the answer must fit (Google calls it the response format). It also reads the thinking
 // tokens the provider reports. Every Week 4 change sits between "Week 4" and "end Week 4" markers.
+//
+// Week 5 adds streamText() at the end of the file: the same request with "stream": true, and a
+// conversation instead of one piece of input. The answer arrives a piece at a time and each piece
+// is handed on as it comes. Every Week 5 change sits between "Week 5" and "end Week 5" markers.
+
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+import { createSseReader } from './sse.ts'
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 
 /**
  * The default model. A small, fast model is enough for four lines of plain text.
@@ -166,3 +174,152 @@ export async function generateText(opts: Options): Promise<Generated> {
     },
   }
 }
+
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * One turn of a conversation, in Google's shape. The API remembers nothing between calls, so a
+ * conversation is sent whole every time: the nurse's turns as user_input, the model's earlier
+ * answers as model_output, oldest first, ending with the new question.
+ */
+export type Step = { type: 'user_input' | 'model_output'; content: { type: 'text'; text: string }[] }
+
+type StreamOptions = {
+  apiKey: string
+  model?: string
+  system: string
+  /** The whole conversation so far, ending with the nurse's new question. */
+  input: Step[]
+  maxOutputTokens?: number
+  thinkingLevel?: ThinkingLevel
+  /** How long to wait for the first piece of text. Most of the wait is the model reading and thinking. */
+  firstPieceMs?: number
+  /** How long the whole answer may take, first piece to last. */
+  totalMs?: number
+  /** Called with each piece of the answer as it arrives. */
+  onText: (piece: string) => void
+  fetchFn?: typeof fetch
+}
+
+/** The parts of Google's stream events that the adapter reads. Everything else is ignored. */
+type StreamEvent = {
+  event_type?: string
+  index?: number
+  step?: { type?: string }
+  delta?: { type?: string; text?: string }
+  interaction?: InteractionResponse
+  error?: { code?: number | string; message?: string }
+}
+
+/**
+ * Asks the model for an answer and hands it on a piece at a time. Resolves with the whole text and
+ * the token counts once the provider says it is finished. Throws ProviderError on any failure,
+ * including a failure after some pieces were already handed on: the caller decides what that means.
+ */
+export async function streamText(opts: StreamOptions): Promise<Generated> {
+  const firstPieceMs = opts.firstPieceMs ?? 15_000
+  const totalMs = opts.totalMs ?? 45_000
+  // Two time limits, one controller. Whichever limit passes first cancels the request, and the
+  // reason is kept so the catch below can say which limit it was.
+  const controller = new AbortController()
+  let timedOut: ProviderError | null = null
+  const stopAfter = (ms: number, message: string) =>
+    setTimeout(() => {
+      timedOut = new ProviderError(504, message)
+      controller.abort()
+    }, ms)
+  let firstPieceTimer: ReturnType<typeof setTimeout> | undefined = stopAfter(firstPieceMs, `No text arrived within ${firstPieceMs / 1000} seconds.`)
+  const totalTimer = stopAfter(totalMs, `The answer took longer than ${totalMs / 1000} seconds.`)
+  // Reading waits on the network; this promise lets a time limit interrupt that wait too.
+  const aborted = new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error('aborted'))))
+  aborted.catch(() => {}) // only ever read through Promise.race below
+
+  // Which step each index belongs to. Text is read only from the model_output step, never from a
+  // thought step, the same rule generateText follows with the whole answer.
+  const stepTypes = new Map<number, string>()
+  let text = ''
+  let finished: InteractionResponse | null = null
+  try {
+    const response = await Promise.race([
+      (opts.fetchFn ?? fetch)(ENDPOINT, {
+        method: 'POST',
+        headers: { 'x-goog-api-key': opts.apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: opts.model ?? MODEL,
+          system_instruction: opts.system,
+          input: opts.input,
+          generation_config: {
+            max_output_tokens: opts.maxOutputTokens ?? 1000,
+            ...(opts.thinkingLevel && { thinking_level: opts.thinkingLevel }),
+          },
+          store: false, // Google keeps nothing: the conversation lives in our database, not theirs
+          stream: true, // send the answer as server-sent events, a piece at a time
+        }),
+        signal: controller.signal,
+      }),
+      aborted,
+    ])
+    if (!response.ok) throw new ProviderError(response.status, `The model answered with status ${response.status}.`)
+    if (!response.body) throw new ProviderError(502, 'The model sent no stream.')
+
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    const sse = createSseReader()
+    const handle = (data: string) => {
+      if (data === '[DONE]') return
+      const event = JSON.parse(data) as StreamEvent
+      switch (event.event_type) {
+        case 'step.start':
+          stepTypes.set(event.index ?? 0, event.step?.type ?? '')
+          break
+        case 'step.delta':
+          if (event.delta?.type === 'text' && event.delta.text && stepTypes.get(event.index ?? 0) === 'model_output') {
+            // The first piece is here: its time limit is met, and only the total limit is left.
+            clearTimeout(firstPieceTimer)
+            firstPieceTimer = undefined
+            text += event.delta.text
+            opts.onText(event.delta.text)
+          }
+          break
+        case 'interaction.completed':
+          finished = event.interaction ?? {}
+          break
+        case 'error':
+          // Google can report a failure in the middle of a stream. Its words stay on the server.
+          throw new ProviderError(Number(event.error?.code) || 500, `The model reported an error during the answer: ${event.error?.message ?? 'no detail'}`)
+      }
+    }
+    for (;;) {
+      const { done, value } = await Promise.race([reader.read(), aborted])
+      if (done) break
+      for (const event of sse.push(decoder.decode(value, { stream: true }))) handle(event.data)
+    }
+    for (const event of sse.end()) handle(event.data)
+  } catch (error) {
+    if (timedOut) throw timedOut
+    if (error instanceof ProviderError) throw error
+    // The connection dropped, before or during the answer. Status 0: nothing more arrived.
+    throw new ProviderError(0, `The stream was interrupted: ${error instanceof Error ? error.message : String(error)}`)
+  } finally {
+    clearTimeout(firstPieceTimer)
+    clearTimeout(totalTimer)
+    controller.abort() // stop reading if we left early; does nothing after a clean finish
+  }
+
+  // A stream that closed without "completed" did not finish, however much text it carried.
+  const result = finished as InteractionResponse | null
+  if (!result) throw new ProviderError(0, 'The stream ended before the answer was complete.')
+  if (!text.trim()) throw new ProviderError(502, 'The model returned no text.')
+  if (result.status === 'incomplete') throw new ProviderError(502, 'The answer was cut off by the output cap.')
+  const thoughtTokens = result.usage?.total_thought_tokens ?? 0
+  return {
+    text: text.trim(),
+    usage: {
+      inputTokens: result.usage?.total_input_tokens ?? 0,
+      outputTokens: (result.usage?.total_output_tokens ?? 0) + thoughtTokens,
+      thoughtTokens,
+      totalTokens: result.usage?.total_tokens ?? 0,
+    },
+  }
+}
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────

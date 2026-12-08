@@ -6,8 +6,9 @@
 // adds the AI call here, key included, and the browser never sees either.
 //
 // Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker, every
-// Week 3 change between a "Week 3" and an "end Week 3" marker, and every Week 4 change between a
-// "Week 4" and an "end Week 4" marker.
+// Week 3 change between a "Week 3" and an "end Week 3" marker, every Week 4 change between a
+// "Week 4" and an "end Week 4" marker, and every Week 5 change between a "Week 5" and an
+// "end Week 5" marker.
 //
 // `npm run dev` starts this server together with the page. `npm run dev:api` starts it alone.
 import express from 'express'
@@ -34,6 +35,13 @@ import { review } from './review.ts'
 import { isVersion } from './reviewVersions.ts'
 import { getReviewVersion } from './settings.ts'
 // ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+import { answer, checkQuestion } from './chat.ts'
+import { addExchange, clearChat, listChat } from './db.ts'
+import { streamText, type Step } from './gemini.ts'
+import type { StreamLimits } from './callModel.ts'
+import { getChatHistory, isChatHistorySetting } from './settings.ts'
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
 const PORT = Number(process.env.API_PORT ?? 8787)
@@ -97,8 +105,18 @@ app.get('/api/scans/:formId', (req, res) => {
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 /** What the Settings panel shows: the model in use and whether a key is saved. Never the key. */
 app.get('/api/settings', (_req, res) => {
-  res.json({ model: modelStatus(), geminiKey: keyStatus(), reviewPromptVersion: getReviewVersion() /* Week 4 */ })
+  res.json(settingsReply())
 })
+
+/** What both settings routes answer. Never the key; only whether there is one, and its last four characters. */
+function settingsReply() {
+  return {
+    model: modelStatus(),
+    geminiKey: keyStatus(),
+    reviewPromptVersion: getReviewVersion(), // Week 4
+    chatHistory: getChatHistory(), // Week 5
+  }
+}
 
 /**
  * Saves what the Settings panel sends: a new key, a new model name, or both. An empty string
@@ -106,7 +124,7 @@ app.get('/api/settings', (_req, res) => {
  * touched, so the panel can change one without resending the other.
  */
 app.put('/api/settings', (req, res) => {
-  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown; reviewPromptVersion?: unknown }
+  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown; reviewPromptVersion?: unknown; chatHistory?: unknown }
   const settings = readSettings()
   let changed = false
   // ── Week 4: the teaching control. A number from 1 to 4; anything else is refused.
@@ -119,6 +137,16 @@ app.put('/api/settings', (req, res) => {
     changed = true
   }
   // ── end Week 4
+  // ── Week 5: the second teaching control. all, last3 or none; anything else is refused.
+  if ('chatHistory' in body) {
+    if (!isChatHistorySetting(body.chatHistory)) {
+      res.status(400).json({ error: 'Send chatHistory as all, last3 or none.' })
+      return
+    }
+    settings.chatHistory = body.chatHistory
+    changed = true
+  }
+  // ── end Week 5
   for (const field of ['geminiApiKey', 'geminiModel'] as const) {
     if (!(field in body)) continue
     const value = body[field]
@@ -140,7 +168,7 @@ app.put('/api/settings', (req, res) => {
     return
   }
   writeSettings(settings)
-  res.json({ model: modelStatus(), geminiKey: keyStatus(), reviewPromptVersion: getReviewVersion() /* Week 4 */ })
+  res.json(settingsReply())
 })
 
 /** One visit and its patient, by the form's id. Twelve patients is small enough to load them all and look. */
@@ -221,6 +249,57 @@ app.post('/api/review', async (req, res) => {
   res.status(result.status).json(result.body)
 })
 // ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+/** One real streamed call to the adapter, with the limits the feature chose. */
+function stream(apiKey: string, model: string, system: string, input: Step[], limits: StreamLimits, onText: (piece: string) => void) {
+  return streamText({
+    apiKey, model, system, input, onText,
+    maxOutputTokens: limits.maxOutputTokens,
+    thinkingLevel: limits.thinkingLevel,
+    firstPieceMs: limits.firstPieceMs,
+    totalMs: limits.totalMs,
+  })
+}
+
+/** One visit's conversation, oldest first, read from the database. A refresh shows the same conversation. */
+app.get('/api/chat/:formId', (req, res) => {
+  res.json({ messages: listChat(db, Number(req.params.formId)) })
+})
+
+/**
+ * Ask about this patient. A refusal is answered at once, as JSON, like the other AI routes. Otherwise
+ * the answer is sent as it arrives: one JSON object per line, text pieces first, then one "done" or
+ * "error" line. The page reads the lines as they come (src/features/chat/chat.ts).
+ */
+app.post('/api/chat', async (req, res) => {
+  const checked = checkQuestion(req.body, { apiKey: getGeminiKey(), findVisit })
+  if (!checked.ok) {
+    res.status(checked.result.status).json(checked.result.body)
+    return
+  }
+  res.status(200)
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-cache') // nothing between here and the page should hold the lines back
+  res.flushHeaders()
+  await answer(checked.value, {
+    findVisit,
+    apiKey: getGeminiKey(),
+    model: getGeminiModel(),
+    history: getChatHistory(),
+    listChat: (formId) => listChat(db, formId),
+    addExchange: (formId, question, text, numbers) => addExchange(db, formId, question, text, numbers),
+    stream,
+    record: (row) => recordCall(db, row),
+  }, (line) => res.write(JSON.stringify(line) + '\n'))
+  res.end()
+})
+
+/** Start over: deletes one visit's conversation. The next question starts with only the form. */
+app.delete('/api/chat/:formId', (req, res) => {
+  res.json({ deleted: clearChat(db, Number(req.params.formId)) })
+})
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so
 // `npm start` gives one address for the whole app. While developing, Vite serves the page

@@ -7,10 +7,17 @@
 //   3. one usage record per call, win or lose (usage.ts says what a record holds)
 //   4. a plain message for each kind of failure, with the provider's own words kept on the server
 // The feature still owns its instructions, its input and its limits. This file owns the waiting.
+//
+// Week 5 adds streamModel() at the end: the same four rules for an answer that arrives a piece at
+// a time, with one change that streaming forces. A retry is only possible before the first piece
+// has been shown. Every Week 5 change sits between "Week 5" and "end Week 5" markers.
 import { ProviderError, type Generated } from './gemini.ts'
 // ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
 import type { ThinkingLevel } from './gemini.ts'
 // ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+import type { Step } from './gemini.ts'
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 import { withRetry, type AttemptedError, type RetryDeps, type RetryLimits } from './retry.ts'
 import type { Feature, Outcome, UsageRecord } from './usage.ts'
 
@@ -134,3 +141,100 @@ export function describeFailure(error: unknown, model: string, attempts: number,
   }
   return { status: 502, outcome: 'unavailable', message: 'The assistant is unavailable right now. Nothing on this screen has changed.' }
 }
+
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
+
+/** What a streamed feature decides about its call. Two time limits instead of one. */
+export type StreamLimits = RetryLimits & {
+  maxOutputTokens: number
+  /** How long to wait for the first piece of text. */
+  firstPieceMs: number
+  /** How long the whole answer may take. */
+  totalMs: number
+  thinkingLevel?: ThinkingLevel
+}
+
+/** What streamModel needs from the outside world. Like CallDeps, with a streaming call in place of generate. */
+export type StreamDeps = Omit<CallDeps, 'generate'> & {
+  /** Asks a model for a streamed answer once, handing on each piece. index.ts wires this to gemini.ts. */
+  stream: (apiKey: string, model: string, system: string, input: Step[], limits: StreamLimits, onText: (piece: string) => void) => Promise<Generated>
+}
+
+/** A streamed call that failed. `stopped` is true when some of the answer had already been shown. */
+export type StreamFailure = CallFailure & { stopped: boolean }
+
+/** The sentence under an answer that stopped partway. Kept here so the tests can quote it. */
+export const STOPPED_MESSAGE = 'The answer stopped partway. Ask again.'
+
+/**
+ * Thrown when an attempt fails after the nurse has already seen part of the answer. It is not a
+ * ProviderError, so retry.ts treats it as permanent: a second attempt would show the answer
+ * starting over under the half that is already on screen.
+ */
+class StoppedPartway extends Error {
+  original: unknown
+  constructor(original: unknown) {
+    super('The answer stopped after it had started.')
+    this.original = original
+  }
+}
+
+/**
+ * Asks the model on behalf of `feature` and hands each piece of the answer to `onText` as it
+ * arrives. Never throws. The rules are callModel's (time limits, retries, one usage record, a plain
+ * message), with the streaming exception: once a piece has been handed on, there is no retry.
+ */
+export async function streamModel(
+  feature: Feature,
+  system: string,
+  input: Step[],
+  limits: StreamLimits,
+  onText: (piece: string) => void,
+  deps: StreamDeps,
+): Promise<CallSuccess | StreamFailure> {
+  const now = deps.now ?? (() => performance.now())
+  const startedAt = new Date().toISOString()
+  const started = now()
+  const secondsSince = () => Math.round((now() - started) / 100) / 10
+  let piecesShown = 0
+
+  try {
+    const { value, attempts } = await withRetry(
+      async () => {
+        try {
+          return await deps.stream(deps.apiKey, deps.model, system, input, limits, (piece) => {
+            piecesShown++
+            onText(piece)
+          })
+        } catch (error) {
+          // Before the first piece, the error goes to withRetry as it is and may be retried.
+          // After it, the error is wrapped so that it is not.
+          throw piecesShown > 0 ? new StoppedPartway(error) : error
+        }
+      },
+      limits,
+      deps.retry,
+    )
+    const seconds = secondsSince()
+    deps.record({
+      at: startedAt, feature, model: deps.model,
+      inputTokens: value.usage.inputTokens, outputTokens: value.usage.outputTokens,
+      seconds, attempts, outcome: 'success',
+    })
+    return { ok: true, text: value.text, usage: value.usage, seconds, attempts }
+  } catch (error) {
+    const attempts = (error as AttemptedError)?.attempts ?? 1
+    const stopped = error instanceof StoppedPartway
+    const cause = stopped ? error.original : error
+    // Before any text, a timeout can only be the first-piece limit, so that is the number the message names.
+    const failure = describeFailure(cause, deps.model, attempts, { ...limits, timeoutMs: limits.firstPieceMs })
+    console.error(`${feature} failed after ${attempts} attempt(s)${stopped ? ', partway through the answer' : ''}: ${cause instanceof Error ? cause.message : String(cause)}`)
+    deps.record({
+      at: startedAt, feature, model: deps.model,
+      inputTokens: 0, outputTokens: 0,
+      seconds: secondsSince(), attempts, outcome: failure.outcome,
+    })
+    return { ok: false, status: failure.status, error: stopped ? STOPPED_MESSAGE : failure.message, attempts, stopped }
+  }
+}
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────

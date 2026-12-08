@@ -57,6 +57,21 @@ export function openDatabase(path: string = DB_PATH): DatabaseSync {
     outcome TEXT NOT NULL
   )`)
   // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 5 ───────────────────────────────────────────────────────────────────────────────────
+  // The same for the conversation table: a Week 4 database gains it on the next start.
+  db.exec(`CREATE TABLE IF NOT EXISTS chat_messages (
+    id INTEGER PRIMARY KEY,
+    form_id INTEGER NOT NULL REFERENCES intake_forms (id) ON DELETE CASCADE,
+    role TEXT NOT NULL CHECK (role IN ('nurse', 'assistant')),
+    text TEXT NOT NULL,
+    at TEXT NOT NULL,
+    unchecked INTEGER NOT NULL DEFAULT 0,
+    input_tokens INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    seconds REAL NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS chat_messages_form ON chat_messages (form_id)`)
+  // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
   return db
 }
 
@@ -122,6 +137,65 @@ export function listCallsToday(db: DatabaseSync, now: Date = new Date()): UsageR
   }))
 }
 // ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 5 ─────────────────────────────────────────────────────────────────────────────────
+/** One saved message of a conversation, as the page and chatHistory.ts use it. */
+export type ChatMessage = {
+  id: number
+  role: 'nurse' | 'assistant'
+  text: string
+  at: string
+  /** True for an answer that quotes words that are not on the form. */
+  unchecked: boolean
+  /** For an answer: what it cost and how long it took. 0 for a question. */
+  inputTokens: number
+  outputTokens: number
+  seconds: number
+}
+
+/** The numbers kept with an answer. */
+export type AnswerNumbers = { unchecked: boolean; inputTokens: number; outputTokens: number; seconds: number }
+
+type ChatSql = {
+  id: number; role: 'nurse' | 'assistant'; text: string; at: string
+  unchecked: number; input_tokens: number; output_tokens: number; seconds: number
+}
+
+/** One visit's conversation, oldest first. */
+export function listChat(db: DatabaseSync, formId: number): ChatMessage[] {
+  const rows = db
+    .prepare('SELECT id, role, text, at, unchecked, input_tokens, output_tokens, seconds FROM chat_messages WHERE form_id = ? ORDER BY id')
+    .all(formId) as unknown as ChatSql[]
+  return rows.map((r) => ({
+    id: r.id, role: r.role, text: r.text, at: r.at, unchecked: r.unchecked === 1,
+    inputTokens: r.input_tokens, outputTokens: r.output_tokens, seconds: r.seconds,
+  }))
+}
+
+/**
+ * Saves one finished exchange: the question and its answer, together or not at all. A question is
+ * never saved on its own, so a failed turn leaves nothing behind in the conversation.
+ */
+export function addExchange(db: DatabaseSync, formId: number, question: string, answer: string, numbers: AnswerNumbers, at: string = new Date().toISOString()): void {
+  const insert = db.prepare(
+    'INSERT INTO chat_messages (form_id, role, text, at, unchecked, input_tokens, output_tokens, seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+  db.exec('BEGIN')
+  try {
+    insert.run(formId, 'nurse', question, at, 0, 0, 0, 0)
+    insert.run(formId, 'assistant', answer, at, numbers.unchecked ? 1 : 0, numbers.inputTokens, numbers.outputTokens, numbers.seconds)
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+
+/** Start over: deletes one visit's conversation and nothing else. Returns how many messages went. */
+export function clearChat(db: DatabaseSync, formId: number): number {
+  return Number(db.prepare('DELETE FROM chat_messages WHERE form_id = ?').run(formId).changes)
+}
+// ── end Week 5 ─────────────────────────────────────────────────────────────────────────────
 
 // ── Writing ─────────────────────────────────────────────────────────────────────────────────────
 

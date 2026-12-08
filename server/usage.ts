@@ -17,6 +17,11 @@ export type Feature =
   | 'Review v3 reasoning'
   | 'Intake review'
   // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 5 ───────────────────────────────────────────────────────────────────────────────────
+  // One row per question. Its tokens in include the whole conversation sent with the question,
+  // so the panel shows the cost of a conversation growing turn by turn.
+  | 'Ask about this patient'
+  // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
 
 /** How a call ended. A short code in the database; outcomeLabel() turns it into words. */
 export type Outcome =
