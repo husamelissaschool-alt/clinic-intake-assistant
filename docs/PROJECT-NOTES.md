@@ -1,6 +1,6 @@
 # Clinic Intake Assistant: Project Notes for Other Chats
 
-Last updated December 5, 2026 by Husam El-Issa. A live copy of these notes is also at
+Last updated December 7, 2026 by Husam El-Issa. A live copy of these notes is also at
 <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je>. When one copy changes, change the other.
 
 ## What this project is
@@ -39,7 +39,7 @@ up**:
 | Scans (since December 5, 2026) | Pictures or PDFs of the filled paper form, sent by the page as base64 inside the JSON body of `POST /api/patients`, served by `GET /api/scans/:formId`. The twelve that ship with the app are committed; uploads are ignored by Git | `server/scans.ts`, `server/scans/fixtures/`, `server/data/scans/uploads/` |
 | Model (Week 2) | Gemini, called from the server through the Interactions API. The student's own free key, pasted once in a Settings panel and stored by the server in a Git-ignored file. The browser never talks to Google | `server/gemini.ts`, `settings.ts`, `formText.ts`, `summarize.ts` |
 | The dependable call (Week 3) | Every AI feature calls the model through one function: time limit per attempt, retries for the failures that may pass, one row in the `ai_calls` table per call, a plain message per failure | `server/callModel.ts`, `retry.ts`, `usage.ts`, `testConnection.ts` |
-| Prompts (Week 4) | Plain text files, one per version, saved with the code. The page never sends a prompt; it can only pick a saved version through a teaching control in Settings | `server/prompts/`, `server/urgencyVersions.ts` |
+| Prompts (Week 4) | Plain text files, one per version, saved with the code. The page never sends a prompt; it can only pick a saved version through a teaching control in Settings | `server/prompts/`, `server/reviewVersions.ts` |
 
 Rules that follow from this: no sign-in (a local app has nobody to keep out; sign-in came from
 the original bundle, not from the course), no shared database, no fake or canned AI answers in
@@ -55,7 +55,7 @@ as an optional late "take it hosted" week.
 |---|---|
 | Public GitHub repository | <https://github.com/husamelissaschool-alt/clinic-intake-assistant> (account `husamelissaschool-alt`) |
 | Branch | `main` only. No other branches. |
-| Tags | `baseline` at 42b95ba, `week-2` at 029bd39, `week-3` at 3472d8a: the rebuilt versions, moved there on December 7, 2026 (the old tags were deleted on GitHub and pushed again; no commit changed, no force-push). No `week-4` tag. The three releases became drafts when their tags were deleted and are to be republished from the new tags, `week-3` marked Latest, with the text in the Week 3 demo notes. From Week 4 on, Husam creates the tag and the release himself from commands Claude Code gives him. |
+| Tags | `baseline` at 42b95ba, `week-2` at 029bd39, `week-3` at 3472d8a: the rebuilt versions, moved there on December 7, 2026 (the old tags were deleted on GitHub and pushed again; no commit changed, no force-push). The three releases were republished on the moved tags the same day, `week-3` marked Latest. Week 4 is pushed (9826c6a); the `week-4` tag and release are Husam's to create from the Week 4 demo notes. From Week 4 on, Husam creates the tag and the release himself from commands Claude Code gives him. |
 | Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> |
 | Compare views | Week 2: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>. Week 3: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-2...week-3>. Week 4: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4> (works once the `week-4` tag is pushed) |
 | Handoff folder between the content chat and Claude Code | `Course Content\` beside the clone. Its README is the contract: Claude Code reads `For Claude Code\` (requests, briefs, decks as text) and writes only in `From Claude Code\` (plans, demo notes). Nothing from that folder is copied into the repo. The older `course-materials\` folder is superseded by it |
@@ -63,7 +63,7 @@ as an optional late "take it hosted" week.
 | The original bundle the repo was cloned from | `clinic-intake-assistant.bundle` in the folder above the clone (the Supabase version) |
 | Week 2 demo guide (Claude Doc) | <https://claude.ai/artifact/1KicDBQ3DwKdKQAbaP77Eh> |
 | Week 3 demo guide (Claude Doc) | <https://claude.ai/artifact/SajjfLWYgMTvv6VHXHv97K> |
-| Week 4 demo guide (Claude Doc) | written December 4, 2026; the link is in the Claude Doc copy of these notes and in `Course Content\From Claude Code\Week04_Demo_Notes_from_Claude_Code.md` |
+| Week 4 demo guide (Claude Doc) | the December 4, 2026 guide describes Structured intake and is superseded; the Intake review guide is still to be written |
 | These notes (Claude Doc) | <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je> |
 | These notes (in the repo) | `docs/PROJECT-NOTES.md` on `main` |
 
@@ -77,7 +77,7 @@ the release points at. A release zip is the whole app, seed included: `npm insta
 
 On December 5, 2026 the app was redirected (see the December 5 state): the baseline was rebuilt,
 Weeks 2 and 3 were rebuilt on it the same day, and Week 4 is next. The rows for Weeks 1 to 3
-describe the rebuilt versions, which the three tags point at since December 7, 2026. The Week 4 row describes the version at 2b906af, which is to be replaced.
+describe the rebuilt versions, which the three tags point at since December 7, 2026. The Week 4 row describes Intake review, built on them on December 7, 2026.
 The roadmap file in the handoff folder is the plan for all nine weeks.
 
 | Week | Tag and release | What it adds |
@@ -85,7 +85,7 @@ The roadmap file in the handoff folder is the plan for all nine weeks.
 | Week 1 | `baseline` | **The front desk, no AI.** Rebuilt December 5, 2026: twelve patients with up to two earlier visits each (visit tabs), an intake form of about forty fields in eleven sections, **New patient** (the same form, empty; Save gives the record number), **Upload scan** (a picture or PDF of the filled paper form shown beside the empty form and saved with the visit), **Show scan** on every visit that has one, a printable blank paper form, twelve scan fixtures (three deliberately imperfect) and two walk-in scans for the demo. Settings holds only the description. 8 tests. The version at the current `baseline` tag is the older six-patient one. |
 | Week 2 | `week-2` | A **Summarize intake** button. Rebuilt December 5, 2026 on the forty-field form: the page sends the visit's id; the server builds the form text without the name, date of birth, contact details, insurance, doctor or pharmacy, adds the instructions and the student's Gemini key, calls the model and returns four lines marked as AI generated (why they are here; medications and allergies; history that matters; before you call them in), with the token counts and the seconds. Each visit has its own summary; nothing is saved. Settings gains the key and the model name. 17 tests with a fake model. The version at the current `week-2` tag is the older three-line one. |
 | Week 3 | `week-3` | **A dependable AI call.** No new AI feature. The server puts a time limit on every attempt (10 s), retries 429/500/503/504 and dropped connections up to 3 attempts with pauses of about 1 s and 2 s plus jitter, never retries 400/401/403/404, and gives a plain message when every attempt fails. A **Test connection** button in Settings. An **AI usage** panel over a new `ai_calls` table (time, feature, model, tokens in/out, seconds, attempts, outcome; never text). Rebuilt December 5, 2026 on the new Week 2; 35 tests. The version at the current `week-3` tag is the older one. |
-| Week 4 | `week-4` | **Prompt engineering.** A **Structured intake** button: the model reads the form into named fields (reason for visit, symptoms, medications, allergies) and suggests **urgent**, **soon** or **routine** with a one-sentence reason that quotes the form. Four versions of the prompt as text files in `server/prompts/` (zero-shot, few-shot, reasoning with the reason first and thinking level high, structured output with a JSON schema), a **teaching control** in Settings that picks the version (default 4), four plain checks in code (shape, allowed values, source, size) with three endings, a flag the nurse confirms or sets aside, thinking tokens counted inside tokens out and shown on their own, `npm run try-prompts` over a six-case test set. 59 tests. |
+| Week 4 | `week-4` | **Prompt engineering: Intake review.** Built December 7, 2026 (6870a5e, 9826c6a). A **Review intake** button: the model answers with flags (facts on the form that belong together, each resting on one to three passages copied from the form) and a label, **urgent**, **soon** or **routine**, with one sentence that quotes the form; the nurse confirms or sets the label aside (page state only). Flags are a list, an empty list (*Nothing on the form to flag*) or null (*Not enough on the form to review. Ask the patient.*, Kevin Doyle). Four prompts in `server/prompts/review-1…4` (zero-shot; few-shot with five worked cases; flags and reason before the label with thinking high; JSON schema), a teaching control in Settings (default 4), four checks in code (shape, allowed values, source: every quoted passage is on the form, size) with three endings, thinking tokens inside tokens out and shown alone, a spinner on both AI cards while waiting, `npm run try-prompts` over twelve cases. 57 tests on Node 22 and 24. |
 | Week 5 to 9 | not made yet | From the roadmap: a chat about the patient, streamed, with history in SQLite (5); answers from the clinic's own documents by retrieval (6); the model reads the scan into the form and calls tools (7); scoring it all (8); guardrails, injection in a scanned form, audit trail (9). |
 
 In Week 2 the lesson is the shape, not the feature: browser to our server to the model, with the
@@ -269,18 +269,24 @@ commit (their hashes are in the Week 2 and Week 3 demo notes), pushed on Decembe
   the AI usage panel, seconds and attempts from the server. 35 tests. Verified on devsam: a
   summary in 4.7 s, Test connection in 5.8 s (17 tokens in, 1 out), both rows in the usage panel.
 
-**December 7, 2026.** The three tags were moved to the rebuilt commits; the releases are still to
-be republished. The Week 4 plan for **Intake review** was written to
-`Course ContentFrom Claude CodeWeek04_Plan_from_Claude_Code.md` and waits for approval.
+**December 7, 2026.** The three tags were moved to the rebuilt commits and the three releases
+republished, `week-3` Latest. The Week 4 plan for **Intake review** was written, approved, and
+built the same day: fa423ec (the Node 22 test fix, alone), 6870a5e (Week 4: Intake review) and
+9826c6a (the planned label heading, a spinner while the model answers, the test set in the
+README), all pushed. Verified on devsam with the default model gemini-3.5-flash-lite: 57 tests on
+Node 22 and 24, the build, a fresh start with no `server/data`, every AI route through the running
+server, the card in the browser, and two 48-call try-prompts runs (the second, after two sentences
+were added to the prompts, had no failed call; its table is in the README and the demo notes).
+Google answered 503 to every call on gemini-3.1-flash-lite that evening, so the saved model name
+on devsam was removed and the app uses the default. The two old Week 4 demo notes were renamed
+with a `superseded` suffix.
 
-**Next.** Step 3: Week 4 as **Intake review** (an urgency label with a reason, plus flags that connect facts across the form), reusing
-the prompt files, schema, checks, test set, try-prompts and teaching control from 2b906af with the
-task changed. Each step follows the plan, approve, build, notes cycle. The demo notes for Weeks 1
-to 3 are in `Course Content\From Claude Code\`.
+**Next.** Husam tags `week-4` at 9826c6a and publishes the release (commands in the Week 4 demo
+notes). Then roadmap step 4: Week 5, a chat about the patient, planned first, approved, then built.
 
 **Open.**
 
-- The three releases to republish from the moved tags; the Week 4 plan to approve, then roadmap step 3.
+- The `week-4` tag and release; the Week 4 guide (Claude Doc) for Intake review.
 - The Week 1 to 4 decks and guides, to be redone from the new tags by the content chat.
 - A git stash on the home computer holds the December 5 Week 4 label rename (measured worse than
   urgent / soon / routine); it is not to be applied.
