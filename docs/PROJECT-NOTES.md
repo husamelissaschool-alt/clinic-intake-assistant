@@ -35,7 +35,7 @@ up**:
 |---|---|---|
 | Page | React 18, Vite 5, TypeScript | `src/` |
 | Server | A small Express app, started by the same `npm run dev` | `server/index.ts` |
-| Database | SQLite through Node's built-in `node:sqlite` module (Node 22.13+). One file, created from `schema.sql` and filled from `seed.ts` on first start, ignored by Git. Two tables, `patients` and `intake_forms` (one row per visit; checkbox lists as JSON text; `scan_file` names the scan) | `server/db.ts`, `server/data/clinic.sqlite` |
+| Database | SQLite through Node's built-in `node:sqlite` module (Node 22.13+). One file, created from `schema.sql` and filled from `seed.ts` on first start, ignored by Git. Four tables: `patients`, `intake_forms` (one row per visit; checkbox lists as JSON text; `scan_file` names the scan), `ai_calls` (Week 3) and `chat_messages` (Week 5) | `server/db.ts`, `server/data/clinic.sqlite` |
 | Scans (since December 5, 2026) | Pictures or PDFs of the filled paper form, sent by the page as base64 inside the JSON body of `POST /api/patients`, served by `GET /api/scans/:formId`. The twelve that ship with the app are committed; uploads are ignored by Git | `server/scans.ts`, `server/scans/fixtures/`, `server/data/scans/uploads/` |
 | Model (Week 2) | Gemini, called from the server through the Interactions API. The student's own free key, pasted once in a Settings panel and stored by the server in a Git-ignored file. The browser never talks to Google | `server/gemini.ts`, `settings.ts`, `formText.ts`, `summarize.ts` |
 | The dependable call (Week 3) | Every AI feature calls the model through one function: time limit per attempt, retries for the failures that may pass, one row in the `ai_calls` table per call, a plain message per failure | `server/callModel.ts`, `retry.ts`, `usage.ts`, `testConnection.ts` |
@@ -86,7 +86,8 @@ The roadmap file in the handoff folder is the plan for all nine weeks.
 | Week 2 | `week-2` | A **Summarize intake** button. Rebuilt December 5, 2026 on the forty-field form: the page sends the visit's id; the server builds the form text without the name, date of birth, contact details, insurance, doctor or pharmacy, adds the instructions and the student's Gemini key, calls the model and returns four lines marked as AI generated (why they are here; medications and allergies; history that matters; before you call them in), with the token counts and the seconds. Each visit has its own summary; nothing is saved. Settings gains the key and the model name. 17 tests with a fake model. The version at the current `week-2` tag is the older three-line one. |
 | Week 3 | `week-3` | **A dependable AI call.** No new AI feature. The server puts a time limit on every attempt (10 s), retries 429/500/503/504 and dropped connections up to 3 attempts with pauses of about 1 s and 2 s plus jitter, never retries 400/401/403/404, and gives a plain message when every attempt fails. A **Test connection** button in Settings. An **AI usage** panel over a new `ai_calls` table (time, feature, model, tokens in/out, seconds, attempts, outcome; never text). Rebuilt December 5, 2026 on the new Week 2; 35 tests. The version at the current `week-3` tag is the older one. |
 | Week 4 | `week-4` | **Prompt engineering: Intake review.** Built December 7, 2026 (6870a5e, 9826c6a). A **Review intake** button: the model answers with flags (facts on the form that belong together, each resting on one to three passages copied from the form) and a label, **urgent**, **soon** or **routine**, with one sentence that quotes the form; the nurse confirms or sets the label aside (page state only). Flags are a list, an empty list (*Nothing on the form to flag*) or null (*Not enough on the form to review. Ask the patient.*, Kevin Doyle). Four prompts in `server/prompts/review-1…4` (zero-shot; few-shot with five worked cases; flags and reason before the label with thinking high; JSON schema), a teaching control in Settings (default 4), four checks in code (shape, allowed values, source: every quoted passage is on the form, size) with three endings, thinking tokens inside tokens out and shown alone, a spinner on both AI cards while waiting, `npm run try-prompts` over twelve cases. 57 tests on Node 22 and 24. |
-| Week 5 to 9 | not made yet | From the roadmap: a chat about the patient, streamed, with history in SQLite (5); answers from the clinic's own documents by retrieval (6); the model reads the scan into the form and calls tools (7); scoring it all (8); guardrails, injection in a scanned form, audit trail (9). |
+| Week 5 | `week-5` (not tagged yet) | **A chat application: Ask about this patient.** Built December 8, 2026 (18e287c), version 0.5.0. A card under the two AI cards: the nurse asks about the form on screen, the answer streams in (Google's server-sent events read by `server/sse.ts`, passed to the page as one JSON line per piece), marked AI generated, with tokens in, tokens out and seconds under each answer. Each visit's finished exchanges are kept in a new `chat_messages` table and the whole conversation is re-sent with every question, form first, `store: false`; **Start over** deletes it. A teaching control **History sent** (all, default / last 3 / none; at most 20 exchanges). `streamModel` retries only before the first piece; 15 s to the first piece, 45 s in all; a stopped answer says *The answer stopped partway. Ask again.* and is not saved. Week 4's source check runs after the stream and marks an answer that quotes words not on the form. Prompt `server/prompts/chat.txt` (answers from the form only, *The form does not say.*, *Which one do you mean?*). 77 tests on Node 22 and 24. |
+| Week 6 to 9 | not made yet | From the roadmap: answers from the clinic's own documents by retrieval (6); the model reads the scan into the form and calls tools (7); scoring it all (8); guardrails, injection in a scanned form, audit trail (9). |
 
 In Week 2 the lesson is the shape, not the feature: browser to our server to the model, with the
 key and the instructions on the server. The server sends the model only the form text, which
@@ -302,12 +303,20 @@ every slide line that says "capstone" are in
 `Course Content\From Claude Code\Week04_Project3_Decision_from_Claude_Code.md`; the roadmap was
 updated to match.
 
-**Next.** Husam reads and approves the Week 5 plan (seven decisions at its end); then Week 5 is built. The Week 4
-guide (Claude Doc) is still to write.
+Later on December 8: Husam approved the Week 5 plan with all seven decisions as recommended, and
+**Week 5, Ask about this patient** was built and pushed as 18e287c (77 tests on Node 22 and 24,
+build green). Checked live with the key on Walter Osei: tokens in grew 912, 1003, 1037 over three
+questions; the conversation came back after a refresh; with History sent at None, "How often does
+he take it?" got *Which one do you mean?* with the five medicines; back on All of it, the same
+question was answered for the furosemide asked about before. The demo notes are in
+`Course Content\From Claude Code\Week05_Demo_Notes_from_Claude_Code.md`.
+
+**Next.** Husam approves the Week 5 build; then Claude Code tags `week-5` and publishes the
+release. The Week 4 and Week 5 guides (Claude Doc) are still to write.
 
 **Open.**
 
-- The Week 5 plan to approve; the Week 4 guide (Claude Doc) for Intake review.
+- The Week 5 build to approve, then the `week-5` tag and release; the Week 4 and Week 5 guides (Claude Doc).
 - The Project 1 brief corrections, for the content chat to apply to the text and the .docx.
 - Project 3 replacing the capstone: the slides, syllabus and Canvas, for the content chat; the
   shape of Project 3 (menu, required parts, proposal date) for Husam to decide.
