@@ -290,10 +290,20 @@ test('the adapter turns a timeout into 504 and a dropped connection into status 
     new Promise<Response>((_resolve, reject) => {
       init.signal!.addEventListener('abort', () => reject(init.signal!.reason))
     })) as unknown as typeof fetch
-  await assert.rejects(
-    generateText({ apiKey: 'k', system: 's', input: 'i', timeoutMs: 20, fetchFn: neverAnswers }),
-    (e: ProviderError) => e.status === 504 && /0.02 seconds/.test(e.message),
-  )
+  // On Node 22 the timer behind AbortSignal.timeout does not keep the process alive. With a fetch
+  // that never answers there is nothing else to wait for, so the test runner sees the process
+  // draining and cancels this test and the next one. An ordinary timer, cleared when the test
+  // ends, holds the door open. Node 24 does not need it. The adapter itself is unchanged: in the
+  // running app the real network request keeps the process alive.
+  const keepAlive = setTimeout(() => {}, 5000)
+  try {
+    await assert.rejects(
+      generateText({ apiKey: 'k', system: 's', input: 'i', timeoutMs: 20, fetchFn: neverAnswers }),
+      (e: ProviderError) => e.status === 504 && /0.02 seconds/.test(e.message),
+    )
+  } finally {
+    clearTimeout(keepAlive)
+  }
   const noNetwork = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
   await assert.rejects(generateText({ apiKey: 'k', system: 's', input: 'i', fetchFn: noNetwork }), (e: ProviderError) => e.status === 0)
 })
