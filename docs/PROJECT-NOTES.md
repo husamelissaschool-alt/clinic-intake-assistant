@@ -1,6 +1,6 @@
 # Clinic Intake Assistant: Project Notes for Other Chats
 
-Last updated December 7, 2026 by Husam El-Issa. A live copy of these notes is also at
+Last updated December 8, 2026 by Husam El-Issa. A live copy of these notes is also at
 <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je>. When one copy changes, change the other.
 
 ## What this project is
@@ -55,9 +55,9 @@ as an optional late "take it hosted" week.
 |---|---|
 | Public GitHub repository | <https://github.com/husamelissaschool-alt/clinic-intake-assistant> (account `husamelissaschool-alt`) |
 | Branch | `main` only. No other branches. |
-| Tags | `baseline` at 42b95ba, `week-2` at 029bd39, `week-3` at 3472d8a: the rebuilt versions, moved there on December 7, 2026 (the old tags were deleted on GitHub and pushed again; no commit changed, no force-push). The three releases were republished on the moved tags the same day, `week-3` marked Latest. Week 4 is pushed (9826c6a); the `week-4` tag and release are Husam's to create from the Week 4 demo notes. From Week 4 on, Husam creates the tag and the release himself from commands Claude Code gives him. |
+| Tags | `baseline` at 42b95ba, `week-2` at 029bd39, `week-3` at 3472d8a: the rebuilt versions, moved there on December 7, 2026 (the old tags were deleted on GitHub and pushed again; no commit changed, no force-push). The three releases were republished on the moved tags the same day, `week-3` marked Latest. `week-4` at 9826c6a, created by Claude Code on December 8, 2026 with its release **Week 4: Intake review**, marked Latest. Claude Code creates each week's tag and release once Husam has approved the build. |
 | Releases | <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases> |
-| Compare views | Week 2: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>. Week 3: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-2...week-3>. Week 4: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4> (works once the `week-4` tag is pushed) |
+| Compare views | Week 2: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>. Week 3: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-2...week-3>. Week 4: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4> |
 | Handoff folder between the content chat and Claude Code | `Course Content\` beside the clone. Its README is the contract: Claude Code reads `For Claude Code\` (requests, briefs, decks as text) and writes only in `From Claude Code\` (plans, demo notes). Nothing from that folder is copied into the repo. The older `course-materials\` folder is superseded by it |
 | Local clone on the computer named devsam | `C:\Users\Husam\OneDrive\Documents\Claude\UCSD - Building LLM-Powered Applications - CSE-X414.22\clinic-intake-assistant` |
 | The original bundle the repo was cloned from | `clinic-intake-assistant.bundle` in the folder above the clone (the Supabase version) |
@@ -281,12 +281,15 @@ Google answered 503 to every call on gemini-3.1-flash-lite that evening, so the 
 on devsam was removed and the app uses the default. The two old Week 4 demo notes were renamed
 with a `superseded` suffix.
 
-**Next.** Husam tags `week-4` at 9826c6a and publishes the release (commands in the Week 4 demo
-notes). Then roadmap step 4: Week 5, a chat about the patient, planned first, approved, then built.
+**December 8, 2026.** Husam dropped the rule that he tags and releases himself. Claude Code
+created the `week-4` tag at 9826c6a and published the release **Week 4: Intake review** (Latest)
+with the text from the Week 4 demo notes.
+
+**Next.** The Week 4 guide (Claude Doc). Then roadmap step 4: Week 5, a chat about the patient, planned first, approved, then built.
 
 **Open.**
 
-- The `week-4` tag and release; the Week 4 guide (Claude Doc) for Intake review.
+- The Week 4 guide (Claude Doc) for Intake review.
 - The Week 1 to 4 decks and guides, to be redone from the new tags by the content chat.
 - A git stash on the home computer holds the December 5 Week 4 label rename (measured worse than
   urgent / soon / routine); it is not to be applied.
@@ -328,8 +331,10 @@ These came from Husam directly and apply to any chat working on this project.
 - **Demo guides** go in a Claude Doc, one per week, in the same shape as the Week 2 guide: what
   the app does, install and run, demo script, new feature, code changes, the two ways to make
   them, checks before tagging.
-- **From Week 4 on, Husam creates the tag and the release himself.** Claude Code commits and
-  pushes `main`, then gives him the tag and release commands and the release text.
+- **Claude Code creates the tag and the release.** After Husam approves a week's build, Claude
+  Code pushes `main`, creates the annotated tag, pushes it, and publishes the GitHub release with
+  the text from that week's demo notes (Husam dropped the rule that he does this himself on
+  December 8, 2026).
 - **The handoff folder is read-only except for `From Claude Code\`.** Nothing in `Course Content\`
   is copied into the repo. Project 1 (`Week04_Project1_Brief.md`) is the students' own work: the
   app must not build it or anything that resembles it.
