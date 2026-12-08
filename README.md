@@ -7,64 +7,153 @@ It is a front desk screen for a small clinic. Each week of the course adds one A
 clinic and insurer in this repository is invented. Never load a real ID, a real insurance card or a
 real medical form into it.
 
-## This version: Week 3 (a dependable AI call)
+## This version: Week 4 (Intake review)
 
-No new feature this week. The one AI feature, **Summarize intake** from Week 2, is made safe to
-lean on, and the app gains two ways to see how it is doing. Everything from Week 1 is still here
-and unchanged: the twelve patients in order of arrival, the forty-field intake form with its visit
-tabs and scans, **New patient** and **Upload scan**.
+One new AI feature, **Review intake**, beside **Summarize intake** above the form, and the lesson
+behind it: one task, four prompts in rising order of effort, and checks in our own code on what
+the model answers. Everything from Weeks 1 to 3 is still here and unchanged: the twelve patients
+in order of arrival, the forty-field intake form with its visit tabs and scans, **New patient**,
+**Upload scan**, **Summarize intake**, the dependable call with its time limit and retries,
+**Test connection** and **AI usage**.
 
-What Week 2 added, still here:
+What Week 4 adds:
 
-- **Summarize intake**, beside **Show scan** above the form, asks the server for the four lines a
-  nurse reads before calling the patient in: why they are here, their medications and allergies,
-  the history that matters today, and what else to know before calling them in. The answer appears
-  in an **Assistant summary** card above the form, marked **AI generated**. Each visit has its own
-  summary, and nothing the model writes is saved.
-- **Settings** holds your Gemini API key and the model name, kept by the server in
-  `server/data/settings.json`, a file Git ignores. The page only ever sees the key's last four
-  characters. The top bar says **Key saved** or **No Gemini key saved**.
-
-What Week 3 adds:
-
-- **A time limit.** One attempt may take ten seconds. A call that never answers no longer holds the
-  nurse's screen; it becomes a plain message.
-- **Retries, in one place.** The server retries the failures that may pass (busy, overloaded, a
-  timeout, no network), with a pause that doubles each time, and never the ones that will not (a
-  refused key, an unknown model). The page sends one request and never retries, so one click is
-  never nine requests. A retry that worked shows up only as "2 attempts" under the summary.
-- **A plain message for every failure.** The provider's own error text stays on the server. The
-  nurse sees one sentence that says what to do, with the attempt count when it matters.
-- **Test connection** in Settings: one tiny real call that proves the key and the model name work,
-  reported as a sentence with the model, the tokens, the seconds and the attempts.
-- **AI usage** in the top bar: today's calls as a table, newest first, with the totals above it.
-  Time, feature, model, tokens in and out, seconds, attempts, outcome. Numbers and labels only:
-  the text that was sent and the answer that came back are never recorded.
+- **Review intake.** The server sends the form to the model with the review prompt, and the model
+  answers with **flags** and a **label**. A flag is two facts on the form that belong together, or
+  one fact that belongs with the reason for the visit: a medication beside an allergy to it, a
+  blood thinner beside a fall, a dose that ran out beside the reason for the visit, a number
+  measured at the desk beside what the patient wrote. Each flag is one sentence and rests on
+  passages copied from the form, shown under it. The label is **urgent**, **soon** or
+  **routine**, meaning "read this form first", with one sentence that quotes the form. It is a
+  suggestion: the nurse clicks **Confirm** or **Set aside**, and nothing on the page is reordered
+  by the model. The answer appears in an **Intake review** card above the form, marked
+  **AI generated**, one per visit, and nothing the model writes is saved.
+- **Two honest ways to be empty.** *Nothing on the form to flag* is not *Not enough on the form to
+  review. Ask the patient.* The model answers an empty list for the first and `null` for the
+  second, and the card shows them differently. Kevin Doyle's mostly blank form is the live case.
+- **Four prompts for one task**, as text files in `server/prompts/`, saved with the code. Each adds
+  one technique from the lecture; the app uses the fourth. A **teaching control** in Settings picks
+  which version the button uses, so the same form can be reviewed four ways in class.
+- **Checks in our code**, before the nurse sees anything: the shape, the allowed values, the
+  source (every passage the answer rests on is really on the form) and the size. A failed check
+  withholds the label and says why; an answer with the wrong shape shows nothing.
+- **Thinking tokens.** The two higher versions ask the model to think before it answers. Those
+  tokens are billed as output, so they are counted inside tokens out everywhere and also shown on
+  their own on the card, for example *1936 tokens out (1826 thinking)*.
+- **`npm run try-prompts`**: the four prompts over the twelve patients, one table.
 
 ### The pattern of the week
 
 ```
-Browser ── POST /api/summarize { formId } ──▶ our server ── the form as text + instructions + key ──▶ Gemini
-        ◀── { summary, usage, seconds, attempts } ──      ◀── four lines + token counts, or a failure ──
-                                                  │
-                                                  ├── waits at most 10 s per attempt, retries up to 3 times
-                                                  └── writes one row to ai_calls, win or lose
+Browser ── POST /api/review { formId } ──▶ our server ── the form as text + the prompt file + the schema + key ──▶ Gemini
+        ◀── { review: { flags }, label, usage, seconds, attempts } ──    ◀── one JSON object that fits the schema, or a failure ──
+                                               │
+                                               ├── the dependable call of Week 3: time limit, retries, one usage row
+                                               └── then our own checks: shape, allowed values, source, size
 ```
 
-The browser sends the visit's id and nothing else. The server looks the form up, turns it into
-plain text **without** the patient's name, date of birth, phone, email, address, emergency contact,
-insurance, doctor or pharmacy (`server/formText.ts`), adds the instructions and the limits
-(`server/summarize.ts`) and the key (`server/settings.ts`), and makes the call through
-`server/callModel.ts`, which owns the waiting: the time limit, the retries (`server/retry.ts`),
-the usage record (`server/usage.ts`) and the plain message for each failure. The adapter
-(`server/gemini.ts`) sends one request. Only the text, the counts, the seconds and the attempts
-come back to the browser.
+Three rules now. Week 2: **browser to our server to the model**; the key and the instructions
+stay on the server. Week 3: **the page sends one request and never retries; the server does the
+waiting.** Week 4: **the model suggests, the code checks, the nurse decides.**
+
+### Four prompts for one task
+
+| Version | File | What it adds | Thinking | The answer |
+|---|---|---|---|---|
+| 1 | `review-1-zero-shot.txt` | Clear instructions: who it is for, the task, the limits, the shape, what to do if unsure | minimal | Text in a fixed layout, for a person to read |
+| 2 | `review-2-few-shot.txt` | The same, with five worked cases: one per label, one with a flag, one too blank to review, all in one layout | minimal | The same |
+| 3 | `review-3-reasoning.txt` | The flags and the reason are written before the label, and the model thinks first | high | The same |
+| 4 | `review-4-structured.txt` | A JSON schema sent with the request (`server/reviewSchema.ts`), and our checks on the answer | high | One JSON object: flags, reason, label |
+
+The table beside the files is `server/reviewVersions.ts`: which file, how much the model may
+think, how long one attempt may take (10 s for versions 1 and 2, 30 s for 3 and 4, because the
+thinking comes before the first word of the answer), and the output cap (4000 tokens for 3 and 4,
+because the cap counts the thinking). Versions 1 to 3 return the model's text and no label: code
+cannot check prose. Only version 4 produces the label box, and only after the checks pass.
+
+The worked cases in the prompts are invented forms that are not patients at the clinic, and a test
+makes sure none of the twelve patients appears in any prompt. An example that is also a test case
+would prove nothing.
+
+### Intake review, step by step
+
+`server/review.ts` has the shape of `server/summarize.ts`, so the two can be read side by side.
+It refuses bad input, refuses to run without a key, finds the visit, builds the form text with the
+identifying details left out, and makes one call through `callModel` with the chosen version's
+prompt and settings. For version 4 it then asks two questions in order (`server/reviewChecks.ts`):
+
+1. **Is it valid JSON that fits the schema?** If not: `502` and *The assistant's answer did not
+   have the expected shape, so nothing from it is shown. Try again in a moment, and read the form
+   as usual.* Nothing from the model reaches the page.
+2. **Do the values pass our checks?** The label is one of the three words. Every passage a flag
+   rests on, and every passage the reason puts in quotation marks, appears in the form text that
+   was sent (case, curly quotation marks and spacing aside). The reason is one sentence, each flag
+   is one sentence with one to three passages, and there are at most four flags. If one fails:
+   `200` with the flags, no label, and a sentence such as *The assistant's answer could not be
+   checked: a flag quotes words that are not on the form ("..."). Read the form as usual.*
+
+The schema in the request already asks the provider for the shape and the enum. The code checks
+anyway, because a provider can change and an answer can be cut off. Only the code can check the
+source: a schema says nothing about whether the answer is true.
+
+### Try the four prompts
+
+```bash
+npm run try-prompts
+```
+
+Sends each of the twelve patients' forms through each of the four prompts, 48 calls four seconds
+apart (about three minutes on the free tier), and prints one line per case and one table: labels
+matched, flags as expected, tokens in, tokens out, of which thinking, seconds, failed. Every call
+goes through the same handler the page uses and leaves a row in **AI usage** with the version as
+its feature. The test set is `server/reviewTestSet.ts`: for each patient the label we expect,
+what the flags should be (some, none, or null) and a few words a good answer mentions. The labels
+are the instructor's own, invented for this course; a match means the model agreed, not that
+either is right. To try another model name without changing Settings:
+
+```bash
+GEMINI_MODEL=gemini-3.5-flash-lite npm run try-prompts          # Mac, Linux
+set GEMINI_MODEL=gemini-3.5-flash-lite && npm run try-prompts   # Windows
+```
+
+One run on December 7, 2026 with gemini-3.5-flash-lite, the default model (48 calls, none failed):
+
+| Version | Labels matched | Flags as expected | Tokens in | Tokens out | Of which thinking | Seconds |
+|---|---|---|---|---|---|---|
+| 1 zero-shot | 10 of 12 | 12 of 12 | 10,945 | 1,128 | 0 | 30.7 |
+| 2 few-shot | 11 of 12 | 12 of 12 | 17,293 | 920 | 0 | 37.3 |
+| 3 reasoning | 11 of 12 | 12 of 12 | 17,581 | 29,802 | 28,753 | 118.5 |
+| 4 structured output | 10 of 12 | 11 of 12 | 20,377 | 30,058 | 28,634 | 133.9 |
+
+Read it as a lesson, not a ranking. The worked cases cost about 6,000 tokens in, on every call.
+Thinking multiplies the tokens out by about thirty and the seconds by about four. The labels the
+model and the test set disagree on are the borderline ones (a rash, a child with a fever, a
+thyroid pill that ran out), and a second run moves them. What only version 4 gives is an answer
+code can check: in an earlier run its reason once put "spreading bruise" in quotation marks, the
+form says "a large bruise on the knee that has been spreading", and the source check withheld the
+label. Your numbers will differ from run to run and from model to model.
+
+### Starting a new feature
+
+Every AI feature from here on has the same five parts, and Week 4 is the one to copy:
+
+| Part | Week 4 file | What it holds |
+|---|---|---|
+| The prompt | `server/prompts/review-4-structured.txt` | Who it is for, the task, the limits, the shape, what to do if unsure, worked cases |
+| The schema | `server/reviewSchema.ts` | The answer's shape, once as a JSON schema for the request and once as a type for the code |
+| The checks | `server/reviewChecks.ts` | What our code verifies before the page sees anything |
+| The handler | `server/review.ts` | Refuse bad input, find the data, build the text, one call through `callModel`, check, return only what the page needs |
+| The card | `src/features/review/` | One request with an id, and a card that marks the answer AI generated |
+
+Plus one route in `server/index.ts`, one feature name in `server/usage.ts`, a setting if the
+feature has one, and tests with a fake model.
 
 ### Get a key
 
-Summarize needs a Gemini key of your own. Get a free one at <https://aistudio.google.com/apikey>
+The assistant's buttons need a Gemini key of your own. Get a free one at <https://aistudio.google.com/apikey>
 with a Google account, open **Settings** in the app, paste it and click **Save**. The free tier is
-enough for a class: a summary costs a few hundred tokens. If the app says the model is not
+enough for a class: a summary costs a few hundred tokens and a review a few thousand, most of
+them thinking. If the app says the model is not
 available, type the name of a current model from [Google's model list](https://ai.google.dev/gemini-api/docs/models)
 in the same panel. Pick one that the [pricing page](https://ai.google.dev/gemini-api/docs/pricing)
 lists as free of charge.
@@ -123,11 +212,12 @@ src/                                           server/                      serv
                                                    ├──reads──▶  server/scans/fixtures/   (the twelve scans)
                                                    │            server/data/scans/uploads/ (yours)
                                                    │
-                                                   └──POST, with your key──▶  Gemini   (Week 2)
+                                                   └──POST, with your key──▶  Gemini   (Weeks 2 and 4)
 ```
 
 - **The page** is React with Vite and TypeScript, in `src/`. It shows what the server gives it and
-  sends back only what the nurse typed, the scan as a file, and the id of a visit to summarize.
+  sends back only what the nurse typed, the scan as a file, and the id of a visit to summarize or
+  review.
 - **The server** is a small Express app in `server/`. It owns the database, the scan files, the
   key and the instructions, and it is the only thing that talks to the model.
 - **The database** is SQLite, built into Node.js. It is one file, created from `server/schema.sql`
@@ -139,7 +229,7 @@ src/                                           server/                      serv
   per click, nothing stored on Google's side (`store: false`), and the response read for its text
   and token counts only.
 
-The server has nine routes:
+The server has ten routes:
 
 | Route | What it does |
 |---|---|
@@ -148,10 +238,11 @@ The server has nine routes:
 | `POST /api/patients` | Saves a new patient and today's form, with the scan if one was attached. Answers `201` with the patient, or `400` with one sentence that names what is wrong |
 | `GET /api/scans/:formId` | The scan of one visit, as the picture or PDF it was |
 | `GET /api/settings` | Week 2. The model in use and whether a key is saved, with its last four characters. Never the key |
-| `PUT /api/settings` | Week 2. Saves a key, a model name, or both. An empty string removes the saved value |
+| `PUT /api/settings` | Week 2. Saves a key, a model name, or both. An empty string removes the saved value. Week 4: also the review prompt version, 1 to 4 |
 | `POST /api/summarize` | Week 2. Takes `{ formId }`, answers `{ summary, usage, seconds, attempts }`, or a plain sentence with `400`, `401`, `404`, `429`, `502`, `503` or `504` |
 | `POST /api/test-connection` | Week 3. One tiny real call. Answers `{ model, usage, seconds, attempts }`, never the model's text |
 | `GET /api/usage` | Week 3. Today's call records, newest first, with the totals |
+| `POST /api/review` | Week 4. Takes `{ formId }`. With version 4, answers `{ version, review: { flags }, label, usage, seconds, attempts }`, plus `unchecked` with `label: null` when a check failed, or `502` when the answer had the wrong shape. With versions 1 to 3, `{ version, text, usage, seconds, attempts }`. Otherwise a plain sentence with the same statuses as Summarize |
 
 ## Test it
 
@@ -159,7 +250,7 @@ The server has nine routes:
 npm test
 ```
 
-Thirty-five tests, no network and no key, in under a second. The eight from Week 1 cover the
+Fifty-seven tests, no network and no key, in under a second. The eight from Week 1 cover the
 database and the checks on a new patient. The Week 2 tests cover Summarize with a fake model and a
 fake patient: the handler sends the server's instructions and the form text and returns only what
 the page needs; the form text carries the form and not the person; bad input and an unknown visit
@@ -175,6 +266,18 @@ form, no row for a request refused before the call, the adapter's 504 and status
 connection handler. The tests hand the retry code a fake sleep, so a test of a two-second pause
 takes a millisecond. The fake model exists only in the tests. The running app never invents an answer.
 
+Week 4 adds twenty-two. The adapter sends the thinking level and the schema with the documented
+field names and only when asked, adds the thinking tokens into tokens out, and treats a cut-off
+answer as no answer. The four checks, one rule at a time: a flag that quotes words not on the form
+is caught and quoted back, a period inside a quotation does not end the sentence, at most four
+flags, one to three passages each. The handler's three endings; both empty answers passing through
+as themselves; one usage row per call with the version's feature name and no text; versions 1 to 3
+returning text with their own prompt and settings, and version 4 sending the schema and the form
+as the input. And the prompts themselves, kept like code: every version labels the form as a form
+to read, the few-shot versions cover every label and both empty cases, the flags and the reason
+come before the label from version 3 on, no prompt contains any of the twelve patients, and the
+schema, the type, the versions table and the test set agree with each other.
+
 ## Useful commands
 
 | Command | What it does |
@@ -185,6 +288,7 @@ takes a millisecond. The fake model exists only in the tests. The running app ne
 | `npm run db:reset` | Delete the database file and create it again from the seed (stop the server first) |
 | `npm run build` | Type-check the page and the server, then bundle the page into `dist/` |
 | `npm start` | Serve the built page and the API from one address, <http://localhost:8787> |
+| `npm run try-prompts` | Week 4. The four prompts over the twelve patients, with the saved key. Prints a table; costs tokens |
 
 ## Finding the Week N changes
 
@@ -215,8 +319,24 @@ such comments: `package.json` and this README.
   `src/features/summarize/SummaryCard.tsx` and `summarize.ts` (seconds and attempts from the
   server), `src/styles.css`.
 
+**Week 4.**
+
+- New files: `server/review.ts`, `server/reviewSchema.ts`, `server/reviewChecks.ts`,
+  `server/reviewVersions.ts`, `server/reviewTestSet.ts`, `server/tryPrompts.ts`, the four
+  prompts in `server/prompts/`, `server/tests/gemini.test.ts`, `server/tests/review.test.ts`,
+  `server/tests/reviewChecks.test.ts`, `server/tests/prompts.test.ts`,
+  `server/tests/reviewFixture.ts`, `src/features/review/ReviewCard.tsx`,
+  `src/features/review/review.ts`.
+- Marked regions in: `server/gemini.ts` (the thinking level and the schema in the request, the
+  thinking tokens, the cut-off answer), `server/callModel.ts` (two settings in the limits),
+  `server/usage.ts` (four feature names), `server/settings.ts` (the review prompt version),
+  `server/index.ts` (one route, the version in Settings, the shared `generate`),
+  `server/tests/summarize.test.ts` (one expected value), `src/App.tsx` (the button, the card,
+  the nurse's decision), `src/features/settings/SettingsPanel.tsx` and `settings.ts` (the
+  teaching control), `src/styles.css`.
+
 Each week also gets a Git tag and a GitHub release with the same name (`baseline`, `week-2`,
-`week-3`, and so on). To see one week's changes side by side with the previous one, open the
+`week-3`, `week-4`, and so on). To see one week's changes side by side with the previous one, open the
 comparison on GitHub, for example
 <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>,
 or run `git diff baseline week-2` on your own computer.
@@ -231,9 +351,10 @@ or run `git diff baseline week-2` on your own computer.
 | `src/features/settings/` | The Settings panel: the description of this version, and from Week 2 the key and model fields with their requests to the server |
 | `src/features/summarize/` | Week 2. The Summarize request and the Assistant summary card |
 | `src/features/usage/` | Week 3. The AI usage panel and its request |
+| `src/features/review/` | Week 4. The Review intake request and the Intake review card |
 | `src/lib/` | Loading and saving through the server, the row types, the form's checkbox lists, the clinic day, formatting |
 | `src/about.ts` | Which week this is and what the app does, shown at the top of Settings. Each week updates it |
-| `server/index.ts` | The server and its nine routes |
+| `server/index.ts` | The server and its ten routes |
 | `server/db.ts` | The only file that speaks SQL |
 | `server/schema.sql`, `server/seed.ts` | The three tables, and the twelve fictional patients with their twenty-five forms |
 | `server/newPatient.ts` | The checks on what the page sends when a patient is saved |
@@ -246,6 +367,13 @@ or run `git diff baseline week-2` on your own computer.
 | `server/retry.ts` | Week 3. Which failures are worth a retry, and the pause that doubles |
 | `server/usage.ts` | Week 3. What a usage record holds and what it never holds, the outcome labels, the daily totals |
 | `server/testConnection.ts` | Week 3. The Test connection handler |
+| `server/review.ts` | Week 4. The Intake review handler: one call with the chosen prompt, the checks, three endings |
+| `server/reviewSchema.ts` | Week 4. The answer's shape, as a JSON schema and as a type, and the three labels |
+| `server/reviewChecks.ts` | Week 4. The four checks: shape, allowed values, source, size |
+| `server/reviewVersions.ts` | Week 4. The table beside the prompt files: thinking level, time limit, output cap, schema |
+| `server/reviewTestSet.ts` | Week 4. The twelve cases with the labels we expect |
+| `server/tryPrompts.ts` | Week 4. `npm run try-prompts` |
+| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each |
 | `server/scans/fixtures/` | The twelve scans that ship with the app |
 | `server/tests/` | The tests, `npm test` |
 | `server/data/` | The database file, uploaded scans and, from Week 2, `settings.json` with your key. Created by the server, ignored by Git |
@@ -254,10 +382,9 @@ or run `git diff baseline week-2` on your own computer.
 
 ## What the later weeks add
 
-One AI feature a week, each one something the nurse cannot get from the typed data alone: a review
-of the whole form with a flag and a reason (Week 4), a chat about the patient (Week 5), answers
-from the clinic's own documents (Week 6), the model reading the scan into the form and calling
-tools (Week 7), scoring it all (Week 8) and guardrails (Week 9). Every one of them goes through the
+One AI feature a week, each one something the nurse cannot get from the typed data alone: a chat
+about the patient (Week 5), answers from the clinic's own documents (Week 6), the model reading
+the scan into the form and calling tools (Week 7), scoring it all (Week 8) and guardrails (Week 9). Every one of them goes through the
 same dependable call, so each new feature is one more row in the usage table. The pattern never
 changes: **browser to our server to the model.** The key and the instructions stay on the server;
 the browser never talks to the model and never holds the key.

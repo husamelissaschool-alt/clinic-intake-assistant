@@ -6,7 +6,17 @@
 // table (db.ts writes and reads them); this file says what a row means.
 
 /** Which feature made the call. One more name is added each week a feature arrives. */
-export type Feature = 'Summarize' | 'Test connection'
+export type Feature =
+  | 'Summarize'
+  | 'Test connection'
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  // The four prompt versions each get a name, so the usage panel can show what each step cost.
+  // 'Intake review' is the app's own, version 4; the other three are the teaching control's.
+  | 'Review v1 zero-shot'
+  | 'Review v2 few-shot'
+  | 'Review v3 reasoning'
+  | 'Intake review'
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 
 /** How a call ended. A short code in the database; outcomeLabel() turns it into words. */
 export type Outcome =

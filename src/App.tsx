@@ -6,6 +6,8 @@
 // change in this file sits between a "Week 2" and an "end Week 2" marker, so you can see exactly
 // what the week added. Week 3 adds the AI usage button and panel, between Week 3 markers. Nothing
 // about the Summarize call changes here: the page still sends one request and never retries.
+// Week 4 adds the Review intake button and card, and the nurse's decision about the label, between
+// Week 4 markers. The page still sends one request with one id, and never a prompt.
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -24,6 +26,10 @@ import { requestSummary, type Summary } from './features/summarize/summarize'
 // ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
 import { UsagePanel } from './features/usage/UsagePanel'
 // ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
+import { ReviewCard, type LabelDecision } from './features/review/ReviewCard'
+import { requestReview, type ReviewResult } from './features/review/review'
+// ── end Week 4 ─────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
 import { shortDate } from './lib/format'
@@ -82,6 +88,30 @@ export default function App() {
     setBusyId(null)
   }
   // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
+
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  // One review (or one error) per visit, like the summaries: kept while the page is open, never
+  // saved. The nurse's decision about the label is kept the same way. Nothing the model says
+  // reorders the patient list.
+  const [reviews, setReviews] = useState<Record<number, ReviewResult>>({})
+  const [reviewErrors, setReviewErrors] = useState<Record<number, string>>({})
+  const [labelDecisions, setLabelDecisions] = useState<Record<number, LabelDecision>>({})
+  const [reviewBusyId, setReviewBusyId] = useState<number | null>(null)
+
+  /** Runs when the nurse clicks Review intake. One request; the server chooses the prompt version. */
+  async function reviewIntake(visit: IntakeFormRow) {
+    setReviewBusyId(visit.id)
+    setReviewErrors((all) => ({ ...all, [visit.id]: '' }))
+    setLabelDecisions((all) => ({ ...all, [visit.id]: 'open' })) // a new answer is a new suggestion
+    try {
+      const result = await requestReview(visit)
+      setReviews((all) => ({ ...all, [visit.id]: result }))
+    } catch (e) {
+      setReviewErrors((all) => ({ ...all, [visit.id]: (e as Error).message }))
+    }
+    setReviewBusyId(null)
+  }
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 
   // Load the patients once, when the page opens, and select the first one by default.
   useEffect(() => {
@@ -212,7 +242,7 @@ export default function App() {
                     <button
                       type="button"
                       className="primary"
-                      disabled={noKey || busyId !== null}
+                      disabled={noKey || busyId !== null || reviewBusyId !== null}
                       title={noKey ? 'Add a Gemini key in Settings first' : undefined}
                       onClick={() => summarize(visit)}
                     >
@@ -220,6 +250,17 @@ export default function App() {
                       {summaries[visit.id] ? 'Summarize again' : 'Summarize intake'}
                     </button>
                     {/* ── end Week 2 */}
+                    {/* ── Week 4: the second AI button. Same rule: off without a key, one request per click. */}
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={noKey || busyId !== null || reviewBusyId !== null}
+                      title={noKey ? 'Add a Gemini key in Settings first' : undefined}
+                      onClick={() => reviewIntake(visit)}
+                    >
+                      {reviews[visit.id] ? 'Review again' : 'Review intake'}
+                    </button>
+                    {/* ── end Week 4 */}
                   </span>
                 }
               />
@@ -228,10 +269,20 @@ export default function App() {
                   the scan, and is empty until the nurse asks. It is kept per visit, so each tab has its own. */}
               {noKey && (
                 <p className="notice">
-                  Summarize is off until a Gemini key is saved.{' '}
+                  {/* Week 4: two buttons now, so the sentence names the assistant and not one button. */}
+                  The assistant's buttons are off until a Gemini key is saved.{' '}
                   <button className="link" onClick={() => setSettingsOpen(true)}>Open Settings</button> to add one.
                 </p>
               )}
+              {/* ── Week 4: the review card, above the summary. Both sit above the form, never in place of it. */}
+              <ReviewCard
+                result={reviews[visit.id]}
+                error={reviewErrors[visit.id]}
+                busy={reviewBusyId === visit.id}
+                decision={labelDecisions[visit.id] ?? 'open'}
+                onDecide={(d) => setLabelDecisions((all) => ({ ...all, [visit.id]: d }))}
+              />
+              {/* ── end Week 4 */}
               <SummaryCard summary={summaries[visit.id]} error={summaryErrors[visit.id]} busy={busyId === visit.id} />
               {/* ── end Week 2 */}
               <div className={showingScan ? 'detail-body with-scan' : 'detail-body'}>

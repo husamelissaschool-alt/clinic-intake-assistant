@@ -3,12 +3,13 @@
 // file: that is the whole change for the description block.
 export const ABOUT = {
   app: 'Clinic Intake Assistant',
-  week: 'Week 3',
-  feature: 'A dependable AI call',
+  week: 'Week 4',
+  feature: 'Prompt engineering',
   description:
-    'The front desk for Harbor Clinic with one AI feature, Summarize intake, now made dependable. ' +
-    'The server puts a time limit on every call to the model, retries the failures that may pass ' +
-    'and never the ones that will not, and records the numbers of every call: tokens, seconds, ' +
-    'attempts and outcome, never the text. Settings gains a Test connection button and the top bar ' +
-    'an AI usage panel. Everything runs on this computer.',
+    'The front desk for Harbor Clinic with two AI features. Summarize intake, from Week 2, and ' +
+    'Review intake, new this week: the flags a nurse should see before calling the patient in, each ' +
+    'resting on words copied from the form, and a label with its reason, which the nurse confirms or ' +
+    'sets aside. One task, four prompts in rising order of effort, kept as files on the server; the ' +
+    'app uses the fourth, whose answer fits a schema and is checked by our own code before anyone ' +
+    'sees it. Everything runs on this computer.',
 }

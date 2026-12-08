@@ -269,7 +269,7 @@ test('the adapter sends the key in a header, turns storage off and finds the ans
     }), { status: 200 })
   }) as unknown as typeof fetch
   const result = await generateText({ apiKey: 'test-key', model: 'chosen-model', system: 'Be brief.', input: 'Hello', maxOutputTokens: 321, fetchFn })
-  assert.deepEqual(result, { text: 'The answer.', usage: { inputTokens: 8, outputTokens: 12, totalTokens: 197 } })
+  assert.deepEqual(result, { text: 'The answer.', usage: { inputTokens: 8, outputTokens: 12, thoughtTokens: 0, totalTokens: 197 } }) // Week 4: thoughtTokens joined the usage
   const body = JSON.parse(request!.init.body as string)
   assert.equal(request!.url, 'https://generativelanguage.googleapis.com/v1beta/interactions')
   assert.equal((request!.init.headers as Record<string, string>)['x-goog-api-key'], 'test-key')

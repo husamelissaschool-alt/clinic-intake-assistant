@@ -9,10 +9,14 @@ export type SettingsInfo = {
   /** The model the server will call, where that choice came from, and the built-in default. */
   model: { name: string; source: 'settings' | 'environment' | 'default'; default: string }
   geminiKey: { saved: boolean; source: 'settings' | 'environment' | null; hint: string }
+  // ── Week 4 ───────────────────────────────────────────────────────────────────────────────────
+  /** The teaching control: which of the four review prompts the server uses, 1 to 4. */
+  reviewPromptVersion: number
+  // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 }
 
 /** What the panel can change. A field left out is not touched; an empty string removes the saved value. */
-export type SettingsChanges = { geminiApiKey?: string; geminiModel?: string }
+export type SettingsChanges = { geminiApiKey?: string; geminiModel?: string; reviewPromptVersion?: number /* Week 4 */ }
 
 /** Asks the server what it knows: the model in use and whether a key is saved. */
 export async function loadSettings(): Promise<SettingsInfo> {
