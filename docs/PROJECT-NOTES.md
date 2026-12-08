@@ -285,11 +285,22 @@ with a `superseded` suffix.
 created the `week-4` tag at 9826c6a and published the release **Week 4: Intake review** (Latest)
 with the text from the Week 4 demo notes.
 
-**Next.** The Week 4 guide (Claude Doc). Then roadmap step 4: Week 5, a chat about the patient, planned first, approved, then built.
+Later the same day: all four tags were installed, tested and built from clean copies (8, 17, 35 and 57
+tests) and run side by side in the browser; every AI failure seen was Google answering 503. The app
+now uses a new free-tier key from Husam's school Google account (AI Studio key "UCSD - Building
+LLM"). The Project 1 brief was checked against the rebuilt Week 4: six corrections are in
+`Course ContentFrom Claude CodeWeek04_Project1_Brief_Corrections_from_Claude_Code.md`, and Husam
+decided the brief follows the new demo with all twelve patients. The Week 5 plan, **Ask about this
+patient** (a streamed chat under the AI cards, history in SQLite and re-sent each turn), is in
+`Course ContentFrom Claude CodeWeek05_Plan_from_Claude_Code.md`, waiting for approval.
+
+**Next.** Husam approves the Week 5 plan (seven decisions at its end); then Week 5 is built. The Week 4
+guide (Claude Doc) is still to write.
 
 **Open.**
 
-- The Week 4 guide (Claude Doc) for Intake review.
+- The Week 5 plan to approve; the Week 4 guide (Claude Doc) for Intake review.
+- The Project 1 brief corrections, for the content chat to apply to the text and the .docx.
 - The Week 1 to 4 decks and guides, to be redone from the new tags by the content chat.
 - A git stash on the home computer holds the December 5 Week 4 label rename (measured worse than
   urgent / soon / routine); it is not to be applied.
