@@ -289,10 +289,10 @@ Later the same day: all four tags were installed, tested and built from clean co
 tests) and run side by side in the browser; every AI failure seen was Google answering 503. The app
 now uses a new free-tier key from Husam's school Google account (AI Studio key "UCSD - Building
 LLM"). The Project 1 brief was checked against the rebuilt Week 4: six corrections are in
-`Course ContentFrom Claude CodeWeek04_Project1_Brief_Corrections_from_Claude_Code.md`, and Husam
+`Course Content\From Claude Code\Week04_Project1_Brief_Corrections_from_Claude_Code.md`, and Husam
 decided the brief follows the new demo with all twelve patients. The Week 5 plan, **Ask about this
 patient** (a streamed chat under the AI cards, history in SQLite and re-sent each turn), is in
-`Course ContentFrom Claude CodeWeek05_Plan_from_Claude_Code.md`, waiting for approval.
+`Course Content\From Claude Code\Week05_Plan_from_Claude_Code.md`, waiting for approval.
 
 **Next.** Husam approves the Week 5 plan (seven decisions at its end); then Week 5 is built. The Week 4
 guide (Claude Doc) is still to write.
