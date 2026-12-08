@@ -294,13 +294,23 @@ decided the brief follows the new demo with all twelve patients. The Week 5 plan
 patient** (a streamed chat under the AI cards, history in SQLite and re-sent each turn), is in
 `Course Content\From Claude Code\Week05_Plan_from_Claude_Code.md`, waiting for approval.
 
-**Next.** Husam approves the Week 5 plan (seven decisions at its end); then Week 5 is built. The Week 4
+Also on December 8, Husam changed the assignments: **there is no capstone**. The last assignment is
+**Project 3**, and it extends this clinic app rather than starting a new application. Each project
+gets two weeks and the windows do not overlap: Project 1 Weeks 4-5 (from `week-4`), Project 2
+Weeks 6-7 (from `week-6`), Project 3 Weeks 8-9 (from `week-8`). The suggested shape of Project 3 and
+every slide line that says "capstone" are in
+`Course Content\From Claude Code\Week04_Project3_Decision_from_Claude_Code.md`; the roadmap was
+updated to match.
+
+**Next.** Husam reads and approves the Week 5 plan (seven decisions at its end); then Week 5 is built. The Week 4
 guide (Claude Doc) is still to write.
 
 **Open.**
 
 - The Week 5 plan to approve; the Week 4 guide (Claude Doc) for Intake review.
 - The Project 1 brief corrections, for the content chat to apply to the text and the .docx.
+- Project 3 replacing the capstone: the slides, syllabus and Canvas, for the content chat; the
+  shape of Project 3 (menu, required parts, proposal date) for Husam to decide.
 - The Week 1 to 4 decks and guides, to be redone from the new tags by the content chat.
 - A git stash on the home computer holds the December 5 Week 4 label rename (measured worse than
   urgent / soon / routine); it is not to be applied.
@@ -348,7 +358,8 @@ These came from Husam directly and apply to any chat working on this project.
   December 8, 2026).
 - **The handoff folder is read-only except for `From Claude Code\`.** Nothing in `Course Content\`
   is copied into the repo. Project 1 (`Week04_Project1_Brief.md`) is the students' own work: the
-  app must not build it or anything that resembles it.
+  app must not build it or anything that resembles it (Week 4 request, item 9, and the brief's header;
+  Husam did not set this in chat).
 
 ## Tooling on devsam and the setup already done
 
