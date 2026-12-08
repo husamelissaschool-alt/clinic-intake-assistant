@@ -29,7 +29,8 @@ export function ReviewCard({ result, error, busy, decision, onDecide }: Props) {
         <h2>Intake review</h2>
         <span className="pill ai">AI generated</span>
       </div>
-      {busy && <p className="muted">Reviewing the form. If the model is busy, the server waits and tries again.</p>}
+      {/* While the model answers: a turning circle and one sentence. A review takes a few seconds, most of them thinking. */}
+      {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Reviewing the form. If the model is busy, the server waits and tries again.</p>}
       {error && !busy && <p className="notice error">{error}</p>}
       {result && !busy && result.kind === 'text' && (
         <>
@@ -71,7 +72,7 @@ function LabelBlock({ label, decision, onDecide }: { label: Label; decision: Lab
     <div className={`flag ${label.urgency}`}>
       <div className="flag-head">
         <span className="pill flag-pill">{label.urgency}</span>
-        <strong>{decision === 'confirmed' ? 'Confirmed by the nurse' : 'AI suggestion. The nurse decides.'}</strong>
+        <strong>{decision === 'confirmed' ? 'Confirmed by the nurse' : 'Read this form first? AI suggestion. The nurse decides.'}</strong>
       </div>
       <p>{label.reason}</p>
       {decision === 'open' && (

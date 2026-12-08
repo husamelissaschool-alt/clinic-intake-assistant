@@ -211,4 +211,9 @@ button { font: inherit; cursor: pointer; }
 .review-flags li small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
 .review-flags q { quotes: '“' '”'; }
 .settings select { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
+/* The turning circle on both AI cards while the model answers. It stands still for people who ask their computer for less motion. */
+.waiting { display: flex; align-items: center; gap: 10px; }
+.spinner { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--tint-line); border-top-color: var(--blue); animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: var(--tint-line); border-right-color: var(--blue); } }
 /* ── end Week 4 ── */

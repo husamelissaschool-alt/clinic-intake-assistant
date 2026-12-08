@@ -31,7 +31,9 @@ export function SummaryCard({ summary, error, busy }: Props) {
         <span className="pill ai">AI generated</span>
       </div>
       {/* ── Week 3: the page cannot see a retry happen, so the waiting text says what the server may be doing. */}
-      {busy && <p className="muted">Reading the form. If the model is busy, the server waits and tries again.</p>}
+      {/* ── Week 4: a turning circle in front of the sentence, so the wait is visible at a glance. */}
+      {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Reading the form. If the model is busy, the server waits and tries again.</p>}
+      {/* ── end Week 4 */}
       {/* ── end Week 3 */}
       {error && !busy && <p className="notice error">{error}</p>}
       {summary && !busy && (

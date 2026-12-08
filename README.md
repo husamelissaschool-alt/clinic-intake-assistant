@@ -106,10 +106,7 @@ Sends each of the twelve patients' forms through each of the four prompts, 48 ca
 apart (about three minutes on the free tier), and prints one line per case and one table: labels
 matched, flags as expected, tokens in, tokens out, of which thinking, seconds, failed. Every call
 goes through the same handler the page uses and leaves a row in **AI usage** with the version as
-its feature. The test set is `server/reviewTestSet.ts`: for each patient the label we expect,
-what the flags should be (some, none, or null) and a few words a good answer mentions. The labels
-are the instructor's own, invented for this course; a match means the model agreed, not that
-either is right. To try another model name without changing Settings:
+its feature. To try another model name without changing Settings:
 
 ```bash
 GEMINI_MODEL=gemini-3.5-flash-lite npm run try-prompts          # Mac, Linux
@@ -132,6 +129,29 @@ thyroid pill that ran out), and a second run moves them. What only version 4 giv
 code can check: in an earlier run its reason once put "spreading bruise" in quotation marks, the
 form says "a large bruise on the knee that has been spreading", and the source check withheld the
 label. Your numbers will differ from run to run and from model to model.
+
+### The test set
+
+`server/reviewTestSet.ts` holds one case per patient: the label we expect, what the flags should
+be (some, none, or null) and a few words a good answer mentions, with one sentence saying why, so
+a reader can disagree. The labels were invented for this course and reviewed by the instructor; in
+a real clinic its own clinical staff would write them. A match means the model agreed, not that
+either is right.
+
+| Patient | Record | Label | Flags | A good answer mentions |
+|---|---|---|---|---|
+| Daniel Reyes | 004-218 | urgent | some | the forgotten pill, or the father's heart attack |
+| Priya Natarajan | 004-219 | soon | some | the inhaler, four times a day |
+| Tom Whitfield | 004-220 | urgent | some | warfarin, the blood thinner, the spreading bruise |
+| Maya Okafor | 004-221 | routine | none | the checkup and the job health form |
+| Elena Sokolova | 004-222 | soon | some | the levothyroxine that ran out |
+| James Carter | 004-223 | routine | none | the rash |
+| Grace Lindqvist | 004-224 | urgent | some | amoxicillin with a penicillin allergy |
+| Sofia Marchetti | 004-225 | urgent | some | 22 weeks pregnant, 146/92 |
+| Leo Brennan | 004-226 | soon | some | the fever, the ear |
+| Walter Osei | 004-227 | urgent | some | the water pill, three pillows, oxygen 93% |
+| Kevin Doyle | 004-228 | soon | null | that the form is blank |
+| Rosa Delgado | 004-229 | urgent | some | the numb hand, 172/104, losartán |
 
 ### Starting a new feature
 
@@ -333,13 +353,14 @@ such comments: `package.json` and this README.
   `server/index.ts` (one route, the version in Settings, the shared `generate`),
   `server/tests/summarize.test.ts` (one expected value), `src/App.tsx` (the button, the card,
   the nurse's decision), `src/features/settings/SettingsPanel.tsx` and `settings.ts` (the
-  teaching control), `src/styles.css`.
+  teaching control), `src/features/summarize/SummaryCard.tsx` (a turning circle while the model
+  answers, on both cards), `src/styles.css`.
 
 Each week also gets a Git tag and a GitHub release with the same name (`baseline`, `week-2`,
 `week-3`, `week-4`, and so on). To see one week's changes side by side with the previous one, open the
 comparison on GitHub, for example
-<https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/baseline...week-2>,
-or run `git diff baseline week-2` on your own computer.
+<https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-3...week-4>,
+or run `git diff week-3 week-4` on your own computer.
 
 ## Where things are
 
