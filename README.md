@@ -22,7 +22,7 @@ What Week 5 adds:
 - **Ask about this patient.** The nurse types a question about the form on screen ("When did he
   last take the furosemide?") and presses **Ask**. The answer appears as it is written, a phrase at
   a time, marked **AI generated**. It answers only from the form and gives the answer itself, the form's words in quotation
-  marks with no "The form lists" in front: *"This morning, 7 AM" (Amoxicillin, 500 mg).* It says *The form does not say.* when the form does not, asks *Which one do you mean?* when an "it"
+  marks with no "The form lists" in front: *"This morning, 7 AM" (Amoxicillin, 500 mg).* It says *Not stated.* when the form does not, *Not sent to me. See the patient details on screen.* for the name, phone and the other details Week 2 keeps off the wire, asks *Which one do you mean?* when an "it"
   could mean several things, and never diagnoses or advises. The prompt is
   `server/prompts/chat.txt`.
 - **The conversation is ours.** Each visit's questions and answers are saved in a new table,
