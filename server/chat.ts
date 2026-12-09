@@ -5,7 +5,7 @@
 //   1. refuse bad input
 //   2. refuse to run without a key
 //   3. find the visit in the database
-//   4. build the text the model will read (formText.ts leaves the identifying details out)
+//   4. build the text the model will read: the form, with who the patient is (formTextWithDetails)
 //   5. NEW: read the conversation so far from the database, and keep as much of it as the History
 //      sent setting allows (chatHistory.ts)
 //   6. call the model through streamModel, and pass each piece of the answer to the page as it arrives
@@ -24,7 +24,7 @@ import { fileURLToPath } from 'node:url'
 import { streamModel, type StreamDeps, type StreamLimits } from './callModel.ts'
 import { buildInput, exchangesToSend, toExchanges } from './chatHistory.ts'
 import type { AnswerNumbers, ChatMessage } from './db.ts'
-import { formText } from './formText.ts'
+import { formTextWithDetails } from './formText.ts'
 import type { Generated } from './gemini.ts'
 import { normalize, quotedPassages } from './reviewChecks.ts'
 import type { ChatHistorySetting } from './settings.ts'
@@ -89,8 +89,9 @@ export function checkQuestion(payload: unknown, deps: Pick<Deps, 'apiKey' | 'fin
   const found = deps.findVisit(formId)
   if (!found) return refuse(404, 'That visit is not in the database.')
 
-  // Job 4: the form as text, identifying details left out, exactly as Summarize and Review send it.
-  const form = formText(found.patient, found.visit)
+  // Job 4: the form as text. Unlike Summarize and Review, this card sends who the patient is too:
+  // the nurse asks about the name, the phone, the insurance. See formTextWithDetails().
+  const form = formTextWithDetails(found.patient, found.visit)
   if (form.length > MAX_FORM_CHARS) return refuse(400, 'The form text is too long to ask about.')
   return { ok: true, value: { formId, question, form } }
 }

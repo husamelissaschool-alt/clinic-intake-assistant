@@ -22,9 +22,14 @@ What Week 5 adds:
 - **Ask about this patient.** The nurse types a question about the form on screen ("When did he
   last take the furosemide?") and presses **Ask**. The answer appears as it is written, a phrase at
   a time, marked **AI generated**. It answers only from the form and gives the answer itself, the form's words in quotation
-  marks with no "The form lists" in front: *"This morning, 7 AM" (Amoxicillin, 500 mg).* It says *Not stated.* when the form does not, *Not sent to me. See the patient details on screen.* for the name, phone and the other details Week 2 keeps off the wire, asks *Which one do you mean?* when an "it"
+  marks with no "The form lists" in front: *"This morning, 7 AM" (Amoxicillin, 500 mg).* It says *Not stated.* when the form does not, asks *Which one do you mean?* when an "it"
   could mean several things, and never diagnoses or advises. The prompt is
   `server/prompts/chat.txt`.
+- **This card sends who the patient is.** Summarize and Review still leave the name, date of birth,
+  phone and the other identifying details out (the Week 2 decision). Ask about this patient sends
+  them (`formTextWithDetails` in `server/formText.ts`), because a nurse asks "What is his phone
+  number?" and the point of the week is to see the model answer. A real clinic would send them only
+  to a provider that has signed a HIPAA business associate agreement; the patients here are invented.
 - **The conversation is ours.** Each visit's questions and answers are saved in a new table,
   `chat_messages`, so a refresh, or coming back to the patient later, shows the same conversation.
   **Hide conversation** folds it away to keep the page short (it is still saved and still sent;
@@ -468,7 +473,7 @@ or run `git diff week-4 week-5` on your own computer.
 | `server/scans.ts` | Where scan files live, which kinds are allowed, and saving an upload |
 | `server/gemini.ts` | Week 2. The adapter: the one file that knows the provider, the model and the request shape |
 | `server/settings.ts` | Week 2. The saved key and model name, read from the settings file or the environment |
-| `server/formText.ts` | Week 2. The form as the text the model reads, with the identifying details left out |
+| `server/formText.ts` | Week 2. The form as the text the model reads, with the identifying details left out. Week 5 adds `formTextWithDetails`, the same text with who the patient is, for Ask about this patient |
 | `server/summarize.ts` | Week 2. The Summarize handler: the instructions, the checks, and from Week 3 the limits beside the call |
 | `server/callModel.ts` | Week 3. The dependable call every feature goes through: time limit, retries, one usage record, a plain message per failure |
 | `server/retry.ts` | Week 3. Which failures are worth a retry, and the pause that doubles |

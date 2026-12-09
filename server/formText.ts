@@ -3,7 +3,7 @@
 // Turns one visit's intake form into the plain text the model will read. Keeping this in its own
 // file makes two things easy: seeing exactly what is sent to the provider, and changing or testing
 // it without touching the request code.
-import { ageOn } from '../src/lib/format.ts'
+import { ageOn, longDate } from '../src/lib/format.ts'
 import type { IntakeFormRow, Patient } from '../src/lib/types.ts'
 
 /**
@@ -57,3 +57,40 @@ export function formText(patient: Patient, visit: IntakeFormRow): string {
     `Nurse's note: ${f.nurse_note || 'none'}`,
   ].join('\n')
 }
+
+// ── Week 5: Ask about this patient sends who the patient is, too ──
+/**
+ * The form text for Ask about this patient: the details that say who the patient is, then the
+ * same lines formText() gives. Summarize and Review still leave these details out (the Week 2
+ * decision). The chat card sends them because a nurse asks about them ("What is his phone
+ * number?"), and an assistant that cannot see them can only say so. A real clinic would send
+ * them only to a provider that has signed a HIPAA business associate agreement with it. The
+ * patients in this app are invented, so the course can send them to the free Gemini key.
+ */
+export function formTextWithDetails(patient: Patient, visit: IntakeFormRow): string {
+  const p = patient
+  const blank = (value: string) => value || 'left blank'
+  const name = [p.first_name, p.middle_initial && `${p.middle_initial.replace(/\.$/, '')}.`, p.last_name].filter(Boolean).join(' ')
+  const address = [p.address.street, p.address.city, [p.address.state, p.address.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')
+  const contact = p.emergency_contact
+  const emergency = [contact.name, contact.relation, contact.phone].filter(Boolean).join(', ')
+  const insurance = p.insurance
+    ? [p.insurance.company, p.insurance.plan, p.insurance.member_id && `member ${p.insurance.member_id}`, p.insurance.group_no && `group ${p.insurance.group_no}`].filter(Boolean).join(', ')
+    : 'none'
+  return [
+    `Name: ${name}`,
+    `Record number: ${p.record_no}`,
+    `Date of birth: ${longDate(p.date_of_birth)}`,
+    `Visit date: ${longDate(visit.visit_date)}`,
+    `Phone: ${blank(p.phone)}`,
+    `Email: ${blank(p.email)}`,
+    `Preferred contact: ${blank(p.preferred_contact)}`,
+    `Address: ${blank(address)}`,
+    `Emergency contact: ${blank(emergency)}`,
+    `Insurance: ${insurance}`,
+    `Regular doctor: ${blank(p.primary_care)}`,
+    `Pharmacy: ${blank(p.pharmacy)}`,
+    formText(patient, visit),
+  ].join('\n')
+}
+// ── end Week 5 ──
