@@ -49,6 +49,7 @@ export function ChatCard({ formId, noKey }: Props) {
   const [live, setLive] = useState<Live | null>(null)
   const [failed, setFailed] = useState<Failed | null>(null)
   const [hidden, setHidden] = useState(false)
+  const [confirming, setConfirming] = useState(false) // Start over asks first, inside the card
   const [logHeight, setLogHeight] = useState(savedHeight)
   const logRef = useRef<HTMLDivElement>(null)
   const questions = messages.filter((m) => m.role === 'nurse').length
@@ -122,8 +123,9 @@ export function ChatCard({ formId, noKey }: Props) {
     setLive(null)
   }
 
+  /** Runs when the nurse confirms Start over: deletes this visit's conversation on the server. */
   async function clear() {
-    if (!window.confirm('Delete this conversation? The next question starts again with only the form.')) return
+    setConfirming(false)
     try {
       await startOver(formId)
       setMessages([])
@@ -205,24 +207,46 @@ export function ChatCard({ formId, noKey }: Props) {
           onDoubleClick={() => setLogHeight(LOG_HEIGHT.start)}
         />
       )}
-      <form className="chat-ask" onSubmit={ask}>
-        <input
-          value={question}
-          onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Ask about this form"
-          maxLength={500}
-          disabled={live !== null}
-          aria-label="Question about this form"
-        />
-        <button className="primary" disabled={noKey || live !== null || question.trim() === ''} title={noKey ? 'Add a Gemini key in Settings first' : undefined}>
-          Ask
-        </button>
-        {messages.length > 0 && (
-          <button type="button" className="secondary" onClick={clear} disabled={live !== null}>
-            Start over
+      {/* Start over asks in the card, in place of the question box, not in a browser pop-up. */}
+      {confirming ? (
+        <div
+          className="chat-confirm"
+          role="alertdialog"
+          aria-labelledby="chat-confirm-text"
+          onKeyDown={(e) => e.key === 'Escape' && setConfirming(false)}
+        >
+          <p id="chat-confirm-text">
+            <strong>Delete this conversation?</strong> The next question starts again with only the form.
+          </p>
+          <div className="chat-confirm-actions">
+            <button type="button" className="danger" onClick={clear} autoFocus>
+              Delete conversation
+            </button>
+            <button type="button" className="secondary" onClick={() => setConfirming(false)}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form className="chat-ask" onSubmit={ask}>
+          <input
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ask about this form"
+            maxLength={500}
+            disabled={live !== null}
+            aria-label="Question about this form"
+          />
+          <button className="primary" disabled={noKey || live !== null || question.trim() === ''} title={noKey ? 'Add a Gemini key in Settings first' : undefined}>
+            Ask
           </button>
-        )}
-      </form>
+          {messages.length > 0 && (
+            <button type="button" className="secondary" onClick={() => setConfirming(true)} disabled={live !== null}>
+              Start over
+            </button>
+          )}
+        </form>
+      )}
     </div>
   )
 }

@@ -226,6 +226,12 @@ button { font: inherit; cursor: pointer; }
 .chat-resize:hover::before, .chat-resize:focus-visible::before { background: var(--blue); }
 .chat-resize:focus-visible { outline: 2px solid var(--tint-line); }
 body.resizing { user-select: none; cursor: ns-resize; }
+/* Start over's question, asked inside the card. */
+.chat-confirm { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: var(--error-bg); border: 1px solid #f0b9a3; }
+.chat-confirm p { margin: 0; color: var(--error-ink); font-size: 15px; }
+.chat-confirm-actions { display: flex; gap: 8px; }
+.danger { display: inline-flex; align-items: center; min-height: 44px; background: var(--error-ink); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 700; }
+.danger:hover { background: #7c2d12; }
 .chat-log:empty { display: none; }
 .chat-log[hidden] { display: none; }
 .card-head-side { display: flex; align-items: center; gap: 14px; }
