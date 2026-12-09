@@ -9,6 +9,8 @@
 //     screen before our code had all of it.
 //   - Under each answer, what it cost. "Tokens in" grows with every question, because every
 //     question carries the whole conversation before it.
+//   - The nurse can hide the conversation to keep the page short. Hiding changes only the screen:
+//     the conversation is still saved and still sent with the next question. Asking shows it again.
 //
 // App.tsx gives each visit its own card (key={visit.id}), so switching visits shows that visit's
 // conversation and nothing carries over.
@@ -34,6 +36,8 @@ export function ChatCard({ formId, noKey }: Props) {
   const [question, setQuestion] = useState('')
   const [live, setLive] = useState<Live | null>(null)
   const [failed, setFailed] = useState<Failed | null>(null)
+  const [hidden, setHidden] = useState(false)
+  const questions = messages.filter((m) => m.role === 'nurse').length
 
   // Read the conversation once, when the card appears for this visit.
   useEffect(() => {
@@ -46,6 +50,7 @@ export function ChatCard({ formId, noKey }: Props) {
     const q = question.trim()
     if (!q || live) return
     setFailed(null)
+    setHidden(false) // the answer is about to appear, so the conversation shows again
     setLive({ question: q, text: '' })
     setQuestion('')
     let arrived = ''
@@ -79,13 +84,20 @@ export function ChatCard({ formId, noKey }: Props) {
     <div className="card summary chat" aria-live="polite">
       <div className="card-head">
         <h2>Ask about this patient</h2>
-        <span className="pill ai">AI generated</span>
+        <span className="card-head-side">
+          {messages.length > 0 && !live && (
+            <button type="button" className="link" onClick={() => setHidden(!hidden)} aria-expanded={!hidden}>
+              {hidden ? `Show conversation (${questions} ${questions === 1 ? 'question' : 'questions'})` : 'Hide conversation'}
+            </button>
+          )}
+          <span className="pill ai">AI generated</span>
+        </span>
       </div>
       {loadError && <p className="notice error">{loadError}</p>}
       {messages.length === 0 && !live && !failed && (
         <p className="muted">Ask a question about this form. The answers come only from what the form says.</p>
       )}
-      <div className="chat-log">
+      <div className="chat-log" hidden={hidden}>
         {messages.map((m) =>
           m.role === 'nurse' ? (
             <p key={m.id} className="chat-msg nurse">{m.text}</p>

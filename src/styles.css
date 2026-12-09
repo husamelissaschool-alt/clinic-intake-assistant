@@ -220,6 +220,9 @@ button { font: inherit; cursor: pointer; }
 /* ── Week 5: Ask about this patient. The nurse's questions on the right, the answers on the left. ── */
 .chat-log { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .chat-log:empty { display: none; }
+.chat-log[hidden] { display: none; }
+.card-head-side { display: flex; align-items: center; gap: 14px; }
+.card-head-side .link { font-size: 14px; }
 .chat-msg { max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 16px; }
 .chat-msg.nurse { align-self: flex-end; background: var(--tint); color: var(--blue-dark); }
 .chat-msg.assistant { align-self: flex-start; background: var(--bg); }

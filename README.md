@@ -21,13 +21,14 @@ What Week 5 adds:
 
 - **Ask about this patient.** The nurse types a question about the form on screen ("When did he
   last take the furosemide?") and presses **Ask**. The answer appears as it is written, a phrase at
-  a time, marked **AI generated**. It answers only from the form and quotes the form's words. It
-  says *The form does not say.* when the form does not, asks *Which one do you mean?* when an "it"
+  a time, marked **AI generated**. It answers only from the form and gives the answer itself, the form's words in quotation
+  marks with no "The form lists" in front: *"This morning, 7 AM" (Amoxicillin, 500 mg).* It says *The form does not say.* when the form does not, asks *Which one do you mean?* when an "it"
   could mean several things, and never diagnoses or advises. The prompt is
   `server/prompts/chat.txt`.
 - **The conversation is ours.** Each visit's questions and answers are saved in a new table,
   `chat_messages`, so a refresh, or coming back to the patient later, shows the same conversation.
-  **Start over** deletes it. With every question the server reads the conversation back and sends
+  **Hide conversation** folds it away to keep the page short (it is still saved and still sent;
+  asking a question shows it again). **Start over** deletes it. With every question the server reads the conversation back and sends
   all of it to the model, with the form at the top. Google keeps nothing (`store: false`).
 - **What a conversation costs, on screen.** Under each answer: tokens in, tokens out, seconds.
   Tokens in grow with every question, because every question carries all the ones before it
