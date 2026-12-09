@@ -60,12 +60,9 @@ export function formText(patient: Patient, visit: IntakeFormRow): string {
 
 // ── Week 5: Ask about this patient sends who the patient is, too ──
 /**
- * The form text for Ask about this patient: the details that say who the patient is, then the
- * same lines formText() gives. Summarize and Review still leave these details out (the Week 2
- * decision). The chat card sends them because a nurse asks about them ("What is his phone
- * number?"), and an assistant that cannot see them can only say so. A real clinic would send
- * them only to a provider that has signed a HIPAA business associate agreement with it. The
- * patients in this app are invented, so the course can send them to the free Gemini key.
+ * The form text for Ask about this patient: who the patient is, then the same lines formText()
+ * gives. A summary does not need the name or the phone; a nurse asking questions does ("What is
+ * his phone number?"), so this card sends them.
  */
 export function formTextWithDetails(patient: Patient, visit: IntakeFormRow): string {
   const p = patient

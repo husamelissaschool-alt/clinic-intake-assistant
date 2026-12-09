@@ -25,11 +25,9 @@ What Week 5 adds:
   marks with no "The form lists" in front: *"This morning, 7 AM" (Amoxicillin, 500 mg).* It says *Not stated.* when the form does not, asks *Which one do you mean?* when an "it"
   could mean several things, and never diagnoses or advises. The prompt is
   `server/prompts/chat.txt`.
-- **This card sends who the patient is.** Summarize and Review still leave the name, date of birth,
-  phone and the other identifying details out (the Week 2 decision). Ask about this patient sends
-  them (`formTextWithDetails` in `server/formText.ts`), because a nurse asks "What is his phone
-  number?" and the point of the week is to see the model answer. A real clinic would send them only
-  to a provider that has signed a HIPAA business associate agreement; the patients here are invented.
+- **The whole form, name included.** The card sends who the patient is (name, date of birth,
+  phone, insurance and the rest) ahead of the form's other lines (`formTextWithDetails` in
+  `server/formText.ts`), so "What is his phone number?" gets an answer.
 - **The conversation is ours.** Each visit's questions and answers are saved in a new table,
   `chat_messages`, so a refresh, or coming back to the patient later, shows the same conversation.
   **Hide conversation** folds it away to keep the page short (it is still saved and still sent;

@@ -89,8 +89,8 @@ export function checkQuestion(payload: unknown, deps: Pick<Deps, 'apiKey' | 'fin
   const found = deps.findVisit(formId)
   if (!found) return refuse(404, 'That visit is not in the database.')
 
-  // Job 4: the form as text. Unlike Summarize and Review, this card sends who the patient is too:
-  // the nurse asks about the name, the phone, the insurance. See formTextWithDetails().
+  // Job 4: the form as text, with who the patient is: the nurse asks about the name, the phone,
+  // the insurance. See formTextWithDetails().
   const form = formTextWithDetails(found.patient, found.visit)
   if (form.length > MAX_FORM_CHARS) return refuse(400, 'The form text is too long to ask about.')
   return { ok: true, value: { formId, question, form } }

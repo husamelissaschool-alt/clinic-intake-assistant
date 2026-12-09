@@ -202,8 +202,8 @@ test('an older database gains the conversation table when it is opened', () => {
   }
 })
 
-// Rule (9 Dec): Ask about this patient sends who the patient is, so the nurse can ask for the name
-// or the phone. Summarize and Review still send formText(), without them (the Week 2 decision).
+// Rule: Ask about this patient sends who the patient is, so the nurse can ask for the name or the
+// phone. Summarize and Review send formText(), which a summary needs and which has no name.
 test('the chat sends the name and contact details; the summary text still leaves them out', () => {
   const checked = checkQuestion({ formId: 7, question: 'What is her phone number?' }, { apiKey: 'k', findVisit: (id) => (id === 7 ? visit : undefined) })
   assert.ok(checked.ok)
