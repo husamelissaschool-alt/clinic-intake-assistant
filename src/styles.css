@@ -222,6 +222,8 @@ button { font: inherit; cursor: pointer; }
 .chat-log:empty { display: none; }
 .chat-log[hidden] { display: none; }
 .card-head-side { display: flex; align-items: center; gap: 14px; }
+.chat-title { display: flex; align-items: center; gap: 10px; }
+.chat-badge { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #3b74f5, var(--blue-dark)); box-shadow: 0 2px 6px rgba(31, 90, 232, 0.28); }
 .card-head-side .link { font-size: 14px; }
 .chat-msg { max-width: 85%; margin: 0; padding: 10px 14px; border-radius: 10px; font-size: 16px; }
 .chat-msg.nurse { align-self: flex-end; background: var(--tint); color: var(--blue-dark); }

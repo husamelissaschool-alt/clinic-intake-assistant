@@ -83,7 +83,16 @@ export function ChatCard({ formId, noKey }: Props) {
   return (
     <div className="card summary chat" aria-live="polite">
       <div className="card-head">
-        <h2>Ask about this patient</h2>
+        <h2 className="chat-title">
+          {/* The card's badge: a speech bubble with the sparkle the Summarize button uses for AI. */}
+          <span className="chat-badge" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <path fill="#fff" d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.6c-.5.4-1.3.1-1.3-.6V16A2.5 2.5 0 0 1 4 13.5v-8z" />
+              <path fill="var(--blue)" d="M12 5.6l1.05 2.85 2.85 1.05-2.85 1.05L12 13.4l-1.05-2.85L8.1 9.5l2.85-1.05z" />
+            </svg>
+          </span>
+          Ask about this patient
+        </h2>
         <span className="card-head-side">
           {messages.length > 0 && !live && (
             <button type="button" className="link" onClick={() => setHidden(!hidden)} aria-expanded={!hidden}>
