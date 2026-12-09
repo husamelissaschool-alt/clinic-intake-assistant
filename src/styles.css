@@ -218,7 +218,14 @@ button { font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: var(--tint-line); border-right-color: var(--blue); } }
 /* ── end Week 4 ── */
 /* ── Week 5: Ask about this patient. The nurse's questions on the right, the answers on the left. ── */
-.chat-log { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.chat-log { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
+.chat-log > * { flex-shrink: 0; }
+/* The grip under the conversation: drag it to change how tall the conversation may grow. */
+.chat-resize { display: flex; justify-content: center; align-items: center; height: 16px; margin-bottom: 8px; cursor: ns-resize; touch-action: none; border-radius: 8px; }
+.chat-resize::before { content: ''; width: 48px; height: 5px; border-radius: 3px; background: var(--tint-line); }
+.chat-resize:hover::before, .chat-resize:focus-visible::before { background: var(--blue); }
+.chat-resize:focus-visible { outline: 2px solid var(--tint-line); }
+body.resizing { user-select: none; cursor: ns-resize; }
 .chat-log:empty { display: none; }
 .chat-log[hidden] { display: none; }
 .card-head-side { display: flex; align-items: center; gap: 14px; }

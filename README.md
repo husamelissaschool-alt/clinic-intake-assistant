@@ -30,6 +30,8 @@ What Week 5 adds:
   `server/formText.ts`), so "What is his phone number?" gets an answer.
 - **The conversation is ours.** Each visit's questions and answers are saved in a new table,
   `chat_messages`, so a refresh, or coming back to the patient later, shows the same conversation.
+  The conversation shows about two exchanges and scrolls inside the card, always to the newest
+  answer; the grip under it drags it taller or shorter, and the browser remembers the size.
   **Hide conversation** folds it away to keep the page short (it is still saved and still sent;
   asking a question shows it again). **Start over** deletes it. With every question the server reads the conversation back and sends
   all of it to the model, with the form at the top. Google keeps nothing (`store: false`).

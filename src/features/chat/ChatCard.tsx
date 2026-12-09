@@ -11,10 +11,12 @@
 //     question carries the whole conversation before it.
 //   - The nurse can hide the conversation to keep the page short. Hiding changes only the screen:
 //     the conversation is still saved and still sent with the next question. Asking shows it again.
+//   - The conversation has a height limit, about two exchanges, and scrolls inside it, always to
+//     the newest answer. The grip under it drags the limit taller or shorter; the page remembers it.
 //
 // App.tsx gives each visit its own card (key={visit.id}), so switching visits shows that visit's
 // conversation and nothing carries over.
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { AssistantIcon } from './AssistantIcon'
 import { askQuestion, AskError, loadChat, startOver, type ChatMessage } from './chat'
 
@@ -31,6 +33,15 @@ type Failed = { question: string; text: string; error: string }
 
 const UNCHECKED = 'This answer quotes words that are not on the form. Check the form.'
 
+/** How tall the conversation may grow before it scrolls, in pixels. About two exchanges at first. */
+const LOG_HEIGHT = { start: 300, min: 160, max: 900, step: 40 }
+const HEIGHT_KEY = 'chat-log-height' // kept in the browser, so the size the nurse picks stays
+const clampHeight = (h: number) => Math.min(LOG_HEIGHT.max, Math.max(LOG_HEIGHT.min, Math.round(h)))
+function savedHeight(): number {
+  const saved = Number(localStorage.getItem(HEIGHT_KEY))
+  return saved ? clampHeight(saved) : LOG_HEIGHT.start
+}
+
 export function ChatCard({ formId, noKey }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loadError, setLoadError] = useState('')
@@ -38,7 +49,48 @@ export function ChatCard({ formId, noKey }: Props) {
   const [live, setLive] = useState<Live | null>(null)
   const [failed, setFailed] = useState<Failed | null>(null)
   const [hidden, setHidden] = useState(false)
+  const [logHeight, setLogHeight] = useState(savedHeight)
+  const logRef = useRef<HTMLDivElement>(null)
   const questions = messages.filter((m) => m.role === 'nurse').length
+
+  // Keep the newest words in view: scroll the conversation to its end whenever something is added.
+  useEffect(() => {
+    const log = logRef.current
+    if (log) log.scrollTop = log.scrollHeight
+  }, [messages, live, failed, hidden, logHeight])
+
+  // Remember the size the nurse picked, for every visit and after a refresh.
+  useEffect(() => {
+    localStorage.setItem(HEIGHT_KEY, String(logHeight))
+  }, [logHeight])
+
+  /**
+   * Dragging the grip: the grip holds on to the pointer (setPointerCapture), so the height follows
+   * it even when it moves fast or leaves the grip, and nothing on the page is selected meanwhile.
+   */
+  const drag = useRef<{ y: number; height: number } | null>(null)
+  function startResize(e: ReactPointerEvent<HTMLDivElement>) {
+    e.preventDefault()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    drag.current = { y: e.clientY, height: logRef.current?.offsetHeight ?? logHeight }
+    document.body.classList.add('resizing')
+  }
+  function moveResize(e: ReactPointerEvent<HTMLDivElement>) {
+    if (drag.current) setLogHeight(clampHeight(drag.current.height + e.clientY - drag.current.y))
+  }
+  function stopResize() {
+    drag.current = null
+    document.body.classList.remove('resizing')
+  }
+
+  /** The grip works from the keyboard too: up and down arrows, and Home for the starting size. */
+  function resizeByKey(e: KeyboardEvent<HTMLDivElement>) {
+    const change = { ArrowUp: -LOG_HEIGHT.step, ArrowDown: LOG_HEIGHT.step }[e.key as 'ArrowUp' | 'ArrowDown']
+    if (change) setLogHeight((h) => clampHeight(h + change))
+    else if (e.key === 'Home') setLogHeight(LOG_HEIGHT.start)
+    else return
+    e.preventDefault()
+  }
 
   // Read the conversation once, when the card appears for this visit.
   useEffect(() => {
@@ -104,7 +156,7 @@ export function ChatCard({ formId, noKey }: Props) {
       {messages.length === 0 && !live && !failed && (
         <p className="muted">Ask a question about this form. The answers come only from what the form says.</p>
       )}
-      <div className="chat-log" hidden={hidden}>
+      <div className="chat-log" hidden={hidden} ref={logRef} style={{ maxHeight: logHeight }}>
         {messages.map((m) =>
           m.role === 'nurse' ? (
             <p key={m.id} className="chat-msg nurse">{m.text}</p>
@@ -134,6 +186,25 @@ export function ChatCard({ formId, noKey }: Props) {
           </>
         )}
       </div>
+      {!hidden && (messages.length > 0 || live || failed) && (
+        <div
+          className="chat-resize"
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Drag to make the conversation taller or shorter"
+          aria-valuemin={LOG_HEIGHT.min}
+          aria-valuemax={LOG_HEIGHT.max}
+          aria-valuenow={logHeight}
+          tabIndex={0}
+          title="Drag to resize. Double-click for the starting size."
+          onPointerDown={startResize}
+          onPointerMove={moveResize}
+          onPointerUp={stopResize}
+          onPointerCancel={stopResize}
+          onKeyDown={resizeByKey}
+          onDoubleClick={() => setLogHeight(LOG_HEIGHT.start)}
+        />
+      )}
       <form className="chat-ask" onSubmit={ask}>
         <input
           value={question}
