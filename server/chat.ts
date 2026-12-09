@@ -126,7 +126,7 @@ export async function answer(q: Question, deps: Deps, write: (line: Line) => voi
 
 /**
  * The passages an answer puts in quotation marks that are not on the form. Empty when every quote
- * is on the form, and also when the answer quotes nothing: "Not stated." is a good answer.
+ * is on the form, and also when the answer quotes nothing: "The form does not say." is a good answer.
  */
 export function quotesOffTheForm(answerText: string, form: string): string[] {
   const onForm = normalize(form)

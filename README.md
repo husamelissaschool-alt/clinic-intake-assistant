@@ -21,8 +21,8 @@ What Week 5 adds:
 
 - **Ask about this patient.** The nurse types a question about the form on screen ("When did he
   last take the furosemide?") and presses **Ask**. The answer appears as it is written, a phrase at
-  a time, marked **AI generated**. It answers only from the form and gives the answer itself, the form's words in quotation
-  marks with no "The form lists" in front: *"This morning, 7 AM" (Amoxicillin, 500 mg).* It says *Not stated.* when the form does not, asks *Which one do you mean?* when an "it"
+  a time, marked **AI generated**, with the assistant's robot beside each answer. It answers only from the form and quotes the form's words. It
+  says *The form does not say.* when the form does not, asks *Which one do you mean?* when an "it"
   could mean several things, and never diagnoses or advises. The prompt is
   `server/prompts/chat.txt`.
 - **The whole form, name included.** The card sends who the patient is (name, date of birth,
@@ -435,8 +435,8 @@ such comments: `package.json` and this README.
 **Week 5.**
 
 - New files: `server/chat.ts`, `server/chatHistory.ts`, `server/sse.ts`, `server/prompts/chat.txt`,
-  `server/tests/chat.test.ts`, `server/tests/stream.test.ts`, `src/features/chat/ChatCard.tsx`,
-  `src/features/chat/chat.ts`.
+  `server/tests/chat.test.ts`, `server/tests/stream.test.ts`, `src/features/chat/AssistantIcon.tsx`,
+  `src/features/chat/ChatCard.tsx`, `src/features/chat/chat.ts`.
 - Marked regions in: `server/gemini.ts` (`streamText`, the conversation as steps),
   `server/callModel.ts` (`streamModel`, no retry after the first piece), `server/usage.ts` (one
   feature name), `server/settings.ts` (History sent), `server/db.ts` and `server/schema.sql` (the

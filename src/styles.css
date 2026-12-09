@@ -229,6 +229,10 @@ button { font: inherit; cursor: pointer; }
 .chat-msg.nurse { align-self: flex-end; background: var(--tint); color: var(--blue-dark); }
 .chat-msg.assistant { align-self: flex-start; background: var(--bg); }
 .chat-msg.assistant p { margin: 0; white-space: pre-line; }
+/* Each answer sits beside the assistant's robot. */
+.chat-reply { display: flex; align-items: flex-start; gap: 8px; align-self: flex-start; max-width: 90%; }
+.chat-reply .chat-msg { max-width: none; min-width: 0; }
+.chat-avatar { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(160deg, #f6f9ff, var(--tint)); border: 1px solid var(--tint-line); }
 .chat-msg .notice { margin: 8px 0 0; font-size: 14px; }
 .chat-msg small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
 .chat-ask { display: flex; gap: 8px; }

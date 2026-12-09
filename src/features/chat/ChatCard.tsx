@@ -14,7 +14,8 @@
 //
 // App.tsx gives each visit its own card (key={visit.id}), so switching visits shows that visit's
 // conversation and nothing carries over.
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { AssistantIcon } from './AssistantIcon'
 import { askQuestion, AskError, loadChat, startOver, type ChatMessage } from './chat'
 
 type Props = {
@@ -86,26 +87,7 @@ export function ChatCard({ formId, noKey }: Props) {
         <h2 className="chat-title">
           {/* The card's badge: a small assistant robot with a headset and a medical cross. */}
           <span className="chat-badge" aria-hidden="true">
-            <svg width="34" height="34" viewBox="0 0 40 40">
-              {/* antennae */}
-              <path d="M15 10.5L13.5 5.5M25 10.5L26.5 5.5" stroke="#8fa6d6" strokeWidth="1.4" strokeLinecap="round" />
-              <circle cx="13.3" cy="4.8" r="1.5" fill="var(--blue)" />
-              <circle cx="26.7" cy="4.8" r="1.5" fill="var(--blue)" />
-              {/* headset band and ear cups */}
-              <path d="M7.5 20a12.5 12.5 0 0 1 25 0" stroke="#8fa6d6" strokeWidth="1.4" fill="none" />
-              <rect x="5.5" y="16.5" width="4.5" height="8" rx="2.2" fill="#c9d8fb" stroke="#8fa6d6" strokeWidth="0.8" />
-              <rect x="30" y="16.5" width="4.5" height="8" rx="2.2" fill="#c9d8fb" stroke="#8fa6d6" strokeWidth="0.8" />
-              {/* head, visor and eyes */}
-              <rect x="9" y="10" width="22" height="17" rx="8" fill="#fff" stroke="#c3cfe6" strokeWidth="0.8" />
-              <rect x="12" y="13.8" width="16" height="8.6" rx="4.3" fill="#18213d" />
-              <circle cx="16.4" cy="18.1" r="2.3" fill="#4d8bff" />
-              <circle cx="23.6" cy="18.1" r="2.3" fill="#4d8bff" />
-              <circle cx="17.1" cy="17.4" r="0.7" fill="#fff" />
-              <circle cx="24.3" cy="17.4" r="0.7" fill="#fff" />
-              {/* body with a medical cross */}
-              <rect x="14" y="28.3" width="12" height="10" rx="4.5" fill="#fff" stroke="#c3cfe6" strokeWidth="0.8" />
-              <path d="M19.1 30.6h1.8v1.9h1.9v1.8h-1.9v1.9h-1.8v-1.9h-1.9v-1.8h1.9z" fill="var(--blue)" />
-            </svg>
+            <AssistantIcon size={34} />
           </span>
           Ask about this patient
         </h2>
@@ -127,28 +109,28 @@ export function ChatCard({ formId, noKey }: Props) {
           m.role === 'nurse' ? (
             <p key={m.id} className="chat-msg nurse">{m.text}</p>
           ) : (
-            <div key={m.id} className="chat-msg assistant">
+            <Reply key={m.id}>
               <p>{m.text}</p>
               {m.unchecked && <p className="notice warn">{UNCHECKED}</p>}
               <small>{m.inputTokens} tokens in · {m.outputTokens} tokens out · {m.seconds.toFixed(1)} seconds</small>
-            </div>
+            </Reply>
           ),
         )}
         {live && (
           <>
             <p className="chat-msg nurse">{live.question}</p>
-            <div className="chat-msg assistant">
+            <Reply>
               {live.text ? <p>{live.text}</p> : <p className="muted waiting"><span className="spinner" aria-hidden="true" />Reading the form...</p>}
-            </div>
+            </Reply>
           </>
         )}
         {failed && (
           <>
             <p className="chat-msg nurse">{failed.question}</p>
-            <div className="chat-msg assistant">
+            <Reply>
               {failed.text && <p>{failed.text}</p>}
               <p className="notice error">{failed.error}</p>
-            </div>
+            </Reply>
           </>
         )}
       </div>
@@ -170,6 +152,18 @@ export function ChatCard({ formId, noKey }: Props) {
           </button>
         )}
       </form>
+    </div>
+  )
+}
+
+/** One answer: the robot, then the bubble with what the model wrote. */
+function Reply({ children }: { children: ReactNode }) {
+  return (
+    <div className="chat-reply">
+      <span className="chat-avatar" aria-hidden="true">
+        <AssistantIcon size={26} />
+      </span>
+      <div className="chat-msg assistant">{children}</div>
     </div>
   )
 }

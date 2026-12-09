@@ -80,7 +80,7 @@ export function formTextWithDetails(patient: Patient, visit: IntakeFormRow): str
     `Date of birth: ${longDate(p.date_of_birth)}`,
     `Visit date: ${longDate(visit.visit_date)}`,
     `Phone: ${blank(p.phone)}`,
-    `Email: ${blank(p.email)}`,
+    `Email: ${p.email || 'no email'}`, // the words the form on screen uses
     `Preferred contact: ${blank(p.preferred_contact)}`,
     `Address: ${blank(address)}`,
     `Emergency contact: ${blank(emergency)}`,
