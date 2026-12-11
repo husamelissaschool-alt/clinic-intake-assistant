@@ -145,8 +145,12 @@ export function ChatCard({ formId, noKey, inTab }: Props) {
     }
   }
 
+  const answered = messages.some((m) => m.role !== 'nurse') || Boolean(live?.text)
   return (
     <div className={inTab ? 'summary chat in-tab' : 'card summary chat'} aria-live="polite">
+      {/* ── Week 6: the pill only once the model has answered something. A question with no answer
+          yet, or only an error, is not AI generated. ── */}
+      {(!inTab || messages.length > 0 || answered) && (
       <div className={inTab ? 'card-head end' : 'card-head'}>
         {!inTab && <h2 className="chat-title">
           {/* The card's badge: a small assistant robot with a headset and a medical cross. */}
@@ -161,9 +165,10 @@ export function ChatCard({ formId, noKey, inTab }: Props) {
               {hidden ? `Show conversation (${questions} ${questions === 1 ? 'question' : 'questions'})` : 'Hide conversation'}
             </button>
           )}
-          <span className="pill ai">AI generated</span>
+          {answered && <span className="pill ai">AI generated</span>}
         </span>
       </div>
+      )}
       {loadError && <p className="notice error">{loadError}</p>}
       {messages.length === 0 && !live && !failed && (
         <p className="muted">Ask a question about this form. The answers come only from what the form says.</p>

@@ -20,10 +20,13 @@ export function RulesCard({ result, error, busy, inTab }: Props) {
   if (!result && !error && !busy) return null
   return (
     <div className={inTab ? 'summary in-tab' : 'card summary rules'} aria-live="polite">
-      <div className={inTab ? 'card-head end' : 'card-head'}>
-        {!inTab && <h2>Clinic rules</h2>}
-        <span className="pill ai">AI generated</span>
-      </div>
+      {/* ── Week 6: the pill only above a real answer. An error or the wait is not AI generated. ── */}
+      {(!inTab || (result && !busy)) && (
+        <div className={inTab ? 'card-head end' : 'card-head'}>
+          {!inTab && <h2>Clinic rules</h2>}
+          {result && !busy && <span className="pill ai">AI generated</span>}
+        </div>
+      )}
       {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Searching the clinic documents, then asking the model which rules apply.</p>}
       {error && !busy && <p className="notice error">{error}</p>}
       {result && !busy && <Outcome result={result} />}

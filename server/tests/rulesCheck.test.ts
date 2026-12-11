@@ -215,7 +215,7 @@ test('a failed search, a failed call and a wrong shape are each said plainly', a
   assert.match((search.body as { error: string }).error, /^Could not search the clinic documents: .*did not accept the Gemini key/)
   const call = await checkRules({ formId: 9 }, deps({ reply: new ProviderError(503, 'secret') }))
   assert.equal(call.status, 503)
-  assert.match((call.body as { error: string }).error, /overloaded/)
+  assert.match((call.body as { error: string }).error, /Google is busy/)
   const shape = await checkRules({ formId: 9 }, deps({ reply: 'The patient should stop the amoxicillin.' }))
   assert.equal(shape.status, 502)
   assert.equal((shape.body as { error: string }).error, MESSAGES.wrongShape)

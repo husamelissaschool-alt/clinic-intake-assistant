@@ -28,10 +28,13 @@ export function SummaryCard({ summary, error, busy, inTab }: Props) {
   return (
     // aria-live asks screen readers to announce the text when it changes.
     <div className={inTab ? 'summary in-tab' : 'card summary'} aria-live="polite">
-      <div className={inTab ? 'card-head end' : 'card-head'}>
-        {!inTab && <h2>Assistant summary</h2>}
-        <span className="pill ai">AI generated</span>
-      </div>
+      {/* ── Week 6: the pill only above a real answer. An error or the wait is not AI generated. ── */}
+      {(!inTab || (summary && !busy)) && (
+        <div className={inTab ? 'card-head end' : 'card-head'}>
+          {!inTab && <h2>Assistant summary</h2>}
+          {summary && !busy && <span className="pill ai">AI generated</span>}
+        </div>
+      )}
       {/* ── Week 3: the page cannot see a retry happen, so the waiting text says what the server may be doing. */}
       {/* ── Week 4: a turning circle in front of the sentence, so the wait is visible at a glance. */}
       {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Reading the form. If the model is busy, the server waits and tries again.</p>}

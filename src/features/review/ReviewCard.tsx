@@ -27,10 +27,13 @@ export function ReviewCard({ result, error, busy, decision, onDecide, inTab }: P
   if (!result && !error && !busy) return null
   return (
     <div className={inTab ? 'summary in-tab' : 'card summary review'} aria-live="polite">
-      <div className={inTab ? 'card-head end' : 'card-head'}>
-        {!inTab && <h2>Intake review</h2>}
-        <span className="pill ai">AI generated</span>
-      </div>
+      {/* ── Week 6: the pill only above a real answer. An error or the wait is not AI generated. ── */}
+      {(!inTab || (result && !busy)) && (
+        <div className={inTab ? 'card-head end' : 'card-head'}>
+          {!inTab && <h2>Intake review</h2>}
+          {result && !busy && <span className="pill ai">AI generated</span>}
+        </div>
+      )}
       {/* While the model answers: a turning circle and one sentence. A review takes a few seconds, most of them thinking. */}
       {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Reviewing the form. If the model is busy, the server waits and tries again.</p>}
       {error && !busy && <p className="notice error">{error}</p>}

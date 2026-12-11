@@ -138,9 +138,20 @@ export function describeFailure(error: unknown, model: string, attempts: number,
           outcome: 'timed_out',
           message: `The assistant did not answer within ${limits.timeoutMs / 1000} seconds${attempts > 1 ? `, even after ${attempts} attempts` : ''}. Try again in a moment.`,
         }
-      case 500:
+      // ── Week 6: said the way the nurse hears it. 503 means Google's servers are full, not that the
+      // request was wrong, and a 500 is Google's error, not ours.
       case 503:
-        return { status: 503, outcome: 'provider_error', message: 'The model is overloaded right now. Try again in a moment.' }
+        return {
+          status: 503,
+          outcome: 'provider_error',
+          message:
+            attempts > 1
+              ? `Google is busy and did not answer after ${attempts} attempts. Wait a minute and try again.`
+              : 'Google is busy right now. Wait a minute and try again.',
+        }
+      case 500:
+        return { status: 503, outcome: 'provider_error', message: "Google's servers had an error. Wait a minute and try again." }
+      // ── end Week 6
       case 0:
         return { status: 502, outcome: 'unavailable', message: "The request did not reach Google. Check this computer's internet connection and try again." }
     }
