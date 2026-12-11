@@ -262,10 +262,4 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .rule-source .link { font-size: 13px; padding: 0; }
 .rule-text { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--tint-line); background: var(--card); color: var(--ink); font-size: 14px; }
 .rules-none { padding: 10px 14px; border-radius: 10px; background: var(--ok-bg); color: var(--ok); font-size: 15px; }
-.rules-search { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-.rules-search h3 { margin: 6px 0 0; color: var(--muted); font-size: 13px; font-weight: 600; }
-.rules-queries { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
-.rules-queries li { padding: 6px 10px; border-radius: 8px; background: var(--bg); }
-.rules-queries strong { margin-right: 6px; }
-.rules-search .usage-table tr.sent td { background: var(--tint); }
 /* ── end Week 6 ── */

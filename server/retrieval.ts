@@ -1,50 +1,26 @@
 // NEW IN WEEK 6. This file did not exist before.
 //
-// Retrieval in plain code. Given the vector of a query (one fact from the form) and the vectors of
-// every stored passage, these functions say which passages are closest and which of them to send.
-// Nothing here calls a model. The embedding call happened before (gemini.ts, through callModel.ts)
-// and the model call happens after (rulesCheck.ts). This is the part in between, and it is
-// arithmetic a loop can do over a few dozen passages in a few milliseconds. A vector database
-// does the same thing for millions of passages; this is not that day.
-//
-// Three named numbers decide what is sent, written here with the reason beside each.
-
-/** How many passages each query may send, at most. The Rules per query control in Settings changes it (1 to 3). */
-export const RULES_PER_QUERY = 2
+// Retrieval in plain code. Given the vectors of a form's queries and the vectors of every passage
+// of the clinic documents, say which passages are closest. Nothing here calls a model: the
+// embedding call happened before (gemini.ts, through callModel.ts) and the model call happens
+// after (rulesCheck.ts). This is the part in between, and it is arithmetic a loop does over a few
+// dozen passages in a millisecond. A vector database does the same for millions; this is not that day.
 
 /**
- * How many rules a check may send in all, over every query of the form. Walter Osei's form has
- * five medications and a note; without a cap a long form could send more rules than form. The cap
- * keeps a check's cost near one form's worth of passages. A starting value: the demo notes show
- * what his check sends and costs.
+ * How many passages a check sends to the model: always the four closest over the whole form. A
+ * fixed number, chosen for the demo. More passages means more that do not apply and a bigger
+ * prompt; fewer means a rule that applies may be left out. The model is told the passages may not
+ * all apply, and an empty list of alerts is a good answer.
  */
-export const MAX_RULES_SENT = 8
+export const RULES_SENT = 4
 
-/**
- * The lowest similarity a passage may have and still be sent. NOT YET MEASURED. The right value
- * comes from `npm run try-retrieval` with a saved key: the right passage's score on the test
- * queries and the best wrong passage's score on a query that should find nothing, and this number
- * goes between them. Until that run, 0 means "no minimum": the closest passages are sent whatever
- * their score, and the card's search detail shows the scores so a person can judge. Write the
- * measured numbers beside the value when it is set.
- */
-export const MIN_SIMILARITY = 0
-
-/** What select needs: the per-query cap and the minimum. The handler reads both from the constants and the setting. */
-export type SelectLimits = { perQuery: number; minSimilarity: number }
-
-/** A passage with its similarity to one query. */
-export type Scored<T> = { passage: T; score: number }
-
-/** A passage chosen for a check: its best similarity and the labels of the queries that found it. */
-export type Found<T> = Scored<T> & { foundBy: string[] }
+/** A passage chosen for a check: its best similarity over the form's queries, and the labels of the queries that scored it highest. */
+export type Found<T> = { passage: T; score: number; foundBy: string[] }
 
 /**
  * Cosine similarity: the dot product of the two vectors over the product of their lengths. 1 when
- * they point the same way, 0 at a right angle, -1 when opposite. Written in full even though a
- * normalized vector would make the division unnecessary, because this is the measure the lecture
- * teaches and the code should show it. Two vectors of different sizes cannot be compared; the
- * index refuses to search before this is ever reached (documentIndex.ts).
+ * they point the same way, 0 at a right angle, -1 when opposite. Written out in full, because this
+ * is the measure the lecture teaches and the code should show it.
  */
 export function cosine(a: number[], b: number[]): number {
   let dot = 0
@@ -59,31 +35,23 @@ export function cosine(a: number[], b: number[]): number {
   return dot / (Math.sqrt(lengthA) * Math.sqrt(lengthB))
 }
 
-/** Every passage with its similarity to the query, the closest first. */
-export function rank<T extends { vector: number[] }>(query: number[], passages: T[]): Scored<T>[] {
-  return passages.map((passage) => ({ passage, score: cosine(query, passage.vector) })).sort((x, y) => y.score - x.score)
-}
-
-/** The closest `perQuery` passages whose similarity is at least the minimum. Empty when none is. */
-export function select<T>(ranked: Scored<T>[], limits: SelectLimits): Scored<T>[] {
-  return ranked.filter((r) => r.score >= limits.minSimilarity).slice(0, limits.perQuery)
-}
-
 /**
- * The union over all the form's queries: each passage once, with its best score and the labels of
- * the queries that found it, the highest score first, at most `max` passages.
+ * The `max` passages closest to the form: each passage's score is its best similarity over all
+ * the queries, and the passages come back highest first. `foundBy` names the query that gave a
+ * passage its best score (and any other within a hair of it), so the card can say which line of
+ * the form found the rule.
  */
-export function merge<T extends { id: number }>(selections: { label: string; selected: Scored<T>[] }[], max: number): Found<T>[] {
-  const byId = new Map<number, Found<T>>()
-  for (const { label, selected } of selections) {
-    for (const { passage, score } of selected) {
-      const seen = byId.get(passage.id)
-      if (!seen) byId.set(passage.id, { passage, score, foundBy: [label] })
-      else {
-        seen.score = Math.max(seen.score, score)
-        if (!seen.foundBy.includes(label)) seen.foundBy.push(label)
-      }
-    }
-  }
-  return [...byId.values()].sort((x, y) => y.score - x.score).slice(0, max)
+export function topPassages<T extends { vector: number[] }>(
+  queries: { label: string; vector: number[] }[],
+  passages: T[],
+  max: number = RULES_SENT,
+): Found<T>[] {
+  const scored = passages.map((passage) => {
+    let score = -Infinity
+    const byQuery = queries.map((q) => ({ label: q.label, score: cosine(q.vector, passage.vector) }))
+    for (const q of byQuery) score = Math.max(score, q.score)
+    const foundBy = byQuery.filter((q) => q.score >= score - 0.01).map((q) => q.label)
+    return { passage, score, foundBy }
+  })
+  return scored.sort((x, y) => y.score - x.score).slice(0, max)
 }

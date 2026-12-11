@@ -1,23 +1,21 @@
 // NEW IN WEEK 6. This file did not exist before.
 //
-// Try retrieval on the test set and print where the expected passage landed for each line of the
-// form. This is the measurement behind the numbers in retrieval.ts: it is not a test (it costs a
-// few embedding calls and needs the key), so it is a script of its own.
+// Try retrieval on the test set and print where the expected section landed for each line of the
+// form. This is the measurement behind the one number in retrieval.ts and the "how close" slide:
+// it is not a test (it costs one embedding call and needs the key), so it is a script of its own.
 //
 // Run with:  npm run try-retrieval
-// It needs the documents indexed first (Settings, or npm run index-documents).
+// It needs the index file (npm run index-documents).
 //
 // Every query is built and embedded exactly as the handler does it (rulesQueries.ts, one Find
-// rules call), and ranked with the same functions (retrieval.ts), so what the script measures is
-// what the nurse's check would send. The last lines report the two numbers MIN_SIMILARITY must sit
-// between: the lowest score of an expected passage that came first, and the highest score of any
-// passage for a line that should find nothing.
+// rules call) and scored with the same function (retrieval.ts), so what the script measures is
+// what the nurse's check would send.
 import { toPatients } from '../src/lib/format.ts'
 import { embedModel } from './callModel.ts'
-import { listPassages, listPatients, openDatabase, recordCall } from './db.ts'
-import { cannotSearch, indexState } from './documentIndex.ts'
+import { loadIndex } from './clinicIndex.ts'
+import { listPatients, openDatabase, recordCall } from './db.ts'
 import { EMBEDDING_MODEL, embedTexts } from './gemini.ts'
-import { MIN_SIMILARITY, rank } from './retrieval.ts'
+import { RULES_SENT, topPassages } from './retrieval.ts'
 import { RETRIEVAL_SET } from './retrievalTestSet.ts'
 import { FIND_LIMITS } from './rulesCheck.ts'
 import { queriesFor } from './rulesQueries.ts'
@@ -29,13 +27,13 @@ async function main() {
     console.error('No Gemini key is saved. Open the app, add one in Settings, and run this again.')
     process.exit(1)
   }
-  const db = openDatabase()
-  const refused = cannotSearch(indexState(db))
-  if (refused) {
-    console.error(refused.replace('Open Settings and click Index documents.', 'Run npm run index-documents first.'))
+  const loaded = loadIndex()
+  if (!loaded.ok) {
+    console.error(loaded.error)
     process.exit(1)
   }
-  const stored = listPassages(db)
+  const passages = loaded.index.passages
+  const db = openDatabase()
   const patients = toPatients(listPatients(db))
 
   // The query text for each case, built as the app builds it.
@@ -54,7 +52,7 @@ async function main() {
     texts.push(query.text)
   }
 
-  console.log(`Embedding ${texts.length} lines of the forms with ${EMBEDDING_MODEL} and ranking ${stored.length} passages for each.\n`)
+  console.log(`Embedding ${texts.length} lines of the forms with ${EMBEDDING_MODEL} and scoring ${passages.length} passages for each.\n`)
   const find = await embedModel('Find rules', texts.map((text) => ({ text })), 'query', FIND_LIMITS, {
     apiKey, model: EMBEDDING_MODEL, record: (row) => recordCall(db, row),
     embed: (key, model, t, kind, limits) => embedTexts({ apiKey: key, model, texts: t, kind, timeoutMs: limits.timeoutMs }),
@@ -64,36 +62,25 @@ async function main() {
     process.exit(1)
   }
 
-  let hitsFirst = 0
-  let hitsTop3 = 0
-  let lowestHitScore = Infinity
-  let highestNoiseScore = -Infinity
-  const scored = RETRIEVAL_SET.length - RETRIEVAL_SET.filter((c) => c.expected.length === 0).length
+  let first = 0
+  let withinSent = 0
+  const scored = RETRIEVAL_SET.filter((c) => c.expected.length > 0).length
   for (const [i, c] of RETRIEVAL_SET.entries()) {
-    const ranked = rank(find.vectors[i], stored)
-    const who = `${c.name}, ${c.label}`.padEnd(44)
-    console.log(`${who} "${texts[i]}"`)
+    const ranked = topPassages([{ label: c.label, vector: find.vectors[i] }], passages, passages.length)
+    console.log(`${`${c.name}, ${c.label}`.padEnd(44)} "${texts[i]}"`)
     if (c.expected.length === 0) {
-      const top = ranked[0]
-      highestNoiseScore = Math.max(highestNoiseScore, top.score)
-      console.log(`  should find nothing; closest was ${top.passage.section} (${top.passage.document}) at ${top.score.toFixed(3)}`)
+      console.log(`  should find nothing; closest was ${ranked[0].passage.section} at ${ranked[0].score.toFixed(3)}`)
     } else {
       const position = ranked.findIndex((r) => c.expected.some((e) => e.document === r.passage.document && e.section === r.passage.section))
+      if (position === 0) first++
+      if (position >= 0 && position < RULES_SENT) withinSent++
       const hit = ranked[position]
-      if (position === 0) {
-        hitsFirst++
-        lowestHitScore = Math.min(lowestHitScore, hit.score)
-      }
-      if (position >= 0 && position < 3) hitsTop3++
       console.log(`  expected ${c.expected.map((e) => e.section).join(' or ')}: ${position === -1 ? 'NOT FOUND' : position === 0 ? `first, ${hit.score.toFixed(3)}` : `at position ${position + 1}, ${hit.score.toFixed(3)} (first was ${ranked[0].passage.section}, ${ranked[0].score.toFixed(3)})`}`)
     }
-    console.log(`  top three: ${ranked.slice(0, 3).map((r) => `${r.passage.section} ${r.score.toFixed(3)}`).join(' · ')}`)
+    console.log(`  top four: ${ranked.slice(0, RULES_SENT).map((r) => `${r.passage.section} ${r.score.toFixed(3)}`).join(' · ')}`)
   }
   console.log()
-  console.log(`Expected passage first: ${hitsFirst} of ${scored}. In the top three: ${hitsTop3} of ${scored}.`)
-  console.log(`Lowest score of an expected passage that came first: ${Number.isFinite(lowestHitScore) ? lowestHitScore.toFixed(3) : 'none'}.`)
-  console.log(`Highest score for a line that should find nothing: ${Number.isFinite(highestNoiseScore) ? highestNoiseScore.toFixed(3) : 'none'}.`)
-  console.log(`MIN_SIMILARITY in retrieval.ts is ${MIN_SIMILARITY}${MIN_SIMILARITY === 0 ? ' (no minimum yet)' : ''}. A value between the two numbers above keeps the hits and drops the noise; write the numbers beside it.`)
+  console.log(`Expected section first: ${first} of ${scored}. Among the ${RULES_SENT} sent: ${withinSent} of ${scored}.`)
   console.log(`The embedding call left one usage row (Find rules, ${find.usage.inputTokens} tokens in, ${find.seconds} seconds).`)
 }
 

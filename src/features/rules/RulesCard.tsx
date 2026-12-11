@@ -1,12 +1,12 @@
 // NEW IN WEEK 6. This file did not exist before.
 //
 // The card for Check against clinic rules: the alerts, each naming the rule it rests on and the
-// words of the form and of the rule it quotes, and under them the detail of how the rules were
-// found. Three rules shape it. Everything from the model is marked AI generated. An alert that
-// failed a check is shown marked, beside the sound ones, never hidden and never dressed up. And the
-// search is shown in numbers, so a student can see what retrieval did before the model saw anything.
+// words of the form and of the rule it quotes. Two rules shape it. Everything from the model is
+// marked AI generated. An alert that failed a check is shown marked, beside the sound ones, never
+// hidden and never dressed up. Under each alert's source, one number says how close the passage
+// was to the form: the one visible trace of retrieval. `npm run try-retrieval` prints the whole table.
 import { useState } from 'react'
-import { loadPassage, type Alert, type PassageText, type RulesResult, type SentRule } from './rules'
+import type { Alert, RulesResult, SentRule } from './rules'
 
 type Props = {
   result?: RulesResult // the last answer for this visit, if there is one
@@ -25,7 +25,6 @@ export function RulesCard({ result, error, busy }: Props) {
       {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Searching the clinic documents, then asking the model which rules apply.</p>}
       {error && !busy && <p className="notice error">{error}</p>}
       {result && !busy && <Outcome result={result} />}
-      {result && !busy && result.outcome !== 'nothing_to_check' && <SearchDetail result={result} />}
       {result && !busy && result.usage && (
         <small>
           {result.usage.inputTokens} tokens in · {result.usage.outputTokens} tokens out
@@ -38,7 +37,7 @@ export function RulesCard({ result, error, busy }: Props) {
   )
 }
 
-/** The three outcomes, told apart in words: nothing to search, nothing close, and the checked alerts. */
+/** The two outcomes, told apart in words: nothing to search, and the checked alerts. */
 function Outcome({ result }: { result: RulesResult }) {
   if (result.outcome !== 'checked') return <p className="muted">{result.message}</p>
   return (
@@ -80,74 +79,16 @@ function AlertItem({ alert, rule }: { alert: Alert; rule?: SentRule }) {
   )
 }
 
-/** The section name, and when the rule was sent, a link that opens its full text. */
+/** The section name with its similarity, and when the rule was sent, a click shows its full text. */
 function SourceLink({ alert, rule }: { alert: Alert; rule?: SentRule }) {
-  const [passage, setPassage] = useState<PassageText | null>(null)
   const [open, setOpen] = useState(false)
-  const [failed, setFailed] = useState('')
   if (!rule) return <em>{alert.source.section}</em>
-  async function toggle() {
-    if (!open && !passage) {
-      try {
-        setPassage(await loadPassage(rule!.passageId))
-      } catch (e) {
-        setFailed((e as Error).message)
-      }
-    }
-    setOpen((o) => !o)
-  }
   return (
     <>
-      <button type="button" className="link" onClick={toggle}>{alert.source.section}</button>
-      {open && failed && <span className="notice error">{failed}</span>}
-      {open && passage && <blockquote className="rule-text">{passage.text}</blockquote>}
+      <button type="button" className="link" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{alert.source.section}</button>
+      {` · similarity ${rule.score.toFixed(2)}`}
+      {rule.foundBy.length > 0 && ` · found by ${rule.foundBy.join(', ')}`}
+      {open && <blockquote className="rule-text">{rule.text}</blockquote>}
     </>
-  )
-}
-
-/** How the rules were found: the lines searched, and every passage with its best score, sent or not. */
-function SearchDetail({ result }: { result: RulesResult }) {
-  const [open, setOpen] = useState(false)
-  const { search, rules } = result
-  return (
-    <div className="rules-search">
-      <button type="button" className="link" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        {open ? 'Hide' : 'Show'} how the rules were found
-      </button>
-      {open && (
-        <>
-          <p className="muted">
-            Each line of the form became one query, embedded and compared with every passage of the clinic documents
-            by cosine similarity. The closest passages for each line were sent to the model as rules; {rules.length} in all.
-          </p>
-          <h3>Searched for</h3>
-          <ul className="rules-queries">
-            {search.queries.map((q, i) => <li key={i}><strong>{q.label}</strong> <q>{q.text}</q></li>)}
-          </ul>
-          <h3>Passages compared, closest first</h3>
-          <div className="usage-scroll">
-            <table className="usage-table">
-              <thead>
-                <tr><th>Document</th><th>Section</th><th className="num">Similarity</th><th>Found by</th><th>Sent</th></tr>
-              </thead>
-              <tbody>
-                {search.compared.map((c) => {
-                  const sent = rules.find((r) => r.passageId === c.passageId)
-                  return (
-                    <tr key={c.passageId} className={c.sent ? 'sent' : undefined}>
-                      <td>{c.document}</td>
-                      <td>{c.section}</td>
-                      <td className="num">{c.score.toFixed(3)}</td>
-                      <td>{sent ? sent.foundBy.join(', ') : ''}</td>
-                      <td>{c.sent ? 'Yes' : ''}</td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </div>
   )
 }

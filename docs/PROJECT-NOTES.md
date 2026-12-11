@@ -323,32 +323,41 @@ about this patient" (Latest) were published the same day.
 
 **Next.** Week 6 (retrieval): plan first. The Week 4 and Week 5 guides (Claude Doc) are still to write.
 
-## State as of December 10, 2026
+## State as of December 10, 2026 (evening): Week 6 half-way through a simplification
 
-Week 6 was planned (two plans: grounding the chat, then, at Husam's direction, a button on the form
-with the chat left as Week 5) and built the same day on the work computer, from the plan in
-`From Claude Code\Week06_Plan_from_Claude_Code.md` in the shared Google Drive folder, where every
-course file now goes. The build is described in the release table above and in the README's "This
-version" section. No Gemini key is saved on the work computer, so the embedding model name, the
-request shape and the free tier were read from Google's pages and not confirmed by a call during
-the build; Husam tested with his own key from the browser pane. `MIN_SIMILARITY` stays 0 until
-`npm run try-retrieval` is run with a key and the two numbers it prints are written beside the
-constant. The tag and release follow Husam's approval of the build.
+Week 6 was planned three times on December 10 and built twice. The first build, f020ce1 "Week 6:
+Check against clinic rules", had splitting with overlap, a `passages` table in SQLite, an Index
+documents button, a Rules per query control and a search-detail table. Husam judged it too complex
+for students and approved a simpler plan (`From Claude Code\Week06_Plan_from_Claude_Code.md`, third
+version; the built plan is kept beside it as superseded). The second commit, pushed the same
+evening so Husam can test from home, holds the **server side of the simpler design, done**, and the
+**page only trimmed to match**:
 
-**Next.** Week 7 (the model reads the scan into the form, tools; the Week 6 check run on its own
-for a new patient). The Week 4, 5 and 6 guides (Claude Doc) are still to write.
+- Done: one passage per `##` section (`passages.ts`, 29 passages); `retrieval.ts` = `cosine` +
+  `topPassages`, always the 4 closest over the whole form (`RULES_SENT`); the index is the committed
+  file `server/documents/clinic-index.json` (written by `npm run index-documents`, read by
+  `clinicIndex.ts`, re-read when the file changes); the `passages` table, `documentIndex.ts`, the
+  three index routes and `rulesPerQuery` are gone; a new `POST /api/scans/:formId` (`scanUpload.ts`)
+  attaches a scan to an existing visit; the Clinic rules card shows each alert's source with its
+  similarity and the section's text on a click; the Settings panel shows Key, Model and Test
+  connection only (the Week 4 and 5 selects are kept in the file inside `{false && …}`). 104 tests.
+- **First keyed run, all good** (work computer, Husam's key): `index-documents` 29 × 768 in one
+  call, 2672 tokens, 0.9 s; `try-retrieval` 13 of 13 expected sections first (hit scores 0.599 to
+  0.826, the two no-match lines peak at 0.66 to 0.68); Grace Lindqvist 2 alerts (*The penicillin
+  family*, *Antibiotics started elsewhere*), Walter Osei 2 (*Water pills…*, *Missed doses…*), Tom
+  Whitfield 1 (*Blood thinners after a fall or injury*), every check passing; Kevin Doyle *nothing
+  to check*. A check costs about 2,300 tokens in and 3,800 out (3,400 of them thinking), 7 to 11 s,
+  plus 100 to 140 tokens for Find rules.
+- **Not done, next for whoever continues (home computer):** the tabbed page layout from the plan
+  (a small Upload scan button in the header using the new route; the form always visible; the
+  button row Review intake, Check against clinic rules, Summarize intake, Ask about this patient; one
+  tabbed panel Intake review / Clinic rules (count) / Assistant summary / Ask about this patient /
+  Scanned form; Show scan and Hide scan removed; `src/components/Tabs.tsx`); the README rewrite for
+  the simpler design (the README still describes f020ce1: 17 routes, the table, the button, 108
+  tests); the demo notes rewrite with the layout note; `about.ts` layout sentence; the Change Notes
+  entry; then the `week-6` tag and release after Husam approves.
 
-**Open.**
-
-- The Week 4 and Week 5 guides (Claude Doc).
-- The Project 1 brief corrections, for the content chat to apply to the text and the .docx.
-- Project 3 replacing the capstone: the slides, syllabus and Canvas, for the content chat; the
-  shape of Project 3 (menu, required parts, proposal date) for Husam to decide.
-- The Week 1 to 4 decks and guides, to be redone from the new tags by the content chat.
-- A git stash on the home computer holds the December 5 Week 4 label rename (measured worse than
-  urgent / soon / routine); it is not to be applied.
-
-
+**Next.** Finish the Week 6 page (above), docs, tag. Then Week 7.
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

@@ -10,6 +10,6 @@ export const ABOUT = {
     'intake (Week 4), Ask about this patient (Week 5), and Check against clinic rules, new this ' +
     'week: the form\u2019s own medications, allergies and notes are searched against the clinic\u2019s two ' +
     'documents, the closest passages go to the model as rules, and each alert names its source and ' +
-    'quotes words that code has checked against the form and the rule. The documents are indexed ' +
-    'once, in Settings. Everything runs on this computer.',
+    'quotes words that code has checked against the form and the rule. The documents\u2019 embeddings ' +
+    'ship with the app as one JSON file. Everything runs on this computer.',
 }

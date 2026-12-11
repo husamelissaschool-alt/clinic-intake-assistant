@@ -19,14 +19,8 @@ export type Alert = {
   reason?: string
 }
 
-/** One rule that was sent to the model: which passage, where from, how close, and which lines of the form found it. */
-export type SentRule = Source & { passageId: number; score: number; foundBy: string[] }
-
-/** The search detail: the exact text embedded for each line of the form, and every passage compared. */
-export type Search = {
-  queries: { label: string; text: string; kind: 'medication' | 'allergy' | 'note' }[]
-  compared: (Source & { passageId: number; score: number; sent: boolean })[]
-}
+/** One rule that was sent to the model: where from, its words, how close, and which lines of the form found it. */
+export type SentRule = Source & { text: string; score: number; foundBy: string[] }
 
 /** The numbers under the card. `finding` is the embedding call; `usage` the model call. */
 type Numbers = {
@@ -37,17 +31,15 @@ type Numbers = {
 }
 
 /**
- * What the page gets back. Three outcomes: the form had nothing to search for (no call was made);
- * no passage was close to anything on the form (the search ran, the model was not asked); or the
- * model was asked and the alerts, checked one by one, are here, possibly an empty list.
+ * What the page gets back. Two outcomes: the form had nothing to search for (no call was made), or
+ * the model was asked and the alerts, checked one by one, are here, possibly an empty list.
  */
 export type RulesResult = Numbers & {
-  outcome: 'nothing_to_check' | 'nothing_close' | 'checked'
+  outcome: 'nothing_to_check' | 'checked'
   message?: string
   note?: string
   alerts: Alert[]
   rules: SentRule[]
-  search: Search
 }
 
 /** Asks the server to check one visit's form against the clinic rules. Throws a short, safe message on failure. */
@@ -67,14 +59,4 @@ export async function requestRulesCheck(visit: IntakeFormRow): Promise<RulesResu
     throw new Error(typeof data?.error === 'string' ? data.error : 'The assistant could not be reached. Try again in a moment.')
   }
   return data as RulesResult
-}
-
-/** One passage of the clinic documents, for the nurse to read a source in full. */
-export type PassageText = Source & { id: number; position: number; text: string }
-
-export async function loadPassage(id: number): Promise<PassageText> {
-  const response = await fetch(`/api/passages/${id}`)
-  const data = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(typeof data?.error === 'string' ? data.error : 'Could not load the passage.')
-  return data as PassageText
 }

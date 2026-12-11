@@ -126,25 +126,3 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 );
 CREATE INDEX IF NOT EXISTS chat_messages_form ON chat_messages (form_id);
 -- ── end Week 5 ──────────────────────────────────────────────────────────────────────────────────
-
--- ── Week 6 ──────────────────────────────────────────────────────────────────────────────────────
--- The clinic documents, split into passages, each with its vector: the index for Check against
--- clinic rules. The vector is a JSON list of numbers in an ordinary text column: no extension, no
--- vector database; a few dozen passages are compared in a loop (retrieval.ts). The model and the
--- size that made each vector are stored beside it, because vectors from two models cannot be
--- compared. The table is empty in a fresh copy of the app: indexing needs the student's own key,
--- so it runs when asked (Settings, or npm run index-documents). db.ts also creates this table on
--- an existing database.
-CREATE TABLE IF NOT EXISTS passages (
-  id INTEGER PRIMARY KEY,
-  document TEXT NOT NULL,                     -- the document's title, its first "# " line
-  section TEXT NOT NULL,                      -- the "## " heading the passage sits under
-  position INTEGER NOT NULL,                  -- the piece's number within the section, 0 first
-  text TEXT NOT NULL,
-  text_hash TEXT NOT NULL,                    -- so an unchanged passage is not embedded again
-  vector TEXT NOT NULL,                       -- JSON list of numbers
-  model TEXT NOT NULL,                        -- the embedding model that made the vector
-  dimensions INTEGER NOT NULL,                -- how many numbers the vector has
-  indexed_at TEXT NOT NULL                    -- ISO 8601
-);
--- ── end Week 6 ──────────────────────────────────────────────────────────────────────────────────
