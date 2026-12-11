@@ -64,12 +64,13 @@ What Week 6 adds:
 
 ### The page is laid out differently from this week
 
-By Week 5 the assistant's cards stacked above the form took most of the window. From Week 6 the
-form is the one fixed panel, always on screen. Under it, the row of buttons: **Review intake**,
-**Check against clinic rules**, **Summarize intake**, **Ask about this patient**. Under the
-buttons, one tabbed panel: **Intake review**, **Clinic rules**, **Assistant summary**, **Ask about
-this patient**, **Scanned form**. Pressing a button fills its tab and opens it; a tab says what it
-holds (*Intake review · urgent*, *Clinic rules (2)*, a dot on *Scanned form*). The scan preview
+By Week 5 the assistant's cards stacked above the form took most of the window. From Week 6 one
+tabbed panel holds everything: **Intake form** (the first tab, open when a patient is selected),
+**Intake review**, **Clinic rules**, **Assistant summary**, **Ask about this patient**, **Scanned
+form**. Above it, the row of buttons: **Review intake**, **Check against clinic rules**,
+**Summarize intake**, **Ask about this patient**. Pressing a button fills its tab and opens it; a
+tab says what it holds (the visit's date on *Intake form*, *Intake review · urgent*, *Clinic rules
+(2)*, a dot on *Scanned form*). The scan preview
 lives in its tab, so the Show scan and Hide scan buttons are gone. The Settings panel shows the
 key, the model and Test connection; the Week 4 and 5 teaching controls (Prompt version, History
 sent) no longer show, and the server uses their defaults, version 4 and all of the history.

@@ -37,17 +37,20 @@ function Checked({ items, none = 'None checked' }: { items: string[]; none?: str
 }
 
 /** The intake form exactly as the patient filled it in. `visit` is one of the patient's forms. */
-export function IntakeForm({ patient, visit }: { patient: Patient; visit: IntakeFormRow }) {
+/** `inTab` (Week 6): inside the tabbed panel the tab is the heading, so the card wrapper and its head are left out. */
+export function IntakeForm({ patient, visit, inTab }: { patient: Patient; visit: IntakeFormRow; inTab?: boolean }) {
   const f = visit
   const c = patient.emergency_contact
   const a = patient.address
   const addressLine = [a.street, [a.city, a.state].filter(Boolean).join(', '), a.zip].filter(Boolean).join(' · ')
   return (
-    <div className="card form">
-      <div className="card-head">
-        <h2>Intake form</h2>
-        <span className="muted">{longDate(f.visit_date)}</span>
-      </div>
+    <div className={inTab ? 'form in-tab' : 'card form'}>
+      {!inTab && (
+        <div className="card-head">
+          <h2>Intake form</h2>
+          <span className="muted">{longDate(f.visit_date)}</span>
+        </div>
+      )}
 
       <Section title="Patient">
         <Field label="Name">{patient.first_name} {patient.middle_initial && `${patient.middle_initial}. `}{patient.last_name}</Field>

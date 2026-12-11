@@ -13,8 +13,8 @@
 // Week 6 adds the Check against clinic rules button and its card, between Week 6 markers. The page
 // sends one id; the server searches its index of the clinic documents and asks the model.
 // Week 6 also changes the layout: by Week 5 the assistant's cards stacked above the form took most
-// of the window. Now the form is the one fixed panel, the buttons sit in a row under it, and every
-// card lives in a tab of one tabbed panel (Tabs.tsx). Pressing a button fills its tab and opens it.
+// of the window. Now one tabbed panel (Tabs.tsx) holds everything, the intake form as its first tab,
+// with the buttons in a row above it. Pressing a button fills its tab and opens it.
 // The scan moved into a tab too, so Show scan and Hide scan are gone, and a small Upload scan button
 // in the header attaches a scan to a visit that has none.
 import { useEffect, useRef, useState } from 'react'
@@ -54,7 +54,7 @@ import { shortDate } from './lib/format'
 import type { IntakeFormRow, Patient } from './lib/types'
 
 /** Week 6: the tabs of the panel under the form. */
-type TabId = 'review' | 'rules' | 'summary' | 'chat' | 'scan'
+type TabId = 'form' | 'review' | 'rules' | 'summary' | 'chat' | 'scan'
 
 export default function App() {
   const [patients, setPatients] = useState<Patient[]>([])
@@ -62,7 +62,7 @@ export default function App() {
   // Which of the selected patient's visits is on screen: 0 is the newest.
   const [visitIndex, setVisitIndex] = useState(0)
   // ── Week 6: which tab of the panel under the form is open. Pressing a button opens its tab.
-  const [tab, setTab] = useState<TabId>('review')
+  const [tab, setTab] = useState<TabId>('form')
   // The Ask about this patient button: each press moves the cursor into the question box.
   const [askFocus, setAskFocus] = useState(0)
   // Upload scan on a patient's page: the hidden file input and the id of the visit being uploaded to.
@@ -245,6 +245,7 @@ export default function App() {
   const reviewLabel = review?.kind === 'structured' && review.label && (labelDecisions[visit!.id] ?? 'open') !== 'aside' ? review.label.urgency : undefined
   const rules = visit ? rulesResults[visit.id] : undefined
   const tabs: Tab<TabId>[] = visit ? [
+    { id: 'form', label: 'Intake form', detail: shortDate(visit.visit_date) },
     { id: 'review', label: 'Intake review', detail: reviewLabel && `· ${reviewLabel}`, busy: reviewBusyId === visit.id },
     { id: 'rules', label: 'Clinic rules', detail: rules?.outcome === 'checked' ? `(${rules.alerts.length})` : undefined, busy: rulesBusyId === visit.id },
     { id: 'summary', label: 'Assistant summary', busy: busyId === visit.id },
@@ -333,8 +334,6 @@ export default function App() {
               />
               {/* ── end Week 6 */}
               <VisitTabs visits={selected.visits} selected={visitIndex} onSelect={setVisitIndex} />
-              {/* The form: the one panel that is always on screen. */}
-              <IntakeForm patient={selected} visit={visit} />
               {/* ── Week 2: the note when there is no key. */}
               {noKey && (
                 <p className="notice">
@@ -344,7 +343,8 @@ export default function App() {
                 </p>
               )}
               {/* ── end Week 2 */}
-              {/* ── Week 6: the row of buttons, under the form. Each fills its tab and opens it. Without a
+              {/* ── Week 6: the row of buttons, above the tabbed panel so it is in reach from any tab. Each
+                  fills its tab and opens it. Without a
                   key there is nothing to call, so the three that call the model are off and the note above
                   says why. Nothing on screen should look like it works when it cannot. */}
               <div className="button-row" aria-label="Assistant">
@@ -369,6 +369,7 @@ export default function App() {
               {/* The tabbed panel. Each card is kept per visit, so a visit tab shows that visit's answers.
                   An empty tab says which button fills it. */}
               <Tabs tabs={tabs} selected={tab} onSelect={setTab}>
+                {tab === 'form' && <IntakeForm patient={selected} visit={visit} inTab />}
                 {tab === 'review' && (
                   reviews[visit.id] || reviewErrors[visit.id] || reviewBusyId === visit.id ? (
                     <ReviewCard

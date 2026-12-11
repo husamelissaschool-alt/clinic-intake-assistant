@@ -11,7 +11,7 @@ export const ABOUT = {
     'week: the form\u2019s own medications, allergies and notes are searched against the clinic\u2019s two ' +
     'documents, the closest passages go to the model as rules, and each alert names its source and ' +
     'quotes words that code has checked against the form and the rule. The documents\u2019 embeddings ' +
-    'ship with the app as one JSON file. The page is laid out differently from this week: the form ' +
-    'is the one fixed panel and the assistant\u2019s cards share a tabbed panel under it, because they were ' +
-    'taking up too much of the window. Everything runs on this computer.',
+    'ship with the app as one JSON file. The page is laid out differently from this week: one tabbed ' +
+    'panel holds the form and the assistant\u2019s cards, because stacked cards were taking up too much ' +
+    'of the window. Everything runs on this computer.',
 }
