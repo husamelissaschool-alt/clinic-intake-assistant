@@ -13,8 +13,8 @@
 // Week 6 adds the Check against clinic rules button and its card, between Week 6 markers. The page
 // sends one id; the server searches its index of the clinic documents and asks the model.
 // Week 6 also changes the layout: by Week 5 the assistant's cards stacked above the form took most
-// of the window. Now one tabbed panel (Tabs.tsx) holds everything, the intake form as its first tab,
-// and each tab that calls the model carries its own button at the top.
+// of the window. Now one tabbed panel (Tabs.tsx) holds everything, the intake form as its first tab
+// with the row of visits above it, and each tab that calls the model carries its own button at the top.
 // The scan moved into a tab too, so Show scan and Hide scan are gone, and a small Upload scan button
 // in the header attaches a scan to a visit that has none.
 import { useEffect, useRef, useState } from 'react'
@@ -328,7 +328,6 @@ export default function App() {
                 }
               />
               {/* ── end Week 6 */}
-              <VisitTabs visits={selected.visits} selected={visitIndex} onSelect={setVisitIndex} />
               {/* ── Week 2: the note when there is no key. */}
               {noKey && (
                 <p className="notice">
@@ -344,7 +343,14 @@ export default function App() {
                   should look like it works when it cannot. Each card is kept per visit, so a visit tab shows
                   that visit's answers. The chat tab's button is the Ask button of its question box. */}
               <Tabs tabs={tabs} selected={tab} onSelect={setTab}>
-                {tab === 'form' && <IntakeForm patient={selected} visit={visit} inTab />}
+                {tab === 'form' && (
+                  <>
+                    {/* The row of visits sits above the form, since it chooses which form is shown. Every
+                        other tab follows the visit chosen here. */}
+                    <VisitTabs label="Visits" visits={selected.visits} selected={visitIndex} onSelect={setVisitIndex} />
+                    <IntakeForm patient={selected} visit={visit} inTab />
+                  </>
+                )}
                 {tab === 'review' && (
                   <div className="tab-actions">
                     {/* Week 4's button. */}

@@ -70,7 +70,8 @@ button { font: inherit; cursor: pointer; }
 .head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
 /* The row of visits: today first, then the earlier ones. */
-.visit-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.visit-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.visit-tabs-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-right: 4px; }
 .visit-tab { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; }
 .visit-tab:hover { background: var(--bg); }
 .visit-tab.selected { border-color: var(--blue); background: var(--tint); color: var(--blue); }
@@ -265,6 +266,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .tab-panel { padding: 18px 24px 20px; }
 .tab-panel > .muted { margin: 2px 0; }
 .form.in-tab .form-section:first-child { margin-top: 0; }
+.tab-panel > .visit-tabs { margin-bottom: 16px; }
 .summary.in-tab { border: none; padding: 0; }
 .card-head.end { justify-content: flex-end; margin-bottom: 6px; }
 .scan.in-tab { position: static; max-height: none; padding: 0; border: none; }

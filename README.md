@@ -65,8 +65,9 @@ What Week 6 adds:
 ### The page is laid out differently from this week
 
 By Week 5 the assistant's cards stacked above the form took most of the window. From Week 6 one
-tabbed panel holds everything: **Intake form** (the first tab, open when a patient is selected),
-**Intake review**, **Clinic rules**, **Assistant summary**, **Ask about this patient**, **Scanned
+tabbed panel holds everything: **Intake form** (the first tab, open when a patient is selected,
+with the row of visits, labelled *Visits*, above the form; the other tabs follow the visit chosen
+there), **Intake review**, **Clinic rules**, **Assistant summary**, **Ask about this patient**, **Scanned
 form**. Each tab that calls the model carries its own button at the top, shown before there is a
 result: **Review intake** in Intake review, **Check against clinic rules** in Clinic rules,
 **Summarize intake** in Assistant summary, and the question box with its **Ask** button in Ask
