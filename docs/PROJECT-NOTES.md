@@ -330,9 +330,14 @@ splitting with overlap, a `passages` table, an Index documents button, a Rules p
 and a search-detail table; Husam judged it too complex for students and approved a simpler plan
 (`From Claude Code\Week06_Plan_from_Claude_Code.md`, third version; the built plan is kept beside
 it as superseded). bde9502 brought the server to the simple design; the commit after it brought the
-page: the tabbed layout (Upload scan in the header, the form always visible, the button row, one
-tabbed panel with counts, Show/Hide scan gone, `src/components/Tabs.tsx`), the README rewrite, and
-the demo notes. The design now: one passage per `##` section (29), the index as the committed file
+page: the tabbed layout (Upload scan in the header, one tabbed panel with counts, Show/Hide scan
+gone, `src/components/Tabs.tsx`), the README rewrite, and the demo notes. Three layout changes
+followed the tag at Husam's request on December 11: the intake form became the first tab (b395c16),
+the button row went, each button now at the top of the tab it fills (a4eafe0), and the row of
+visits moved into the Intake form tab with a *Visits* label, the other tabs following the visit
+chosen there (5400458). The README rewrite in f0aedda had accidentally repeated its last sections
+(the file grew from 633 to 926 lines); a4eafe0 removed the repeat. Husam then had the `week-6` tag
+moved to the final layout commit and the release republished. The design now: one passage per `##` section (29), the index as the committed file
 `server/documents/clinic-index.json`, cosine plus always the four closest (`RULES_SENT`), no
 controls, `POST /api/scans/:formId`, Settings showing Key, Model and Test connection only (the Week
 4 and 5 selects are kept in the file inside `{false && …}`; the server still honors a saved value).
