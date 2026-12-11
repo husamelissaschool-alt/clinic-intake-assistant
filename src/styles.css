@@ -254,7 +254,8 @@ body.resizing { user-select: none; cursor: ns-resize; }
 /* ── end Week 5 ── */
 /* ── Week 6: the layout. The form is the one fixed panel; the buttons sit in a row under it; the
    assistant's cards share one tabbed panel. ── */
-.button-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.tab-actions { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.tab-actions .muted { font-size: 14px; }
 .tabs-card { padding: 0; overflow: hidden; border: 1.5px solid var(--tint-line); }
 .tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: var(--bg); }
 .tab { display: inline-flex; align-items: center; gap: 6px; padding: 12px 18px; border: none; border-bottom: 2.5px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; }

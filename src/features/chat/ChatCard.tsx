@@ -27,8 +27,6 @@ type Props = {
   // ── Week 6 ───────────────────────────────────────────────────────────────────────────────────
   /** True inside the tabbed panel, where the tab is the heading and the panel is the card. */
   inTab?: boolean
-  /** Changes each time the Ask about this patient button is pressed: the cursor moves into the question box. */
-  focusKey?: number
   // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
 }
 
@@ -48,7 +46,7 @@ function savedHeight(): number {
   return saved ? clampHeight(saved) : LOG_HEIGHT.start
 }
 
-export function ChatCard({ formId, noKey, inTab, focusKey }: Props) {
+export function ChatCard({ formId, noKey, inTab }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loadError, setLoadError] = useState('')
   const [question, setQuestion] = useState('')
@@ -58,11 +56,11 @@ export function ChatCard({ formId, noKey, inTab, focusKey }: Props) {
   const [confirming, setConfirming] = useState(false) // Start over asks first, inside the card
   const [logHeight, setLogHeight] = useState(savedHeight)
   const logRef = useRef<HTMLDivElement>(null)
-  // ── Week 6: the Ask about this patient button puts the cursor in the question box.
+  // ── Week 6: inside its tab, the question box takes the cursor when the tab opens.
   const inputRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    if (focusKey) inputRef.current?.focus()
-  }, [focusKey])
+    if (inTab) inputRef.current?.focus()
+  }, [inTab])
   // ── end Week 6
   const questions = messages.filter((m) => m.role === 'nurse').length
 

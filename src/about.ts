@@ -12,6 +12,6 @@ export const ABOUT = {
     'documents, the closest passages go to the model as rules, and each alert names its source and ' +
     'quotes words that code has checked against the form and the rule. The documents\u2019 embeddings ' +
     'ship with the app as one JSON file. The page is laid out differently from this week: one tabbed ' +
-    'panel holds the form and the assistant\u2019s cards, because stacked cards were taking up too much ' +
-    'of the window. Everything runs on this computer.',
+    'panel holds the form and the assistant\u2019s cards, each with its button, because stacked cards ' +
+    'were taking up too much of the window. Everything runs on this computer.',
 }

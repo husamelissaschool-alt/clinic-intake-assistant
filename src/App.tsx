@@ -14,7 +14,7 @@
 // sends one id; the server searches its index of the clinic documents and asks the model.
 // Week 6 also changes the layout: by Week 5 the assistant's cards stacked above the form took most
 // of the window. Now one tabbed panel (Tabs.tsx) holds everything, the intake form as its first tab,
-// with the buttons in a row above it. Pressing a button fills its tab and opens it.
+// and each tab that calls the model carries its own button at the top.
 // The scan moved into a tab too, so Show scan and Hide scan are gone, and a small Upload scan button
 // in the header attaches a scan to a visit that has none.
 import { useEffect, useRef, useState } from 'react'
@@ -63,8 +63,6 @@ export default function App() {
   const [visitIndex, setVisitIndex] = useState(0)
   // ── Week 6: which tab of the panel under the form is open. Pressing a button opens its tab.
   const [tab, setTab] = useState<TabId>('form')
-  // The Ask about this patient button: each press moves the cursor into the question box.
-  const [askFocus, setAskFocus] = useState(0)
   // Upload scan on a patient's page: the hidden file input and the id of the visit being uploaded to.
   const scanInput = useRef<HTMLInputElement>(null)
   const [scanBusyId, setScanBusyId] = useState<number | null>(null)
@@ -103,7 +101,6 @@ export default function App() {
 
   /** Runs when the nurse clicks Summarize. Asks the server and keeps the answer for this visit. */
   async function summarize(visit: IntakeFormRow) {
-    setTab('summary') // Week 6: the answer appears in its tab
     setBusyId(visit.id)
     setSummaryErrors((all) => ({ ...all, [visit.id]: '' })) // clear the last error, if any
     try {
@@ -128,7 +125,6 @@ export default function App() {
 
   /** Runs when the nurse clicks Review intake. One request; the server chooses the prompt version. */
   async function reviewIntake(visit: IntakeFormRow) {
-    setTab('review') // Week 6: the answer appears in its tab
     setReviewBusyId(visit.id)
     setReviewErrors((all) => ({ ...all, [visit.id]: '' }))
     setLabelDecisions((all) => ({ ...all, [visit.id]: 'open' })) // a new answer is a new suggestion
@@ -151,7 +147,6 @@ export default function App() {
 
   /** Runs when the nurse clicks Check against clinic rules. One request with one id. */
   async function checkRules(visit: IntakeFormRow) {
-    setTab('rules')
     setRulesBusyId(visit.id)
     setRulesErrors((all) => ({ ...all, [visit.id]: '' }))
     try {
@@ -343,33 +338,24 @@ export default function App() {
                 </p>
               )}
               {/* ── end Week 2 */}
-              {/* ── Week 6: the row of buttons, above the tabbed panel so it is in reach from any tab. Each
-                  fills its tab and opens it. Without a
-                  key there is nothing to call, so the three that call the model are off and the note above
-                  says why. Nothing on screen should look like it works when it cannot. */}
-              <div className="button-row" aria-label="Assistant">
-                {/* Week 4's button. */}
-                <button type="button" className="primary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => reviewIntake(visit)}>
-                  {reviews[visit.id] ? 'Review again' : 'Review intake'}
-                </button>
-                {/* Week 6's button. */}
-                <button type="button" className="secondary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => checkRules(visit)}>
-                  {rulesResults[visit.id] ? 'Check again' : 'Check against clinic rules'}
-                </button>
-                {/* Week 2's button. */}
-                <button type="button" className="secondary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => summarize(visit)}>
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM5 14l.7 2 2 .7-2 .7L5 19l-.7-1.9-2-.7 2-.7L5 14z"/></svg>
-                  {summaries[visit.id] ? 'Summarize again' : 'Summarize intake'}
-                </button>
-                {/* Week 5's card: the button opens its tab and puts the cursor in the question box. */}
-                <button type="button" className="secondary" onClick={() => { setTab('chat'); setAskFocus((n) => n + 1) }}>
-                  Ask about this patient
-                </button>
-              </div>
-              {/* The tabbed panel. Each card is kept per visit, so a visit tab shows that visit's answers.
-                  An empty tab says which button fills it. */}
+              {/* ── Week 6: the tabbed panel. Each tab that calls the model carries its own button at the
+                  top, shown before there is a result, so the tab says what it is for. Without a key there
+                  is nothing to call, so the buttons are off and the note above says why. Nothing on screen
+                  should look like it works when it cannot. Each card is kept per visit, so a visit tab shows
+                  that visit's answers. The chat tab's button is the Ask button of its question box. */}
               <Tabs tabs={tabs} selected={tab} onSelect={setTab}>
                 {tab === 'form' && <IntakeForm patient={selected} visit={visit} inTab />}
+                {tab === 'review' && (
+                  <div className="tab-actions">
+                    {/* Week 4's button. */}
+                    <button type="button" className="primary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => reviewIntake(visit)}>
+                      {reviews[visit.id] ? 'Review again' : 'Review intake'}
+                    </button>
+                    {!reviews[visit.id] && !reviewErrors[visit.id] && reviewBusyId !== visit.id && (
+                      <span className="muted">The assistant reads this form for what the nurse should see first.</span>
+                    )}
+                  </div>
+                )}
                 {tab === 'review' && (
                   reviews[visit.id] || reviewErrors[visit.id] || reviewBusyId === visit.id ? (
                     <ReviewCard
@@ -380,19 +366,42 @@ export default function App() {
                       decision={labelDecisions[visit.id] ?? 'open'}
                       onDecide={(d) => setLabelDecisions((all) => ({ ...all, [visit.id]: d }))}
                     />
-                  ) : <p className="muted">Press Review intake to have the assistant read this form for what the nurse should see first.</p>
+                  ) : null
+                )}
+                {tab === 'rules' && (
+                  <div className="tab-actions">
+                    {/* Week 6's button. */}
+                    <button type="button" className="primary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => checkRules(visit)}>
+                      {rulesResults[visit.id] ? 'Check again' : 'Check against clinic rules'}
+                    </button>
+                    {!rulesResults[visit.id] && !rulesErrors[visit.id] && rulesBusyId !== visit.id && (
+                      <span className="muted">Compares this form with the clinic's documents.</span>
+                    )}
+                  </div>
                 )}
                 {tab === 'rules' && (
                   rulesResults[visit.id] || rulesErrors[visit.id] || rulesBusyId === visit.id ? (
                     <RulesCard inTab result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} />
-                  ) : <p className="muted">Press Check against clinic rules to compare this form with the clinic's documents.</p>
+                  ) : null
+                )}
+                {tab === 'summary' && (
+                  <div className="tab-actions">
+                    {/* Week 2's button. */}
+                    <button type="button" className="primary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => summarize(visit)}>
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM5 14l.7 2 2 .7-2 .7L5 19l-.7-1.9-2-.7 2-.7L5 14z"/></svg>
+                      {summaries[visit.id] ? 'Summarize again' : 'Summarize intake'}
+                    </button>
+                    {!summaries[visit.id] && !summaryErrors[visit.id] && busyId !== visit.id && (
+                      <span className="muted">Four lines about this visit.</span>
+                    )}
+                  </div>
                 )}
                 {tab === 'summary' && (
                   summaries[visit.id] || summaryErrors[visit.id] || busyId === visit.id ? (
                     <SummaryCard inTab summary={summaries[visit.id]} error={summaryErrors[visit.id]} busy={busyId === visit.id} />
-                  ) : <p className="muted">Press Summarize intake for four lines about this visit.</p>
+                  ) : null
                 )}
-                {tab === 'chat' && <ChatCard key={visit.id} inTab formId={visit.id} noKey={noKey} focusKey={askFocus} />}
+                {tab === 'chat' && <ChatCard key={visit.id} inTab formId={visit.id} noKey={noKey} />}
                 {tab === 'scan' && (
                   visit.scan_file ? (
                     <ScanPane
