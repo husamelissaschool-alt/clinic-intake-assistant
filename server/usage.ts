@@ -22,6 +22,13 @@ export type Feature =
   // so the panel shows the cost of a conversation growing turn by turn.
   | 'Ask about this patient'
   // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 6 ───────────────────────────────────────────────────────────────────────────────────
+  // Three names for one feature. The two embedding calls get their own, so the panel shows what
+  // indexing cost once and what finding the rules costs on every check, apart from the model call.
+  | 'Index documents' // one row per batch of passages embedded
+  | 'Find rules' // one row per check: every query of the form, in one batch
+  | 'Check against clinic rules' // the model call that reads the form and the rules
+  // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
 
 /** How a call ended. A short code in the database; outcomeLabel() turns it into words. */
 export type Outcome =
@@ -38,7 +45,7 @@ export type Outcome =
 export type UsageRecord = {
   at: string // when the call started, ISO 8601
   feature: Feature
-  model: string // the model that was asked
+  model: string // the model that was asked; for an embedding call, the embedding model
   inputTokens: number
   outputTokens: number
   seconds: number // from the first attempt to the final answer, pauses included, measured on the server

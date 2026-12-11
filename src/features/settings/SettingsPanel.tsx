@@ -12,6 +12,9 @@
 // Week 4 adds a teaching control: which of the four review prompts the Review intake button uses.
 // It is a setting saved on the server, like the model name; the page never sends a prompt. Its
 // changes sit between Week 4 markers. Week 5 adds a second one, History sent, between Week 5 markers.
+//
+// Week 6 adds a Clinic documents section (the state of the index and the Index documents button) and
+// a third teaching control, Rules per query, between Week 6 markers.
 import { ABOUT } from '../../about'
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState, type FormEvent } from 'react'
@@ -23,6 +26,9 @@ import { testConnection } from './settings'
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
 import type { ChatHistory } from './settings'
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+import { indexDocuments, loadDocuments, type DocumentsInfo, type IndexReport } from '../documents/documents'
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 
 type Props = {
   onClose: () => void
@@ -67,6 +73,42 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
   }, [info])
   const historyChanged = info !== null && history !== info.chatHistory
   // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 6 ───────────────────────────────────────────────────────────────────────────────────
+  const [perQuery, setPerQuery] = useState(info?.rulesPerQuery ?? 2)
+  useEffect(() => {
+    if (info) setPerQuery(info.rulesPerQuery)
+  }, [info])
+  const perQueryChanged = info !== null && perQuery !== info.rulesPerQuery
+
+  // The clinic documents: what the index holds, loaded when the panel opens, and the last run's report.
+  const [documents, setDocuments] = useState<DocumentsInfo | null>(null)
+  const [indexing, setIndexing] = useState<{ state: 'idle' | 'running' | 'done' | 'error'; text: string }>({ state: 'idle', text: '' })
+  useEffect(() => {
+    loadDocuments().then(setDocuments).catch(() => setDocuments(null))
+  }, [])
+
+  /** Runs when the person clicks Index documents. One run on the server; the result is a sentence. */
+  async function runIndex() {
+    setIndexing({ state: 'running', text: 'Reading the documents and embedding the passages that changed. A first run takes several seconds.' })
+    try {
+      const { report, state } = await indexDocuments()
+      setDocuments((d) => (d ? { ...d, state } : d))
+      setIndexing({ state: 'done', text: describeReport(report) })
+    } catch (err) {
+      setIndexing({ state: 'error', text: (err as Error).message })
+      loadDocuments().then(setDocuments).catch(() => {})
+    }
+  }
+
+  const documentsStatus = !documents
+    ? 'Loading.'
+    : !documents.state.indexed
+      ? `Not indexed yet. The Check against clinic rules button is off until the documents are indexed with ${documents.embeddingModel}.`
+      : !documents.state.currentModel
+        ? `Indexed with another model (${documents.state.model}, ${documents.state.dimensions} numbers). The app now uses ${documents.embeddingModel}; index the documents again.`
+        : `${documents.state.passages} passages from ${documents.state.documents.length} documents (${documents.state.documents.map((d) => `${d.document}: ${d.passages}`).join('; ')}), ` +
+          `indexed with ${documents.state.model} at ${documents.state.dimensions} numbers each, ${new Date(documents.state.indexedAt).toLocaleString()}.`
+  // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
 
   /** Sends the changes to the server. Nothing is sent for a field that did not change. */
   async function save(e?: FormEvent) {
@@ -78,6 +120,7 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
     if (info && model.trim() !== info.model.name) changes.geminiModel = model.trim() === info.model.default ? '' : model
     if (versionChanged) changes.reviewPromptVersion = version // Week 4
     if (historyChanged) changes.chatHistory = history // Week 5
+    if (perQueryChanged) changes.rulesPerQuery = perQuery // Week 6
     if (Object.keys(changes).length === 0) return
     await send(changes)
     setKey('')
@@ -254,10 +297,48 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
             </select>
           </label>
           {/* ── end Week 5 */}
+          {/* ── Week 6: the clinic documents and the third teaching control. */}
+          <h3>Clinic documents</h3>
+          <p className="muted">
+            Check against clinic rules searches the two documents in <code>server/documents/clinic/</code>. Indexing reads
+            them, splits them into passages and turns each passage into a vector with the embedding model, once, using
+            your key. Run it again after editing a document; only the passages that changed are embedded again.
+          </p>
+          <p className="notice" aria-live="polite">{documentsStatus}</p>
+          <div className="actions">
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || !info || !info.geminiKey.saved || indexing.state === 'running'}
+              title={info && !info.geminiKey.saved ? 'Save a key first' : undefined}
+              onClick={runIndex}
+            >
+              {indexing.state === 'running' ? 'Indexing…' : documents?.state.indexed ? 'Index documents again' : 'Index documents'}
+            </button>
+          </div>
+          {indexing.state !== 'idle' && (
+            <p className={indexing.state === 'error' ? 'notice error' : 'notice'} aria-live="polite">{indexing.text}</p>
+          )}
+
+          <h3>Teaching control: rules per query</h3>
+          <p className="muted">
+            For the Week 6 demonstration. Each medication, allergy and note on the form is one query, and this is how many
+            of the closest passages each query may send to the model. The app's own is 2. With 1, a form finds fewer rules
+            and a check costs less; with 3, more rules reach the model and more of them do not apply.
+          </p>
+          <label>
+            Rules per query
+            <select value={perQuery} onChange={(e) => setPerQuery(Number(e.target.value))} disabled={busy || !info}>
+              <option value={1}>1 · Only the closest passage for each line of the form</option>
+              <option value={2}>2 · The two closest (the app's own)</option>
+              <option value={3}>3 · The three closest</option>
+            </select>
+          </label>
+          {/* ── end Week 6 */}
 
           {error && <p className="notice error">{error}</p>}
           <div className="actions">
-            <button className="primary" disabled={busy || (key.trim() === '' && (!info || model.trim() === info.model.name) && !versionChanged && !historyChanged)}>Save</button>
+            <button className="primary" disabled={busy || (key.trim() === '' && (!info || model.trim() === info.model.name) && !versionChanged && !historyChanged && !perQueryChanged)}>Save</button>
             {info?.geminiKey.source === 'settings' && (
               <button type="button" className="secondary" disabled={busy} onClick={() => send({ geminiApiKey: '' })}>Remove saved key</button>
             )}
@@ -268,3 +349,14 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
     </div>
   )
 }
+
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+/** One sentence about an indexing run, with its numbers. */
+function describeReport(r: IndexReport): string {
+  const parts = [`${r.passages} passages from ${r.documents} documents are indexed`]
+  parts.push(r.embedded === 0 ? 'nothing had changed, so nothing was embedded' : `${r.embedded} embedded now in ${r.batches} ${r.batches === 1 ? 'call' : 'calls'} (${r.inputTokens} tokens in, ${r.seconds.toFixed(1)} seconds)`)
+  if (r.unchanged > 0 && r.embedded > 0) parts.push(`${r.unchanged} unchanged`)
+  if (r.removed > 0) parts.push(`${r.removed} old ${r.removed === 1 ? 'passage' : 'passages'} removed`)
+  return `Done: ${parts.join('; ')}.`
+}
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────

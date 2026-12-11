@@ -14,6 +14,9 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MODEL as DEFAULT_MODEL } from './gemini.ts'
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+import { RULES_PER_QUERY } from './retrieval.ts'
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 
 const here = dirname(fileURLToPath(import.meta.url))
 /** The settings file. The data folder is ignored by Git, so the key never reaches the repository. */
@@ -31,7 +34,25 @@ export type Settings = {
   /** The teaching control: how much of the conversation Ask about this patient sends with a question. */
   chatHistory?: string
   // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 6 ───────────────────────────────────────────────────────────────────────────────────
+  /** The teaching control: how many passages each query of the form may send, 1 to 3. */
+  rulesPerQuery?: number
+  // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
 }
+
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+export type RulesPerQuery = 1 | 2 | 3
+
+export function isRulesPerQuery(value: unknown): value is RulesPerQuery {
+  return value === 1 || value === 2 || value === 3
+}
+
+/** The Rules per query setting in use. Anything missing or unknown means the app's own, RULES_PER_QUERY. */
+export function getRulesPerQuery(path: string = SETTINGS_PATH): RulesPerQuery {
+  const v = readSettings(path).rulesPerQuery
+  return isRulesPerQuery(v) ? v : (RULES_PER_QUERY as RulesPerQuery)
+}
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
 /** How much of the conversation to send: all of it (the app's own), the last 3 exchanges, or none. */

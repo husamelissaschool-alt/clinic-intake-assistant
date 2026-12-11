@@ -17,6 +17,10 @@
 // Week 5 adds streamText() at the end of the file: the same request with "stream": true, and a
 // conversation instead of one piece of input. The answer arrives a piece at a time and each piece
 // is handed on as it comes. Every Week 5 change sits between "Week 5" and "end Week 5" markers.
+//
+// Week 6 adds a second kind of call at the end of the file: embedTexts(), which turns texts into
+// vectors with an embedding model (EMBEDDING_MODEL, the constant beside MODEL in purpose, written
+// at the end). Every Week 6 change sits between "Week 6" and "end Week 6" markers.
 
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
 import { createSseReader } from './sse.ts'
@@ -323,3 +327,107 @@ export async function streamText(opts: StreamOptions): Promise<Generated> {
   }
 }
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * The embedding model: the one that turns a text into a vector. A different kind of model from
+ * MODEL above, called on a different endpoint, and chosen here, not in Settings: vectors made by
+ * two models cannot be compared, so the index and every query must come from the same one, and
+ * the question "which model made this index" must have one answer (documentIndex.ts checks it).
+ * Google documents this model first and calls it the latest; it is free on the free tier; and a
+ * shortened vector comes back already normalized, so no code of ours has to normalize anything.
+ * Its one cost: it takes no task-type field. The task is written into the text (embeddingText).
+ * NOT YET CONFIRMED BY A LIVE CALL on the work computer: see the Week 6 notes. The fallback, if
+ * the free tier refuses it, is gemini-embedding-001 with a taskType field.
+ */
+export const EMBEDDING_MODEL = 'gemini-embedding-2'
+
+/**
+ * How many numbers a vector has. One of Google's recommended sizes (768, 1536, 3072). A quarter
+ * the storage and the arithmetic of the default 3072, for a few dozen passages whose differences
+ * are coarse. Stored with every passage; a stored vector of another size is never compared.
+ */
+export const EMBEDDING_DIMENSIONS = 768
+
+/** The batch endpoint: several texts in one request, one vector back for each. */
+const embeddingEndpoint = (model: string) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:batchEmbedContents`
+
+/** What a text is for. A passage is indexed once; a query is compared against the index. */
+export type EmbedKind = 'passage' | 'query'
+
+/** One text to embed. The title (document and section) goes into a passage's text, as Google's guide asks. */
+export type EmbedInput = { text: string; title?: string }
+
+/** What the adapter returns: one vector per text, in the same order, and the token count if the provider reported one. */
+export type Embedded = {
+  vectors: number[][]
+  usage: { inputTokens: number; outputTokens: number; totalTokens: number }
+}
+
+/**
+ * The text that is actually embedded. gemini-embedding-2 has no task-type field; Google's guide
+ * says to write the task into the text in this exact form, so that a passage and a query are
+ * embedded as the two different kinds of text they are. The rest of the server never sees the
+ * prefix: passages.ts and retrieval.ts work with the plain text.
+ */
+export function embeddingText(kind: EmbedKind, input: EmbedInput): string {
+  if (kind === 'query') return `task: search result | query: ${input.text}`
+  return `title: ${input.title ?? 'none'} | text: ${input.text}`
+}
+
+type EmbedOptions = {
+  apiKey: string
+  model?: string
+  texts: EmbedInput[]
+  kind: EmbedKind
+  dimensions?: number
+  timeoutMs?: number
+  fetchFn?: typeof fetch
+}
+
+/** The parts of the provider's reply that the adapter reads. */
+type EmbedResponse = {
+  embeddings?: { values?: number[] }[]
+  usageMetadata?: { promptTokenCount?: number; totalTokenCount?: number }
+}
+
+/**
+ * Sends several texts and returns one vector for each. Throws ProviderError on any failure, the
+ * same statuses as generateText, so retry.ts and callModel.ts treat both kinds of call alike.
+ * Each text is its own request inside the batch: this model merges several parts of one request
+ * into one vector, which is not what an index wants.
+ */
+export async function embedTexts(opts: EmbedOptions): Promise<Embedded> {
+  const model = opts.model ?? EMBEDDING_MODEL
+  const dimensions = opts.dimensions ?? EMBEDDING_DIMENSIONS
+  const timeoutMs = opts.timeoutMs ?? 20_000
+  let data: EmbedResponse
+  try {
+    const response = await (opts.fetchFn ?? fetch)(embeddingEndpoint(model), {
+      method: 'POST',
+      headers: { 'x-goog-api-key': opts.apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requests: opts.texts.map((input) => ({
+          model: `models/${model}`,
+          content: { parts: [{ text: embeddingText(opts.kind, input) }] },
+          outputDimensionality: dimensions,
+        })),
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    if (!response.ok) throw new ProviderError(response.status, `The embedding model answered with status ${response.status}.`)
+    data = (await response.json()) as EmbedResponse
+  } catch (error) {
+    if (error instanceof ProviderError) throw error
+    if (error instanceof Error && error.name === 'TimeoutError') throw new ProviderError(504, `The embedding call took longer than ${timeoutMs / 1000} seconds.`)
+    throw new ProviderError(0, `The request did not reach the provider: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  const vectors = (data.embeddings ?? []).map((e) => e.values ?? [])
+  if (vectors.length !== opts.texts.length) throw new ProviderError(502, `Asked for ${opts.texts.length} vectors and got ${vectors.length}.`)
+  const wrong = vectors.find((v) => v.length !== dimensions || v.some((n) => typeof n !== 'number'))
+  if (wrong) throw new ProviderError(502, `A vector came back with ${wrong.length} numbers instead of ${dimensions}.`)
+  const inputTokens = data.usageMetadata?.promptTokenCount ?? 0
+  return { vectors, usage: { inputTokens, outputTokens: 0, totalTokens: data.usageMetadata?.totalTokenCount ?? inputTokens } }
+}
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────

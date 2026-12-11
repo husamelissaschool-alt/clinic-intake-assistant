@@ -3,13 +3,13 @@
 // file: that is the whole change for the description block.
 export const ABOUT = {
   app: 'Clinic Intake Assistant',
-  week: 'Week 5',
-  feature: 'A chat application',
+  week: 'Week 6',
+  feature: 'Retrieval: the assistant reads the clinic documents',
   description:
-    'The front desk for Harbor Clinic with three AI features. Summarize intake (Week 2) and Review ' +
-    'intake (Week 4), and Ask about this patient, new this week: the nurse asks short questions ' +
-    'about the form on screen and the answer appears as it is written. The model remembers nothing ' +
-    'between questions, so the server keeps the conversation in its database and sends it with ' +
-    'every question; the tokens in under each answer grow as the conversation does. Everything ' +
-    'runs on this computer.',
+    'The front desk for Harbor Clinic with four AI features. Summarize intake (Week 2), Review ' +
+    'intake (Week 4), Ask about this patient (Week 5), and Check against clinic rules, new this ' +
+    'week: the form\u2019s own medications, allergies and notes are searched against the clinic\u2019s two ' +
+    'documents, the closest passages go to the model as rules, and each alert names its source and ' +
+    'quotes words that code has checked against the form and the rule. The documents are indexed ' +
+    'once, in Settings. Everything runs on this computer.',
 }

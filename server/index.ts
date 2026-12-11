@@ -7,8 +7,8 @@
 //
 // Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker, every
 // Week 3 change between a "Week 3" and an "end Week 3" marker, every Week 4 change between a
-// "Week 4" and an "end Week 4" marker, and every Week 5 change between a "Week 5" and an
-// "end Week 5" marker.
+// "Week 4" and an "end Week 4" marker, every Week 5 change between a "Week 5" and an
+// "end Week 5" marker, and every Week 6 change between a "Week 6" and an "end Week 6" marker.
 //
 // `npm run dev` starts this server together with the page. `npm run dev:api` starts it alone.
 import express from 'express'
@@ -42,6 +42,14 @@ import { streamText, type Step } from './gemini.ts'
 import type { StreamLimits } from './callModel.ts'
 import { getChatHistory, isChatHistorySetting } from './settings.ts'
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+import { getPassage, listPassages } from './db.ts'
+import { indexDocuments, indexState } from './documentIndex.ts'
+import { EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, embedTexts, type EmbedInput, type EmbedKind } from './gemini.ts'
+import type { EmbedLimits } from './callModel.ts'
+import { checkRules } from './rulesCheck.ts'
+import { getRulesPerQuery, isRulesPerQuery } from './settings.ts'
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
 const PORT = Number(process.env.API_PORT ?? 8787)
@@ -115,6 +123,7 @@ function settingsReply() {
     geminiKey: keyStatus(),
     reviewPromptVersion: getReviewVersion(), // Week 4
     chatHistory: getChatHistory(), // Week 5
+    rulesPerQuery: getRulesPerQuery(), // Week 6
   }
 }
 
@@ -124,7 +133,7 @@ function settingsReply() {
  * touched, so the panel can change one without resending the other.
  */
 app.put('/api/settings', (req, res) => {
-  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown; reviewPromptVersion?: unknown; chatHistory?: unknown }
+  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown; reviewPromptVersion?: unknown; chatHistory?: unknown; rulesPerQuery?: unknown }
   const settings = readSettings()
   let changed = false
   // ── Week 4: the teaching control. A number from 1 to 4; anything else is refused.
@@ -147,6 +156,16 @@ app.put('/api/settings', (req, res) => {
     changed = true
   }
   // ── end Week 5
+  // ── Week 6: the third teaching control. 1, 2 or 3; anything else is refused.
+  if ('rulesPerQuery' in body) {
+    if (!isRulesPerQuery(body.rulesPerQuery)) {
+      res.status(400).json({ error: 'Send rulesPerQuery as 1, 2 or 3.' })
+      return
+    }
+    settings.rulesPerQuery = body.rulesPerQuery
+    changed = true
+  }
+  // ── end Week 6
   for (const field of ['geminiApiKey', 'geminiModel'] as const) {
     if (!(field in body)) continue
     const value = body[field]
@@ -164,7 +183,7 @@ app.put('/api/settings', (req, res) => {
     changed = true
   }
   if (!changed) {
-    res.status(400).json({ error: 'Send geminiApiKey, geminiModel or both.' })
+    res.status(400).json({ error: 'Send geminiApiKey, geminiModel, or one of the teaching controls.' })
     return
   }
   writeSettings(settings)
@@ -300,6 +319,67 @@ app.delete('/api/chat/:formId', (req, res) => {
   res.json({ deleted: clearChat(db, Number(req.params.formId)) })
 })
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+/** One real embedding call to the adapter, with the limits the feature chose. The index and the check both use it. */
+function embed(apiKey: string, model: string, texts: EmbedInput[], kind: EmbedKind, limits: EmbedLimits) {
+  return embedTexts({ apiKey, model, texts, kind, timeoutMs: limits.timeoutMs })
+}
+
+/** The state of the clinic documents' index, for Settings: documents, passages, model, when; or not indexed. */
+app.get('/api/documents', (_req, res) => {
+  res.json({ state: indexState(db), embeddingModel: EMBEDDING_MODEL, dimensions: EMBEDDING_DIMENSIONS })
+})
+
+/**
+ * Index documents: read the files in server/documents/clinic/, embed what is new with the saved key,
+ * store the passages. Runs only when asked, never on start. Answers the report, or a plain sentence
+ * with how far it got.
+ */
+app.post('/api/documents/index', async (_req, res) => {
+  const apiKey = getGeminiKey()
+  if (!apiKey) {
+    res.status(503).json({ error: 'No Gemini key is saved yet. Open Settings and add one before indexing.' })
+    return
+  }
+  const result = await indexDocuments({ db, apiKey, embed, record: (row) => recordCall(db, row) })
+  if (!result.ok) {
+    res.status(result.status).json({ error: result.error, embedded: result.embedded, of: result.of })
+    return
+  }
+  res.json({ report: result, state: indexState(db) })
+})
+
+/** One passage of the clinic documents, for the nurse to open a source under an alert. */
+app.get('/api/passages/:id', (req, res) => {
+  const passage = getPassage(db, Number(req.params.id))
+  if (!passage) {
+    res.status(404).json({ error: 'That passage is not in the index.' })
+    return
+  }
+  const { vector: _vector, ...rest } = passage // the numbers are of no use to the page
+  res.json(rest)
+})
+
+/**
+ * Check against clinic rules: find the rules that match one visit's form, ask the model which apply,
+ * check every alert. The page sends only the form's id, like Summarize and Review.
+ */
+app.post('/api/rules-check', async (req, res) => {
+  const result = await checkRules(req.body, {
+    findVisit,
+    apiKey: getGeminiKey(),
+    model: getGeminiModel(),
+    indexState: () => indexState(db),
+    listPassages: () => listPassages(db),
+    rulesPerQuery: getRulesPerQuery(),
+    embed,
+    generate,
+    record: (row) => recordCall(db, row),
+  })
+  res.status(result.status).json(result.body)
+})
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so
 // `npm start` gives one address for the whole app. While developing, Vite serves the page

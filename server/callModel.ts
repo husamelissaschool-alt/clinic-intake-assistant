@@ -11,6 +11,9 @@
 // Week 5 adds streamModel() at the end: the same four rules for an answer that arrives a piece at
 // a time, with one change that streaming forces. A retry is only possible before the first piece
 // has been shown. Every Week 5 change sits between "Week 5" and "end Week 5" markers.
+//
+// Week 6 adds embedModel() at the end: the same four rules for a call that turns texts into
+// vectors instead of writing an answer. Every Week 6 change sits between "Week 6" and "end Week 6" markers.
 import { ProviderError, type Generated } from './gemini.ts'
 // ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
 import type { ThinkingLevel } from './gemini.ts'
@@ -18,6 +21,9 @@ import type { ThinkingLevel } from './gemini.ts'
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
 import type { Step } from './gemini.ts'
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+import type { Embedded, EmbedInput, EmbedKind } from './gemini.ts'
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 import { withRetry, type AttemptedError, type RetryDeps, type RetryLimits } from './retry.ts'
 import type { Feature, Outcome, UsageRecord } from './usage.ts'
 
@@ -238,3 +244,56 @@ export async function streamModel(
   }
 }
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+
+/** What an embedding call decides: the Week 3 retry rules and one time limit per attempt. */
+export type EmbedLimits = RetryLimits & { timeoutMs: number }
+
+/** What embedModel needs from the outside world. Like CallDeps, with an embedding call in place of generate. */
+export type EmbedDeps = Omit<CallDeps, 'generate'> & {
+  /** Turns texts into vectors once. index.ts wires this to gemini.ts; the tests pass a stand-in. */
+  embed: (apiKey: string, model: string, texts: EmbedInput[], kind: EmbedKind, limits: EmbedLimits) => Promise<Embedded>
+}
+
+/** An embedding call that worked: the vectors, the numbers for the usage row, and the attempts. */
+export type EmbedSuccess = { ok: true; vectors: number[][]; usage: Embedded['usage']; seconds: number; attempts: number }
+
+/**
+ * Turns texts into vectors on behalf of `feature`, with the same four rules as callModel: a time
+ * limit, retries for the failures that may pass, one usage record win or lose, a plain message.
+ * The usage record holds the embedding model's name and the token count, never a text. Never throws.
+ */
+export async function embedModel(
+  feature: Feature,
+  texts: EmbedInput[],
+  kind: EmbedKind,
+  limits: EmbedLimits,
+  deps: EmbedDeps,
+): Promise<EmbedSuccess | CallFailure> {
+  const now = deps.now ?? (() => performance.now())
+  const startedAt = new Date().toISOString()
+  const started = now()
+  const secondsSince = () => Math.round((now() - started) / 100) / 10
+  try {
+    const { value, attempts } = await withRetry(() => deps.embed(deps.apiKey, deps.model, texts, kind, limits), limits, deps.retry)
+    const seconds = secondsSince()
+    deps.record({
+      at: startedAt, feature, model: deps.model,
+      inputTokens: value.usage.inputTokens, outputTokens: 0,
+      seconds, attempts, outcome: 'success',
+    })
+    return { ok: true, vectors: value.vectors, usage: value.usage, seconds, attempts }
+  } catch (error) {
+    const attempts = (error as AttemptedError)?.attempts ?? 1
+    const failure = describeFailure(error, deps.model, attempts, { ...limits, maxOutputTokens: 0 })
+    console.error(`${feature} failed after ${attempts} attempt(s): ${error instanceof Error ? error.message : String(error)}`)
+    deps.record({
+      at: startedAt, feature, model: deps.model,
+      inputTokens: 0, outputTokens: 0,
+      seconds: secondsSince(), attempts, outcome: failure.outcome,
+    })
+    return { ok: false, status: failure.status, error: failure.message, attempts }
+  }
+}
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────

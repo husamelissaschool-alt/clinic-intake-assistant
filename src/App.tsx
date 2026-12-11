@@ -10,6 +10,8 @@
 // Week 4 markers. The page still sends one request with one id, and never a prompt.
 // Week 5 adds the Ask about this patient card under the other two, between Week 5 markers. The
 // card keeps its own state; the conversation itself lives in the server's database.
+// Week 6 adds the Check against clinic rules button and its card, between Week 6 markers. The page
+// sends one id; the server searches its own index of the clinic documents and asks the model.
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -35,6 +37,10 @@ import { requestReview, type ReviewResult } from './features/review/review'
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
 import { ChatCard } from './features/chat/ChatCard'
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+import { RulesCard } from './features/rules/RulesCard'
+import { requestRulesCheck, type RulesResult } from './features/rules/rules'
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
 import { shortDate } from './lib/format'
@@ -117,6 +123,27 @@ export default function App() {
     setReviewBusyId(null)
   }
   // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
+
+  // ── Week 6 ───────────────────────────────────────────────────────────────────────────────────
+  // One rules check (or one error) per visit, kept while the page is open and never saved, like
+  // the summaries and the reviews.
+  const [rulesResults, setRulesResults] = useState<Record<number, RulesResult>>({})
+  const [rulesErrors, setRulesErrors] = useState<Record<number, string>>({})
+  const [rulesBusyId, setRulesBusyId] = useState<number | null>(null)
+
+  /** Runs when the nurse clicks Check against clinic rules. One request with one id. */
+  async function checkRules(visit: IntakeFormRow) {
+    setRulesBusyId(visit.id)
+    setRulesErrors((all) => ({ ...all, [visit.id]: '' }))
+    try {
+      const result = await requestRulesCheck(visit)
+      setRulesResults((all) => ({ ...all, [visit.id]: result }))
+    } catch (e) {
+      setRulesErrors((all) => ({ ...all, [visit.id]: (e as Error).message }))
+    }
+    setRulesBusyId(null)
+  }
+  // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
 
   // Load the patients once, when the page opens, and select the first one by default.
   useEffect(() => {
@@ -247,7 +274,7 @@ export default function App() {
                     <button
                       type="button"
                       className="primary"
-                      disabled={noKey || busyId !== null || reviewBusyId !== null}
+                      disabled={noKey || busyId !== null || reviewBusyId !== null || rulesBusyId !== null /* Week 6 */}
                       title={noKey ? 'Add a Gemini key in Settings first' : undefined}
                       onClick={() => summarize(visit)}
                     >
@@ -259,13 +286,24 @@ export default function App() {
                     <button
                       type="button"
                       className="secondary"
-                      disabled={noKey || busyId !== null || reviewBusyId !== null}
+                      disabled={noKey || busyId !== null || reviewBusyId !== null || rulesBusyId !== null /* Week 6 */}
                       title={noKey ? 'Add a Gemini key in Settings first' : undefined}
                       onClick={() => reviewIntake(visit)}
                     >
                       {reviews[visit.id] ? 'Review again' : 'Review intake'}
                     </button>
                     {/* ── end Week 4 */}
+                    {/* ── Week 6: the third AI button. Off without a key; the server says if the documents are not indexed. */}
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={noKey || busyId !== null || reviewBusyId !== null || rulesBusyId !== null}
+                      title={noKey ? 'Add a Gemini key in Settings first' : undefined}
+                      onClick={() => checkRules(visit)}
+                    >
+                      {rulesResults[visit.id] ? 'Check again' : 'Check against clinic rules'}
+                    </button>
+                    {/* ── end Week 6 */}
                   </span>
                 }
               />
@@ -288,6 +326,9 @@ export default function App() {
                 onDecide={(d) => setLabelDecisions((all) => ({ ...all, [visit.id]: d }))}
               />
               {/* ── end Week 4 */}
+              {/* ── Week 6: the rules card, under the review and above the summary. */}
+              <RulesCard result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} />
+              {/* ── end Week 6 */}
               <SummaryCard summary={summaries[visit.id]} error={summaryErrors[visit.id]} busy={busyId === visit.id} />
               {/* ── end Week 2 */}
               {/* ── Week 5: the conversation about this visit, under the two cards and above the form.

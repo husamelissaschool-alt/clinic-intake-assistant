@@ -87,14 +87,19 @@ export function isVersion(value: unknown): value is ReviewVersion {
 }
 
 const promptsFolder = join(dirname(fileURLToPath(import.meta.url)), 'prompts')
-const cache = new Map<ReviewVersion, string>()
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
+// Check against clinic rules keeps its prompt in the same folder, read the same way. 'rules' names it.
+export type PromptName = ReviewVersion | 'rules'
+const FILES: Record<'rules', string> = { rules: 'rules-check.txt' }
+const cache = new Map<PromptName, string>()
 
-/** The text of one version's prompt. Read from its file once, then kept. */
-export function readPrompt(version: ReviewVersion): string {
-  let text = cache.get(version)
+/** The text of one prompt, by review version or by name. Read from its file once, then kept. */
+export function readPrompt(name: PromptName): string {
+  let text = cache.get(name)
   if (text === undefined) {
-    text = readFileSync(join(promptsFolder, VERSIONS[version].file), 'utf8').trim()
-    cache.set(version, text)
+    text = readFileSync(join(promptsFolder, name === 'rules' ? FILES.rules : VERSIONS[name].file), 'utf8').trim()
+    cache.set(name, text)
   }
   return text
 }
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────

@@ -14,6 +14,7 @@ import { SEED_PATIENTS, type SeedForm, type SeedPatient } from './seed.ts'
 // ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
 import type { Feature, Outcome, UsageRecord } from './usage.ts'
 // ── end Week 3 ─────────────────────────────────────────────────────────────────────────────────
+// Week 6 adds the passages table (the index of the clinic documents) and its four functions, between Week 6 markers.
 
 /** The folder this file is in, so the paths below work no matter where `node` was started. */
 const here = dirname(fileURLToPath(import.meta.url))
@@ -72,6 +73,21 @@ export function openDatabase(path: string = DB_PATH): DatabaseSync {
   );
   CREATE INDEX IF NOT EXISTS chat_messages_form ON chat_messages (form_id)`)
   // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 6 ───────────────────────────────────────────────────────────────────────────────────
+  // The same for the passages table: a Week 5 database gains it on the next start, empty.
+  db.exec(`CREATE TABLE IF NOT EXISTS passages (
+    id INTEGER PRIMARY KEY,
+    document TEXT NOT NULL,
+    section TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    text_hash TEXT NOT NULL,
+    vector TEXT NOT NULL,
+    model TEXT NOT NULL,
+    dimensions INTEGER NOT NULL,
+    indexed_at TEXT NOT NULL
+  )`)
+  // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
   return db
 }
 
@@ -196,6 +212,82 @@ export function clearChat(db: DatabaseSync, formId: number): number {
   return Number(db.prepare('DELETE FROM chat_messages WHERE form_id = ?').run(formId).changes)
 }
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────
+
+// ── Week 6 ─────────────────────────────────────────────────────────────────────────────────
+/** One passage as stored: the splitter's fields, the vector, and which model made it. */
+export type StoredPassage = {
+  id: number
+  document: string
+  section: string
+  position: number
+  text: string
+  textHash: string
+  vector: number[]
+  model: string
+  dimensions: number
+  indexedAt: string
+}
+
+/** A passage about to be stored: everything but the id. */
+export type NewPassage = Omit<StoredPassage, 'id'>
+
+type PassageSql = {
+  id: number; document: string; section: string; position: number; text: string
+  text_hash: string; vector: string; model: string; dimensions: number; indexed_at: string
+}
+
+const toStored = (r: PassageSql): StoredPassage => ({
+  id: r.id, document: r.document, section: r.section, position: r.position, text: r.text,
+  textHash: r.text_hash, vector: JSON.parse(r.vector) as number[], model: r.model, dimensions: r.dimensions, indexedAt: r.indexed_at,
+})
+
+/** Every stored passage with its vector, in document order. A few dozen rows: small enough to read whole on every check. */
+export function listPassages(db: DatabaseSync): StoredPassage[] {
+  const rows = db
+    .prepare('SELECT id, document, section, position, text, text_hash, vector, model, dimensions, indexed_at FROM passages ORDER BY document, id')
+    .all() as unknown as PassageSql[]
+  return rows.map(toStored)
+}
+
+/** One passage by id, for the nurse to open a source, or null. */
+export function getPassage(db: DatabaseSync, id: number): StoredPassage | null {
+  const row = db
+    .prepare('SELECT id, document, section, position, text, text_hash, vector, model, dimensions, indexed_at FROM passages WHERE id = ?')
+    .get(id) as unknown as PassageSql | undefined
+  return row ? toStored(row) : null
+}
+
+/** Stores a batch of newly embedded passages, together or not at all. */
+export function addPassages(db: DatabaseSync, passages: NewPassage[]): void {
+  const insert = db.prepare(
+    'INSERT INTO passages (document, section, position, text, text_hash, vector, model, dimensions, indexed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+  )
+  db.exec('BEGIN')
+  try {
+    for (const p of passages) insert.run(p.document, p.section, p.position, p.text, p.textHash, JSON.stringify(p.vector), p.model, p.dimensions, p.indexedAt)
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+}
+
+/** Removes passages that are no longer in the documents, or were made by another model. Returns how many went. */
+export function removePassages(db: DatabaseSync, ids: number[]): number {
+  if (ids.length === 0) return 0
+  const remove = db.prepare('DELETE FROM passages WHERE id = ?')
+  let count = 0
+  db.exec('BEGIN')
+  try {
+    for (const id of ids) count += Number(remove.run(id).changes)
+    db.exec('COMMIT')
+  } catch (e) {
+    db.exec('ROLLBACK')
+    throw e
+  }
+  return count
+}
+// ── end Week 6 ─────────────────────────────────────────────────────────────────────────────
 
 // ── Writing ─────────────────────────────────────────────────────────────────────────────────────
 
