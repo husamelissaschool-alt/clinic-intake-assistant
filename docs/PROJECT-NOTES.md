@@ -323,41 +323,31 @@ about this patient" (Latest) were published the same day.
 
 **Next.** Week 6 (retrieval): plan first. The Week 4 and Week 5 guides (Claude Doc) are still to write.
 
-## State as of December 10, 2026 (evening): Week 6 half-way through a simplification
+## State as of December 11, 2026: Week 6 built the simple way, awaiting approval
 
-Week 6 was planned three times on December 10 and built twice. The first build, f020ce1 "Week 6:
-Check against clinic rules", had splitting with overlap, a `passages` table in SQLite, an Index
-documents button, a Rules per query control and a search-detail table. Husam judged it too complex
-for students and approved a simpler plan (`From Claude Code\Week06_Plan_from_Claude_Code.md`, third
-version; the built plan is kept beside it as superseded). The second commit, pushed the same
-evening so Husam can test from home, holds the **server side of the simpler design, done**, and the
-**page only trimmed to match**:
+Week 6 was planned three times on December 10 and built twice. The first build, f020ce1, had
+splitting with overlap, a `passages` table, an Index documents button, a Rules per query control
+and a search-detail table; Husam judged it too complex for students and approved a simpler plan
+(`From Claude Code\Week06_Plan_from_Claude_Code.md`, third version; the built plan is kept beside
+it as superseded). bde9502 brought the server to the simple design; the commit after it brought the
+page: the tabbed layout (Upload scan in the header, the form always visible, the button row, one
+tabbed panel with counts, Show/Hide scan gone, `src/components/Tabs.tsx`), the README rewrite, and
+the demo notes. The design now: one passage per `##` section (29), the index as the committed file
+`server/documents/clinic-index.json`, cosine plus always the four closest (`RULES_SENT`), no
+controls, `POST /api/scans/:formId`, Settings showing Key, Model and Test connection only (the Week
+4 and 5 selects are kept in the file inside `{false && …}`; the server still honors a saved value).
+104 tests.
 
-- Done: one passage per `##` section (`passages.ts`, 29 passages); `retrieval.ts` = `cosine` +
-  `topPassages`, always the 4 closest over the whole form (`RULES_SENT`); the index is the committed
-  file `server/documents/clinic-index.json` (written by `npm run index-documents`, read by
-  `clinicIndex.ts`, re-read when the file changes); the `passages` table, `documentIndex.ts`, the
-  three index routes and `rulesPerQuery` are gone; a new `POST /api/scans/:formId` (`scanUpload.ts`)
-  attaches a scan to an existing visit; the Clinic rules card shows each alert's source with its
-  similarity and the section's text on a click; the Settings panel shows Key, Model and Test
-  connection only (the Week 4 and 5 selects are kept in the file inside `{false && …}`). 104 tests.
-- **First keyed run, all good** (work computer, Husam's key): `index-documents` 29 × 768 in one
-  call, 2672 tokens, 0.9 s; `try-retrieval` 13 of 13 expected sections first (hit scores 0.599 to
-  0.826, the two no-match lines peak at 0.66 to 0.68); Grace Lindqvist 2 alerts (*The penicillin
-  family*, *Antibiotics started elsewhere*), Walter Osei 2 (*Water pills…*, *Missed doses…*), Tom
-  Whitfield 1 (*Blood thinners after a fall or injury*), every check passing; Kevin Doyle *nothing
-  to check*. A check costs about 2,300 tokens in and 3,800 out (3,400 of them thinking), 7 to 11 s,
-  plus 100 to 140 tokens for Find rules.
-- **Not done, next for whoever continues (home computer):** the tabbed page layout from the plan
-  (a small Upload scan button in the header using the new route; the form always visible; the
-  button row Review intake, Check against clinic rules, Summarize intake, Ask about this patient; one
-  tabbed panel Intake review / Clinic rules (count) / Assistant summary / Ask about this patient /
-  Scanned form; Show scan and Hide scan removed; `src/components/Tabs.tsx`); the README rewrite for
-  the simpler design (the README still describes f020ce1: 17 routes, the table, the button, 108
-  tests); the demo notes rewrite with the layout note; `about.ts` layout sentence; the Change Notes
-  entry; then the `week-6` tag and release after Husam approves.
+**First keyed runs, all good** (work computer, Husam's key, December 10 and 11): `index-documents`
+29 × 768 in one call, 2672 tokens, 0.9 s; `try-retrieval` 13 of 13 expected sections first (hit
+scores 0.599 to 0.826; the two no-match lines peak at 0.66 to 0.68); Grace Lindqvist 2 alerts,
+Walter Osei 2, Tom Whitfield 1, every check passing; Kevin Doyle *nothing to check*. A check costs
+about 2,300 tokens in and 3,800 out (3,400 of them thinking), 7 to 11 s, plus 100 to 140 tokens
+for Find rules. Seen in the browser pane: the tabs filling and switching, *Clinic rules (2)*, the
+Ask button focusing the question box, the scan in its tab.
 
-**Next.** Finish the Week 6 page (above), docs, tag. Then Week 7.
+**Next.** Husam tests; on approval, the `week-6` tag and release. Then Week 7.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

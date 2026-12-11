@@ -11,7 +11,12 @@
 // Week 5 adds the Ask about this patient card under the other two, between Week 5 markers. The
 // card keeps its own state; the conversation itself lives in the server's database.
 // Week 6 adds the Check against clinic rules button and its card, between Week 6 markers. The page
-// sends one id; the server searches its own index of the clinic documents and asks the model.
+// sends one id; the server searches its index of the clinic documents and asks the model.
+// Week 6 also changes the layout: by Week 5 the assistant's cards stacked above the form took most
+// of the window. Now the form is the one fixed panel, the buttons sit in a row under it, and every
+// card lives in a tab of one tabbed panel (Tabs.tsx). Pressing a button fills its tab and opens it.
+// The scan moved into a tab too, so Show scan and Hide scan are gone, and a small Upload scan button
+// in the header attaches a scan to a visit that has none.
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -40,19 +45,30 @@ import { ChatCard } from './features/chat/ChatCard'
 // ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
 import { RulesCard } from './features/rules/RulesCard'
 import { requestRulesCheck, type RulesResult } from './features/rules/rules'
+import { Tabs, type Tab } from './components/Tabs'
+import { uploadScan } from './features/scan/scan'
 // ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
 import { shortDate } from './lib/format'
 import type { IntakeFormRow, Patient } from './lib/types'
 
+/** Week 6: the tabs of the panel under the form. */
+type TabId = 'review' | 'rules' | 'summary' | 'chat' | 'scan'
+
 export default function App() {
   const [patients, setPatients] = useState<Patient[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Which of the selected patient's visits is on screen: 0 is the newest.
   const [visitIndex, setVisitIndex] = useState(0)
-  // Whether the saved scan of that visit is shown beside the form.
-  const [scanOpen, setScanOpen] = useState(false)
+  // ── Week 6: which tab of the panel under the form is open. Pressing a button opens its tab.
+  const [tab, setTab] = useState<TabId>('review')
+  // The Ask about this patient button: each press moves the cursor into the question box.
+  const [askFocus, setAskFocus] = useState(0)
+  // Upload scan on a patient's page: the hidden file input and the id of the visit being uploaded to.
+  const scanInput = useRef<HTMLInputElement>(null)
+  const [scanBusyId, setScanBusyId] = useState<number | null>(null)
+  // ── end Week 6
   // A problem loading or saving, shown at the top of the page.
   const [error, setError] = useState('')
   // A note after a save, such as a scan that could not be kept.
@@ -87,6 +103,7 @@ export default function App() {
 
   /** Runs when the nurse clicks Summarize. Asks the server and keeps the answer for this visit. */
   async function summarize(visit: IntakeFormRow) {
+    setTab('summary') // Week 6: the answer appears in its tab
     setBusyId(visit.id)
     setSummaryErrors((all) => ({ ...all, [visit.id]: '' })) // clear the last error, if any
     try {
@@ -111,6 +128,7 @@ export default function App() {
 
   /** Runs when the nurse clicks Review intake. One request; the server chooses the prompt version. */
   async function reviewIntake(visit: IntakeFormRow) {
+    setTab('review') // Week 6: the answer appears in its tab
     setReviewBusyId(visit.id)
     setReviewErrors((all) => ({ ...all, [visit.id]: '' }))
     setLabelDecisions((all) => ({ ...all, [visit.id]: 'open' })) // a new answer is a new suggestion
@@ -133,6 +151,7 @@ export default function App() {
 
   /** Runs when the nurse clicks Check against clinic rules. One request with one id. */
   async function checkRules(visit: IntakeFormRow) {
+    setTab('rules')
     setRulesBusyId(visit.id)
     setRulesErrors((all) => ({ ...all, [visit.id]: '' }))
     try {
@@ -142,6 +161,27 @@ export default function App() {
       setRulesErrors((all) => ({ ...all, [visit.id]: (e as Error).message }))
     }
     setRulesBusyId(null)
+  }
+
+  /** Runs when the nurse picks a file under Upload scan: sends it, then shows the Scanned form tab. */
+  async function attachScan(visit: IntakeFormRow, file: File | null) {
+    if (!file) return
+    setScanBusyId(visit.id)
+    setError('')
+    try {
+      const scan_file = await uploadScan(visit.id, file)
+      // The visit now has a scan: write it on the copy of the patient the page holds.
+      setPatients((list) => list.map((p) => {
+        if (!p.visits.some((v) => v.id === visit.id)) return p
+        const visits = p.visits.map((v) => (v.id === visit.id ? { ...v, scan_file } : v))
+        return { ...p, visits, intake: visits[0] }
+      }))
+      setTab('scan')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+    setScanBusyId(null)
+    if (scanInput.current) scanInput.current.value = ''
   }
   // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
 
@@ -158,7 +198,6 @@ export default function App() {
   function select(id: string) {
     setSelectedId(id)
     setVisitIndex(0)
-    setScanOpen(false)
     setAdding(false)
     setNotice('')
   }
@@ -185,19 +224,34 @@ export default function App() {
     closeNew()
     setSelectedId(patient.id)
     setVisitIndex(0)
-    setScanOpen(Boolean(patient.intake.scan_file))
+    if (patient.intake.scan_file) setTab('scan') // Week 6: the scan is in its tab now
     setNotice(warning ?? `${patient.fullName} was added as record ${patient.record_no}.`)
   }
 
   const selected = patients.find((p) => p.id === selectedId) ?? null
   const visit = selected?.visits[visitIndex] ?? selected?.intake ?? null
-  // The page grows wider while a scan is open beside a form, so both have room.
-  const showingScan = adding ? pickedScan !== null : scanOpen && Boolean(visit?.scan_file)
+  // The New patient screen grows wider while a scan is open beside its form, so both have room.
+  const showingScan = adding && pickedScan !== null
   // ── Week 2 ───────────────────────────────────────────────────────────────────────────────────
   // True once the server has said that no key is saved. While settings are still loading it is
   // false, so the button does not flicker off and on.
   const noKey = settings !== null && !settings.geminiKey.saved
   // ── end Week 2 ───────────────────────────────────────────────────────────────────────────────
+
+  // ── Week 6: the tabs, each saying what it holds for this visit. The review says its label when
+  // the nurse has not set it aside; the rules say how many alerts; the scan says when there is one.
+  const anyBusy = busyId !== null || reviewBusyId !== null || rulesBusyId !== null
+  const review = visit ? reviews[visit.id] : undefined
+  const reviewLabel = review?.kind === 'structured' && review.label && (labelDecisions[visit!.id] ?? 'open') !== 'aside' ? review.label.urgency : undefined
+  const rules = visit ? rulesResults[visit.id] : undefined
+  const tabs: Tab<TabId>[] = visit ? [
+    { id: 'review', label: 'Intake review', detail: reviewLabel && `· ${reviewLabel}`, busy: reviewBusyId === visit.id },
+    { id: 'rules', label: 'Clinic rules', detail: rules?.outcome === 'checked' ? `(${rules.alerts.length})` : undefined, busy: rulesBusyId === visit.id },
+    { id: 'summary', label: 'Assistant summary', busy: busyId === visit.id },
+    { id: 'chat', label: 'Ask about this patient' },
+    { id: 'scan', label: 'Scanned form', detail: visit.scan_file ? '●' : undefined, busy: scanBusyId === visit.id },
+  ] : []
+  // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
 
   return (
     <div className="app">
@@ -259,57 +313,29 @@ export default function App() {
 
           {!adding && selected && visit && (
             <section className="detail" aria-label="Selected patient">
+              {/* ── Week 6: the header keeps one small button, Upload scan. The assistant's buttons moved under the form. */}
               <PatientHeader
                 patient={selected}
                 actions={
                   <span className="head-actions">
-                    {visit.scan_file && (
-                      <button type="button" className="secondary" onClick={() => setScanOpen((o) => !o)}>
-                        {scanOpen ? 'Hide scan' : 'Show scan'}
-                      </button>
-                    )}
-                    {/* ── Week 2: the Summarize button, beside Show scan. Without a key there is nothing to
-                        call, so the button is off and the note under the header says why. Nothing on screen
-                        should look like it works when it cannot. */}
-                    <button
-                      type="button"
-                      className="primary"
-                      disabled={noKey || busyId !== null || reviewBusyId !== null || rulesBusyId !== null /* Week 6 */}
-                      title={noKey ? 'Add a Gemini key in Settings first' : undefined}
-                      onClick={() => summarize(visit)}
-                    >
-                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM5 14l.7 2 2 .7-2 .7L5 19l-.7-1.9-2-.7 2-.7L5 14z"/></svg>
-                      {summaries[visit.id] ? 'Summarize again' : 'Summarize intake'}
+                    <input
+                      ref={scanInput}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      hidden
+                      onChange={(e) => attachScan(visit, e.target.files?.[0] ?? null)}
+                    />
+                    <button type="button" className="secondary small" disabled={scanBusyId !== null} onClick={() => scanInput.current?.click()}>
+                      {scanBusyId === visit.id ? 'Uploading...' : visit.scan_file ? 'Replace scan' : 'Upload scan'}
                     </button>
-                    {/* ── end Week 2 */}
-                    {/* ── Week 4: the second AI button. Same rule: off without a key, one request per click. */}
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={noKey || busyId !== null || reviewBusyId !== null || rulesBusyId !== null /* Week 6 */}
-                      title={noKey ? 'Add a Gemini key in Settings first' : undefined}
-                      onClick={() => reviewIntake(visit)}
-                    >
-                      {reviews[visit.id] ? 'Review again' : 'Review intake'}
-                    </button>
-                    {/* ── end Week 4 */}
-                    {/* ── Week 6: the third AI button. Off without a key; the server says if the documents are not indexed. */}
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={noKey || busyId !== null || reviewBusyId !== null || rulesBusyId !== null}
-                      title={noKey ? 'Add a Gemini key in Settings first' : undefined}
-                      onClick={() => checkRules(visit)}
-                    >
-                      {rulesResults[visit.id] ? 'Check again' : 'Check against clinic rules'}
-                    </button>
-                    {/* ── end Week 6 */}
                   </span>
                 }
               />
-              <VisitTabs visits={selected.visits} selected={visitIndex} onSelect={(i) => { setVisitIndex(i); setScanOpen(false) }} />
-              {/* ── Week 2: the note when there is no key, and the card. The card sits above the form and
-                  the scan, and is empty until the nurse asks. It is kept per visit, so each tab has its own. */}
+              {/* ── end Week 6 */}
+              <VisitTabs visits={selected.visits} selected={visitIndex} onSelect={setVisitIndex} />
+              {/* The form: the one panel that is always on screen. */}
+              <IntakeForm patient={selected} visit={visit} />
+              {/* ── Week 2: the note when there is no key. */}
               {noKey && (
                 <p className="notice">
                   {/* Week 4: two buttons now, so the sentence names the assistant and not one button. */}
@@ -317,35 +343,72 @@ export default function App() {
                   <button className="link" onClick={() => setSettingsOpen(true)}>Open Settings</button> to add one.
                 </p>
               )}
-              {/* ── Week 4: the review card, above the summary. Both sit above the form, never in place of it. */}
-              <ReviewCard
-                result={reviews[visit.id]}
-                error={reviewErrors[visit.id]}
-                busy={reviewBusyId === visit.id}
-                decision={labelDecisions[visit.id] ?? 'open'}
-                onDecide={(d) => setLabelDecisions((all) => ({ ...all, [visit.id]: d }))}
-              />
-              {/* ── end Week 4 */}
-              {/* ── Week 6: the rules card, under the review and above the summary. */}
-              <RulesCard result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} />
-              {/* ── end Week 6 */}
-              <SummaryCard summary={summaries[visit.id]} error={summaryErrors[visit.id]} busy={busyId === visit.id} />
               {/* ── end Week 2 */}
-              {/* ── Week 5: the conversation about this visit, under the two cards and above the form.
-                  The key gives each visit its own card, so a visit tab shows that visit's conversation. */}
-              <ChatCard key={visit.id} formId={visit.id} noKey={noKey} />
-              {/* ── end Week 5 */}
-              <div className={showingScan ? 'detail-body with-scan' : 'detail-body'}>
-                {showingScan && (
-                  <ScanPane
-                    src={`/api/scans/${visit.id}`}
-                    type={visit.scan_file!.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'}
-                    title={`Scanned form · ${shortDate(visit.visit_date)}`}
-                    onClose={() => setScanOpen(false)}
-                  />
-                )}
-                <IntakeForm patient={selected} visit={visit} />
+              {/* ── Week 6: the row of buttons, under the form. Each fills its tab and opens it. Without a
+                  key there is nothing to call, so the three that call the model are off and the note above
+                  says why. Nothing on screen should look like it works when it cannot. */}
+              <div className="button-row" aria-label="Assistant">
+                {/* Week 4's button. */}
+                <button type="button" className="primary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => reviewIntake(visit)}>
+                  {reviews[visit.id] ? 'Review again' : 'Review intake'}
+                </button>
+                {/* Week 6's button. */}
+                <button type="button" className="secondary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => checkRules(visit)}>
+                  {rulesResults[visit.id] ? 'Check again' : 'Check against clinic rules'}
+                </button>
+                {/* Week 2's button. */}
+                <button type="button" className="secondary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => summarize(visit)}>
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13zM5 14l.7 2 2 .7-2 .7L5 19l-.7-1.9-2-.7 2-.7L5 14z"/></svg>
+                  {summaries[visit.id] ? 'Summarize again' : 'Summarize intake'}
+                </button>
+                {/* Week 5's card: the button opens its tab and puts the cursor in the question box. */}
+                <button type="button" className="secondary" onClick={() => { setTab('chat'); setAskFocus((n) => n + 1) }}>
+                  Ask about this patient
+                </button>
               </div>
+              {/* The tabbed panel. Each card is kept per visit, so a visit tab shows that visit's answers.
+                  An empty tab says which button fills it. */}
+              <Tabs tabs={tabs} selected={tab} onSelect={setTab}>
+                {tab === 'review' && (
+                  reviews[visit.id] || reviewErrors[visit.id] || reviewBusyId === visit.id ? (
+                    <ReviewCard
+                      inTab
+                      result={reviews[visit.id]}
+                      error={reviewErrors[visit.id]}
+                      busy={reviewBusyId === visit.id}
+                      decision={labelDecisions[visit.id] ?? 'open'}
+                      onDecide={(d) => setLabelDecisions((all) => ({ ...all, [visit.id]: d }))}
+                    />
+                  ) : <p className="muted">Press Review intake to have the assistant read this form for what the nurse should see first.</p>
+                )}
+                {tab === 'rules' && (
+                  rulesResults[visit.id] || rulesErrors[visit.id] || rulesBusyId === visit.id ? (
+                    <RulesCard inTab result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} />
+                  ) : <p className="muted">Press Check against clinic rules to compare this form with the clinic's documents.</p>
+                )}
+                {tab === 'summary' && (
+                  summaries[visit.id] || summaryErrors[visit.id] || busyId === visit.id ? (
+                    <SummaryCard inTab summary={summaries[visit.id]} error={summaryErrors[visit.id]} busy={busyId === visit.id} />
+                  ) : <p className="muted">Press Summarize intake for four lines about this visit.</p>
+                )}
+                {tab === 'chat' && <ChatCard key={visit.id} inTab formId={visit.id} noKey={noKey} focusKey={askFocus} />}
+                {tab === 'scan' && (
+                  visit.scan_file ? (
+                    <ScanPane
+                      inTab
+                      src={`/api/scans/${visit.id}`}
+                      type={visit.scan_file.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg'}
+                      title={`Scanned form · ${shortDate(visit.visit_date)}`}
+                    />
+                  ) : (
+                    <p className="muted">
+                      This visit has no scan.{' '}
+                      <button type="button" className="link" onClick={() => scanInput.current?.click()}>Upload scan</button> to attach one.
+                    </p>
+                  )
+                )}
+              </Tabs>
+              {/* ── end Week 6 */}
             </section>
           )}
         </div>

@@ -16,17 +16,19 @@ type Props = {
   busy: boolean // true while a request for this visit is in flight
   decision: LabelDecision
   onDecide: (decision: LabelDecision) => void
+  /** Week 6: true inside the tabbed panel, where the tab is the heading and the panel is the card. */
+  inTab?: boolean
 }
 
 /** The four steps of the staircase, named as the lecture names them. */
 const VERSION_NAMES: Record<number, string> = { 1: 'zero-shot', 2: 'few-shot', 3: 'reasoning', 4: 'structured output' }
 
-export function ReviewCard({ result, error, busy, decision, onDecide }: Props) {
+export function ReviewCard({ result, error, busy, decision, onDecide, inTab }: Props) {
   if (!result && !error && !busy) return null
   return (
-    <div className="card summary review" aria-live="polite">
-      <div className="card-head">
-        <h2>Intake review</h2>
+    <div className={inTab ? 'summary in-tab' : 'card summary review'} aria-live="polite">
+      <div className={inTab ? 'card-head end' : 'card-head'}>
+        {!inTab && <h2>Intake review</h2>}
         <span className="pill ai">AI generated</span>
       </div>
       {/* While the model answers: a turning circle and one sentence. A review takes a few seconds, most of them thinking. */}

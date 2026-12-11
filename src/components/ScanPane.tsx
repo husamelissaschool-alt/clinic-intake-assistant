@@ -8,16 +8,19 @@ type Props = {
   src: string
   type: string            // image/jpeg, application/pdf, ...
   title: string
-  onClose: () => void
+  /** Hide the pane. Left out in the Week 6 tab, where the tab row does that job. */
+  onClose?: () => void
+  /** Week 6: true inside the tabbed panel, where the pane is not a card of its own. */
+  inTab?: boolean
 }
 
 const ZOOMS = [1, 1.5, 2]
 
-export function ScanPane({ src, type, title, onClose }: Props) {
+export function ScanPane({ src, type, title, onClose, inTab }: Props) {
   const [zoom, setZoom] = useState(0)
   const isPdf = type === 'application/pdf'
   return (
-    <aside className="card scan" aria-label="Scanned form">
+    <aside className={inTab ? 'scan in-tab' : 'card scan'} aria-label="Scanned form">
       <div className="card-head">
         <h2>{title}</h2>
         <span className="scan-actions">
@@ -27,7 +30,7 @@ export function ScanPane({ src, type, title, onClose }: Props) {
             </button>
           )}
           <a className="link dark" href={src} target="_blank" rel="noreferrer">Open</a>
-          <button type="button" className="link dark" onClick={onClose}>Hide</button>
+          {onClose && <button type="button" className="link dark" onClick={onClose}>Hide</button>}
         </span>
       </div>
       <div className="scan-view">

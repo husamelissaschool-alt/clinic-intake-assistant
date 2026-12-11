@@ -12,14 +12,16 @@ type Props = {
   result?: RulesResult // the last answer for this visit, if there is one
   error?: string // the last failure for this visit, if there is one
   busy: boolean // true while a request for this visit is in flight
+  /** Week 6: true inside the tabbed panel, where the tab is the heading and the panel is the card. */
+  inTab?: boolean
 }
 
-export function RulesCard({ result, error, busy }: Props) {
+export function RulesCard({ result, error, busy, inTab }: Props) {
   if (!result && !error && !busy) return null
   return (
-    <div className="card summary rules" aria-live="polite">
-      <div className="card-head">
-        <h2>Clinic rules</h2>
+    <div className={inTab ? 'summary in-tab' : 'card summary rules'} aria-live="polite">
+      <div className={inTab ? 'card-head end' : 'card-head'}>
+        {!inTab && <h2>Clinic rules</h2>}
         <span className="pill ai">AI generated</span>
       </div>
       {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Searching the clinic documents, then asking the model which rules apply.</p>}

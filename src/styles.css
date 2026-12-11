@@ -252,7 +252,24 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .chat-ask input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); }
 .chat-ask input:focus { outline: 2px solid var(--tint-line); border-color: var(--blue); }
 /* ── end Week 5 ── */
-/* ── Week 6: Check against clinic rules. The alerts with their sources, and the search detail under them. ── */
+/* ── Week 6: the layout. The form is the one fixed panel; the buttons sit in a row under it; the
+   assistant's cards share one tabbed panel. ── */
+.button-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.tabs-card { padding: 0; overflow: hidden; border: 1.5px solid var(--tint-line); }
+.tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: var(--bg); }
+.tab { display: inline-flex; align-items: center; gap: 6px; padding: 12px 18px; border: none; border-bottom: 2.5px solid transparent; margin-bottom: -1px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+.tab:hover { color: var(--ink); background: var(--card); }
+.tab.selected { color: var(--blue); border-bottom-color: var(--blue); background: var(--card); }
+.tab-detail { font-weight: 700; font-size: 12px; opacity: 0.85; }
+.tab-panel { padding: 18px 24px 20px; }
+.tab-panel > .muted { margin: 2px 0; }
+.summary.in-tab { border: none; padding: 0; }
+.card-head.end { justify-content: flex-end; margin-bottom: 6px; }
+.scan.in-tab { position: static; max-height: none; padding: 0; border: none; }
+.secondary.small { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+.spinner.small { width: 12px; height: 12px; border-width: 2px; }
+
+/* ── Week 6: Check against clinic rules. The alerts with their sources. ── */
 .rules-alerts ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .rule-alert { padding: 10px 14px; border-radius: 10px; background: var(--bg); font-size: 16px; border-left: 3px solid var(--blue); }
 .rule-alert.unchecked { border-left-color: var(--warn-ink); }

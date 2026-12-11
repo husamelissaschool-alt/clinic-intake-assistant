@@ -24,6 +24,12 @@ type Props = {
   formId: number
   /** True when no Gemini key is saved: the box stays, the Ask button is off. */
   noKey: boolean
+  // ── Week 6 ───────────────────────────────────────────────────────────────────────────────────
+  /** True inside the tabbed panel, where the tab is the heading and the panel is the card. */
+  inTab?: boolean
+  /** Changes each time the Ask about this patient button is pressed: the cursor moves into the question box. */
+  focusKey?: number
+  // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
 }
 
 /** The question being answered right now, and what has arrived of its answer. */
@@ -42,7 +48,7 @@ function savedHeight(): number {
   return saved ? clampHeight(saved) : LOG_HEIGHT.start
 }
 
-export function ChatCard({ formId, noKey }: Props) {
+export function ChatCard({ formId, noKey, inTab, focusKey }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [loadError, setLoadError] = useState('')
   const [question, setQuestion] = useState('')
@@ -52,6 +58,12 @@ export function ChatCard({ formId, noKey }: Props) {
   const [confirming, setConfirming] = useState(false) // Start over asks first, inside the card
   const [logHeight, setLogHeight] = useState(savedHeight)
   const logRef = useRef<HTMLDivElement>(null)
+  // ── Week 6: the Ask about this patient button puts the cursor in the question box.
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (focusKey) inputRef.current?.focus()
+  }, [focusKey])
+  // ── end Week 6
   const questions = messages.filter((m) => m.role === 'nurse').length
 
   // Keep the newest words in view: scroll the conversation to its end whenever something is added.
@@ -136,15 +148,15 @@ export function ChatCard({ formId, noKey }: Props) {
   }
 
   return (
-    <div className="card summary chat" aria-live="polite">
-      <div className="card-head">
-        <h2 className="chat-title">
+    <div className={inTab ? 'summary chat in-tab' : 'card summary chat'} aria-live="polite">
+      <div className={inTab ? 'card-head end' : 'card-head'}>
+        {!inTab && <h2 className="chat-title">
           {/* The card's badge: a small assistant robot with a headset and a medical cross. */}
           <span className="chat-badge" aria-hidden="true">
             <AssistantIcon size={34} />
           </span>
           Ask about this patient
-        </h2>
+        </h2>}
         <span className="card-head-side">
           {messages.length > 0 && !live && (
             <button type="button" className="link" onClick={() => setHidden(!hidden)} aria-expanded={!hidden}>
@@ -230,6 +242,7 @@ export function ChatCard({ formId, noKey }: Props) {
       ) : (
         <form className="chat-ask" onSubmit={ask}>
           <input
+            ref={inputRef}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder="Ask about this form"

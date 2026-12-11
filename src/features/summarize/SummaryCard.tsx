@@ -9,6 +9,8 @@ type Props = {
   summary?: Summary // the last answer for this visit, if there is one
   error?: string // the last failure for this visit, if there is one
   busy: boolean // true while a request for this visit is in flight
+  /** Week 6: true inside the tabbed panel, where the tab is the heading and the panel is the card. */
+  inTab?: boolean
 }
 
 /**
@@ -19,15 +21,15 @@ type Props = {
 const LINE_LABELS = ['Why they are here', 'Medications and allergies', 'History that matters', 'Before you call them in']
 
 /** Shows the assistant's summary, clearly marked as AI generated and kept apart from the form. */
-export function SummaryCard({ summary, error, busy }: Props) {
+export function SummaryCard({ summary, error, busy, inTab }: Props) {
   // Nothing to show yet: the nurse has not clicked Summarize for this visit.
   if (!summary && !error && !busy) return null
   const lines = summary ? summary.text.split('\n').map((line) => line.trim()).filter(Boolean) : []
   return (
     // aria-live asks screen readers to announce the text when it changes.
-    <div className="card summary" aria-live="polite">
-      <div className="card-head">
-        <h2>Assistant summary</h2>
+    <div className={inTab ? 'summary in-tab' : 'card summary'} aria-live="polite">
+      <div className={inTab ? 'card-head end' : 'card-head'}>
+        {!inTab && <h2>Assistant summary</h2>}
         <span className="pill ai">AI generated</span>
       </div>
       {/* ── Week 3: the page cannot see a retry happen, so the waiting text says what the server may be doing. */}
