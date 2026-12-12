@@ -7,12 +7,22 @@
 // was to the form: the one visible trace of retrieval. `npm run try-retrieval` prints the whole table.
 import { useState } from 'react'
 import type { Alert, RulesResult, SentRule } from './rules'
-import { AssistantIcon } from '../chat/AssistantIcon'
+
+/** A caution triangle: the alert itself, the part the nurse should look at first. */
+function CautionIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10.3 3.6 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z" fill="#f5a524" />
+      <path d="M12 9v5" stroke="#3d2600" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="12" cy="17.3" r="1.3" fill="#3d2600" />
+    </svg>
+  )
+}
 
 /** An open book: the clinic's rule. Drawn inline like the app's other icons. */
 function BookIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
       <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
     </svg>
@@ -22,7 +32,7 @@ function BookIcon() {
 /** A clipboard: the patient's intake form. */
 function ClipboardIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="5" y="4" width="14" height="18" rx="2" />
       <path d="M9 2h6v4H9zM9 11h6M9 15h6" />
     </svg>
@@ -98,9 +108,10 @@ const sameSource = (a: { document: string; section: string }, b: { source: { doc
 function AlertItem({ alert, rule }: { alert: Alert; rule?: SentRule }) {
   return (
     <li className={alert.checked ? 'rule-alert' : 'rule-alert unchecked'}>
-      {/* Three parts, each with its own colour and icon: blue (the model), green (the clinic), grey (the form). */}
+      {/* Three parts, each with its own colour and icon: blue with a caution sign (what to look at),
+          green with a book (the clinic's rule), grey with a clipboard (the form). */}
       <section className="alert-part alert-finding">
-        <h4 className="alert-label"><AssistantIcon size={20} />What the assistant flagged</h4>
+        <h4 className="alert-label"><CautionIcon />What the assistant flagged</h4>
         <p>{alert.rule}</p>
       </section>
       <section className="alert-part alert-rule">
