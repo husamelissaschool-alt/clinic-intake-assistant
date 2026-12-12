@@ -26,7 +26,11 @@ import { MAX_FORM_CHARS, type Result, type Visit } from './summarize.ts'
 import type { UsageRecord } from './usage.ts'
 
 /** The limits on the model call, as Review's version 4: a schema, the thinking level Week 4 found right, its time limit. */
-export const LIMITS: CallLimits = { maxAttempts: 3, firstPauseMs: 1000, jitterMs: 500, maxOutputTokens: 4000, timeoutMs: 30_000, thinkingLevel: 'high', responseSchema: RULES_SCHEMA }
+// The output cap counts the thinking too. Four rules and a whole form take more thinking than a
+// review: Walter's check thought for 3,386 tokens, and Grace's often ran past the Review's 4,000
+// before the answer was written, so the page said the assistant was unavailable. The cap is a
+// ceiling, not a target: a check is billed for the tokens it uses, not for the room it is given.
+export const LIMITS: CallLimits = { maxAttempts: 3, firstPauseMs: 1000, jitterMs: 500, maxOutputTokens: 8000, timeoutMs: 30_000, thinkingLevel: 'high', responseSchema: RULES_SCHEMA }
 /** The limits on the embedding call that finds the rules: one short batch, the Week 3 retry rules. */
 export const FIND_LIMITS: EmbedLimits = { maxAttempts: 3, firstPauseMs: 1000, jitterMs: 500, timeoutMs: 20_000 }
 
