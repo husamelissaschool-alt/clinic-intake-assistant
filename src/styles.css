@@ -307,6 +307,14 @@ body.resizing { user-select: none; cursor: ns-resize; }
 /* The Clinic rules tab: each document with its rules, each rule opening to its text. Green, like
    the Clinic rule part of a Safety check alert. */
 .clinic-rules > p { margin: 0 0 14px; }
+.clinic-search { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.clinic-search input { width: 100%; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 15px; background: var(--card); color: var(--ink); }
+.clinic-search input:focus { outline: 2px solid var(--tint-line); border-color: var(--blue); }
+.clinic-search .muted { font-size: 13px; }
+.clinic-doc mark { background: #fde68a; color: inherit; border-radius: 3px; padding: 0 1px; }
+/* The rule an alert's link opened: a green glow that fades. */
+.clinic-doc li { transition: background-color 0.6s, box-shadow 0.6s; }
+.clinic-doc li.flash { background: var(--ok-bg); box-shadow: inset 4px 0 0 var(--ok); }
 .clinic-doc { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
 .clinic-doc-title { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 16px; background: var(--ok-bg); color: var(--ok); font-size: 15px; }
 .clinic-doc-count { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); }

@@ -44,7 +44,7 @@ import { ChatCard } from './features/chat/ChatCard'
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 // ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
 import { RulesCard } from './features/rules/RulesCard'
-import { ClinicRulesList } from './features/rules/ClinicRulesList'
+import { ClinicRulesList, type RuleFocus } from './features/rules/ClinicRulesList'
 import { requestRulesCheck, type RulesResult } from './features/rules/rules'
 import { Tabs, type Tab } from './components/Tabs'
 import { uploadScan } from './features/scan/scan'
@@ -64,6 +64,12 @@ export default function App() {
   const [visitIndex, setVisitIndex] = useState(0)
   // ── Week 6: which tab of the panel under the form is open. Pressing a button opens its tab.
   const [tab, setTab] = useState<TabId>('form')
+  // Week 6: the rule a Safety check alert asked to show in the Clinic rules tab.
+  const [ruleFocus, setRuleFocus] = useState<RuleFocus | null>(null)
+  const openRule = (document: string, section: string) => {
+    setRuleFocus({ document, section, at: Date.now() })
+    setTab('clinicRules')
+  }
   // Upload scan on a patient's page: the hidden file input and the id of the visit being uploaded to.
   const scanInput = useRef<HTMLInputElement>(null)
   const [scanBusyId, setScanBusyId] = useState<number | null>(null)
@@ -241,7 +247,7 @@ export default function App() {
   const reviewLabel = review?.kind === 'structured' && review.label && (labelDecisions[visit!.id] ?? 'open') !== 'aside' ? review.label.urgency : undefined
   const rules = visit ? rulesResults[visit.id] : undefined
   const tabs: Tab<TabId>[] = visit ? [
-    { id: 'form', label: 'Intake form', detail: shortDate(visit.visit_date) },
+    { id: 'form', label: 'Intake form' },
     { id: 'review', label: 'Intake review', detail: reviewLabel && `· ${reviewLabel}`, busy: reviewBusyId === visit.id },
     { id: 'rules', label: 'Safety check', detail: rules?.outcome === 'checked' ? `(${rules.alerts.length})` : undefined, busy: rulesBusyId === visit.id },
     { id: 'clinicRules', label: 'Clinic rules' },
@@ -388,11 +394,11 @@ export default function App() {
                 )}
                 {tab === 'rules' && (
                   rulesResults[visit.id] || rulesErrors[visit.id] || rulesBusyId === visit.id ? (
-                    <RulesCard inTab result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} />
+                    <RulesCard inTab result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} onOpenRule={openRule} />
                   ) : null
                 )}
                 {/* The rules the Safety check uses, to read. The same for every patient. */}
-                {tab === 'clinicRules' && <ClinicRulesList />}
+                {tab === 'clinicRules' && <ClinicRulesList focus={ruleFocus} />}
                 {tab === 'summary' && (
                   <div className="tab-actions">
                     {/* Week 2's button. */}
