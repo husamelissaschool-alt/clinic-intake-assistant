@@ -7,6 +7,27 @@
 // was to the form: the one visible trace of retrieval. `npm run try-retrieval` prints the whole table.
 import { useState } from 'react'
 import type { Alert, RulesResult, SentRule } from './rules'
+import { AssistantIcon } from '../chat/AssistantIcon'
+
+/** An open book: the clinic's rule. Drawn inline like the app's other icons. */
+function BookIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
+      <path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z" />
+    </svg>
+  )
+}
+
+/** A clipboard: the patient's intake form. */
+function ClipboardIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="5" y="4" width="14" height="18" rx="2" />
+      <path d="M9 2h6v4H9zM9 11h6M9 15h6" />
+    </svg>
+  )
+}
 
 type Props = {
   result?: RulesResult // the last answer for this visit, if there is one
@@ -26,11 +47,11 @@ export function RulesCard({ result, error, busy, inTab }: Props) {
           message (no call made) is not AI generated. ── */}
       {(!inTab || generated) && (
         <div className={inTab ? 'card-head end' : 'card-head'}>
-          {!inTab && <h2>Clinic rules</h2>}
+          {!inTab && <h2>Safety check</h2>}
           {generated && <span className="pill ai">AI generated</span>}
         </div>
       )}
-      {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Searching the clinic documents, then asking the model which rules apply.</p>}
+      {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Searching the clinic's rules, then asking the model which ones apply to this form.</p>}
       {error && !busy && <p className="notice error">{error}</p>}
       {result && !busy && <Outcome result={result} />}
       {result && !busy && result.usage && (
@@ -77,17 +98,18 @@ const sameSource = (a: { document: string; section: string }, b: { source: { doc
 function AlertItem({ alert, rule }: { alert: Alert; rule?: SentRule }) {
   return (
     <li className={alert.checked ? 'rule-alert' : 'rule-alert unchecked'}>
+      {/* Three parts, each with its own colour and icon: blue (the model), green (the clinic), grey (the form). */}
       <section className="alert-part alert-finding">
-        <h4 className="alert-label">What the assistant flagged</h4>
+        <h4 className="alert-label"><AssistantIcon size={20} />What the assistant flagged</h4>
         <p>{alert.rule}</p>
       </section>
-      <section className="alert-part">
-        <h4 className="alert-label">Clinic rule</h4>
+      <section className="alert-part alert-rule">
+        <h4 className="alert-label"><BookIcon />Clinic rule</h4>
         <SourceLink alert={alert} rule={rule} />
         <blockquote className="alert-quote"><q>{alert.from_the_rule}</q></blockquote>
       </section>
-      <section className="alert-part">
-        <h4 className="alert-label">From the form</h4>
+      <section className="alert-part alert-form">
+        <h4 className="alert-label"><ClipboardIcon />From the form</h4>
         <ul className="alert-form-quotes">
           {alert.from_the_form.map((passage, j) => <li key={j}><q>{passage}</q></li>)}
         </ul>

@@ -242,7 +242,7 @@ export default function App() {
   const tabs: Tab<TabId>[] = visit ? [
     { id: 'form', label: 'Intake form', detail: shortDate(visit.visit_date) },
     { id: 'review', label: 'Intake review', detail: reviewLabel && `· ${reviewLabel}`, busy: reviewBusyId === visit.id },
-    { id: 'rules', label: 'Clinic rules', detail: rules?.outcome === 'checked' ? `(${rules.alerts.length})` : undefined, busy: rulesBusyId === visit.id },
+    { id: 'rules', label: 'Safety check', detail: rules?.outcome === 'checked' ? `(${rules.alerts.length})` : undefined, busy: rulesBusyId === visit.id },
     { id: 'summary', label: 'Assistant summary', busy: busyId === visit.id },
     { id: 'chat', label: 'Ask about this patient' },
     { id: 'scan', label: 'Scanned form', detail: visit.scan_file ? '●' : undefined, busy: scanBusyId === visit.id },
@@ -378,11 +378,10 @@ export default function App() {
                   <div className="tab-actions">
                     {/* Week 6's button. */}
                     <button type="button" className="primary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => checkRules(visit)}>
-                      {rulesResults[visit.id] ? 'Check again' : 'Check against clinic rules'}
+                      {rulesResults[visit.id] ? 'Check again' : 'Run safety check'}
                     </button>
-                    {!rulesResults[visit.id] && !rulesErrors[visit.id] && rulesBusyId !== visit.id && (
-                      <span className="muted">Compares this form with the clinic's documents.</span>
-                    )}
+                    {/* The tab says Safety check; this line says what the check rests on, before and after a run. */}
+                    <span className="muted">Checks this form against the clinic's own rules: the front desk intake policy and the medication and allergy reference.</span>
                   </div>
                 )}
                 {tab === 'rules' && (

@@ -279,10 +279,21 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .rule-alert { border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; background: var(--card); overflow: hidden; }
 .rule-alert.unchecked { border-left-color: var(--warn-ink); }
 .alert-part { padding: 12px 16px; }
-.alert-part + .alert-part { border-top: 1px solid var(--line-soft); }
-.alert-finding { background: var(--tint); }
-.alert-finding p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink); }
-.alert-label { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); }
+.alert-part + .alert-part { border-top: 1px solid var(--line); }
+.alert-label { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+/* What the assistant flagged: blue, the model's colour, with the robot. The answer is the largest text. */
+.alert-finding { background: var(--tint); padding: 14px 16px; }
+.alert-finding .alert-label { color: var(--blue); }
+.alert-finding p { margin: 0; font-size: 16.5px; font-weight: 500; line-height: 1.5; color: var(--ink); }
+/* Clinic rule: green, the clinic's own documents, with a book. */
+.alert-rule { background: var(--ok-bg); }
+.alert-rule .alert-label { color: var(--ok); }
+.alert-rule .alert-quote { background: var(--card); border-left-color: var(--ok); }
+.alert-rule .alert-chip { background: var(--card); color: var(--ok); }
+/* From the form: grey, the patient's own words, with a clipboard. */
+.alert-form { background: var(--bg); }
+.alert-form .alert-label { color: var(--muted); }
+.alert-form .alert-form-quotes li { background: var(--card); border-left-color: #b8c2d1; }
 .alert-source { margin: 0; font-size: 14px; color: var(--ink); }
 .alert-source .link { font: inherit; font-weight: 600; padding: 0; }
 .alert-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; color: var(--muted); }
