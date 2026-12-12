@@ -44,6 +44,7 @@ import { getChatHistory, isChatHistorySetting } from './settings.ts'
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 // ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
 import { indexReader } from './clinicIndex.ts'
+import { readDocuments } from './passages.ts'
 import { embedTexts, type EmbedInput, type EmbedKind } from './gemini.ts'
 import type { EmbedLimits } from './callModel.ts'
 import { checkRules } from './rulesCheck.ts'
@@ -332,6 +333,19 @@ app.post('/api/rules-check', async (req, res) => {
     record: (row) => recordCall(db, row),
   })
   res.status(result.status).json(result.body)
+})
+
+/**
+ * The Clinic rules tab: every section of the clinic's documents, the same passages the Safety
+ * check searches, read from the documents themselves. No model call and no key needed.
+ */
+app.get('/api/clinic-rules', (_req, res) => {
+  try {
+    res.json({ rules: readDocuments().map(({ document, section, text }) => ({ document, section, text })) })
+  } catch (error) {
+    console.error('Clinic rules: the documents could not be read.', error)
+    res.status(500).json({ error: 'The clinic documents could not be read.' })
+  }
 })
 
 /** Attach a scan to a visit that already exists: the Upload scan button on a patient's page. */

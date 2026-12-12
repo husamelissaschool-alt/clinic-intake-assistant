@@ -44,6 +44,7 @@ import { ChatCard } from './features/chat/ChatCard'
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 // ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
 import { RulesCard } from './features/rules/RulesCard'
+import { ClinicRulesList } from './features/rules/ClinicRulesList'
 import { requestRulesCheck, type RulesResult } from './features/rules/rules'
 import { Tabs, type Tab } from './components/Tabs'
 import { uploadScan } from './features/scan/scan'
@@ -54,7 +55,7 @@ import { shortDate } from './lib/format'
 import type { IntakeFormRow, Patient } from './lib/types'
 
 /** Week 6: the tabs of the panel under the form. */
-type TabId = 'form' | 'review' | 'rules' | 'summary' | 'chat' | 'scan'
+type TabId = 'form' | 'review' | 'rules' | 'clinicRules' | 'summary' | 'chat' | 'scan'
 
 export default function App() {
   const [patients, setPatients] = useState<Patient[]>([])
@@ -243,6 +244,7 @@ export default function App() {
     { id: 'form', label: 'Intake form', detail: shortDate(visit.visit_date) },
     { id: 'review', label: 'Intake review', detail: reviewLabel && `· ${reviewLabel}`, busy: reviewBusyId === visit.id },
     { id: 'rules', label: 'Safety check', detail: rules?.outcome === 'checked' ? `(${rules.alerts.length})` : undefined, busy: rulesBusyId === visit.id },
+    { id: 'clinicRules', label: 'Clinic rules' },
     { id: 'summary', label: 'Assistant summary', busy: busyId === visit.id },
     { id: 'chat', label: 'Ask about this patient' },
     { id: 'scan', label: 'Scanned form', detail: visit.scan_file ? '●' : undefined, busy: scanBusyId === visit.id },
@@ -389,6 +391,8 @@ export default function App() {
                     <RulesCard inTab result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} />
                   ) : null
                 )}
+                {/* The rules the Safety check uses, to read. The same for every patient. */}
+                {tab === 'clinicRules' && <ClinicRulesList />}
                 {tab === 'summary' && (
                   <div className="tab-actions">
                     {/* Week 2's button. */}
