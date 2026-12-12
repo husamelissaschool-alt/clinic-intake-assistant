@@ -274,13 +274,24 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .spinner.small { width: 12px; height: 12px; border-width: 2px; }
 
 /* ── Week 6: Check against clinic rules. The alerts with their sources. ── */
-.rules-alerts ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.rule-alert { padding: 10px 14px; border-radius: 10px; background: var(--bg); font-size: 16px; border-left: 3px solid var(--blue); }
+.rules-alerts > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+/* Each alert is a card in three labelled parts: what was flagged, the clinic rule, the form's words. */
+.rule-alert { border: 1px solid var(--line); border-left: 4px solid var(--blue); border-radius: 12px; background: var(--card); overflow: hidden; }
 .rule-alert.unchecked { border-left-color: var(--warn-ink); }
-.rule-alert small { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
+.alert-part { padding: 12px 16px; }
+.alert-part + .alert-part { border-top: 1px solid var(--line-soft); }
+.alert-finding { background: var(--tint); }
+.alert-finding p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--ink); }
+.alert-label { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); }
+.alert-source { margin: 0; font-size: 14px; color: var(--ink); }
+.alert-source .link { font: inherit; font-weight: 600; padding: 0; }
+.alert-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.alert-chip { padding: 2px 8px; border-radius: 999px; background: var(--tint); color: var(--blue-dark); font-weight: 600; }
+.alert-quote { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--tint-line); background: var(--bg); border-radius: 0 8px 8px 0; font-size: 14px; color: var(--ink); }
+.alert-form-quotes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.alert-form-quotes li { padding: 8px 12px; border-left: 3px solid var(--line); background: var(--bg); border-radius: 0 8px 8px 0; font-size: 14px; color: var(--ink); }
 .rule-alert q, .rules-queries q { quotes: '“' '”'; }
-.rule-alert .notice.warn { margin: 8px 0 0; font-size: 14px; }
-.rule-source .link { font-size: 13px; padding: 0; }
-.rule-text { margin: 6px 0 0; padding: 8px 12px; border-left: 3px solid var(--tint-line); background: var(--card); color: var(--ink); font-size: 14px; }
+.rule-alert .notice.warn { margin: 0; border-radius: 0; font-size: 14px; border-top: 1px solid var(--line-soft); }
+.rule-text { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--tint-line); background: var(--bg); color: var(--ink); font-size: 14px; }
 .rules-none { padding: 10px 14px; border-radius: 10px; background: var(--ok-bg); color: var(--ok); font-size: 15px; }
 /* ── end Week 6 ── */

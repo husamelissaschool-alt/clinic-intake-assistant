@@ -69,34 +69,57 @@ const sameSource = (a: { document: string; section: string }, b: { source: { doc
   fold(a.document) === fold(b.source.document) && fold(a.section) === fold(b.source.section)
 
 /** One alert: the sentence, the source, the two quotes, and the mark when a check failed. */
+/**
+ * One alert, in three labelled parts so they read apart: what the assistant flagged (the model's
+ * sentence), the clinic rule it rests on (where retrieval found it, and the rule's own words), and
+ * the words on the form it is based on. Then the mark, when a check failed.
+ */
 function AlertItem({ alert, rule }: { alert: Alert; rule?: SentRule }) {
   return (
     <li className={alert.checked ? 'rule-alert' : 'rule-alert unchecked'}>
-      <p>{alert.rule}</p>
-      <small className="rule-source">
-        Source: {alert.source.document}, <SourceLink alert={alert} rule={rule} />
-      </small>
-      <small>
-        From the form: {alert.from_the_form.map((passage, j) => (
-          <span key={j}>{j > 0 && ' · '}<q>{passage}</q></span>
-        ))}
-      </small>
-      <small>From the rule: <q>{alert.from_the_rule}</q></small>
+      <section className="alert-part alert-finding">
+        <h4 className="alert-label">What the assistant flagged</h4>
+        <p>{alert.rule}</p>
+      </section>
+      <section className="alert-part">
+        <h4 className="alert-label">Clinic rule</h4>
+        <SourceLink alert={alert} rule={rule} />
+        <blockquote className="alert-quote"><q>{alert.from_the_rule}</q></blockquote>
+      </section>
+      <section className="alert-part">
+        <h4 className="alert-label">From the form</h4>
+        <ul className="alert-form-quotes">
+          {alert.from_the_form.map((passage, j) => <li key={j}><q>{passage}</q></li>)}
+        </ul>
+      </section>
       {!alert.checked && <p className="notice warn">{alert.reason}</p>}
     </li>
   )
 }
 
-/** The section name with its similarity, and when the rule was sent, a click shows its full text. */
+/**
+ * Where the rule came from: the document, then the section (when the rule was sent, a click shows
+ * its full text), then how retrieval found it: the similarity and the lines of the form that found it.
+ */
 function SourceLink({ alert, rule }: { alert: Alert; rule?: SentRule }) {
   const [open, setOpen] = useState(false)
-  if (!rule) return <em>{alert.source.section}</em>
   return (
     <>
-      <button type="button" className="link" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{alert.source.section}</button>
-      {` · similarity ${rule.score.toFixed(2)}`}
-      {rule.foundBy.length > 0 && ` · found by ${rule.foundBy.join(', ')}`}
-      {open && <blockquote className="rule-text">{rule.text}</blockquote>}
+      <p className="alert-source">
+        {alert.source.document} ·{' '}
+        {rule ? (
+          <button type="button" className="link" onClick={() => setOpen((o) => !o)} aria-expanded={open}>{alert.source.section}</button>
+        ) : (
+          <em>{alert.source.section}</em>
+        )}
+      </p>
+      {rule && (
+        <p className="alert-meta">
+          <span className="alert-chip">similarity {rule.score.toFixed(2)}</span>
+          {rule.foundBy.length > 0 && <span>found by {rule.foundBy.join(', ')}</span>}
+        </p>
+      )}
+      {open && rule && <blockquote className="rule-text">{rule.text}</blockquote>}
     </>
   )
 }
