@@ -18,13 +18,16 @@ type Props = {
 
 export function RulesCard({ result, error, busy, inTab }: Props) {
   if (!result && !error && !busy) return null
+  // Only an answer the model wrote is AI generated. "Nothing to check" is written by our code, with no call.
+  const generated = result?.outcome === 'checked' && !busy
   return (
     <div className={inTab ? 'summary in-tab' : 'card summary rules'} aria-live="polite">
-      {/* ── Week 6: the pill only above a real answer. An error or the wait is not AI generated. ── */}
-      {(!inTab || (result && !busy)) && (
+      {/* ── Week 6: the pill only above a real answer. An error, the wait, or the "nothing to check"
+          message (no call made) is not AI generated. ── */}
+      {(!inTab || generated) && (
         <div className={inTab ? 'card-head end' : 'card-head'}>
           {!inTab && <h2>Clinic rules</h2>}
-          {result && !busy && <span className="pill ai">AI generated</span>}
+          {generated && <span className="pill ai">AI generated</span>}
         </div>
       )}
       {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Searching the clinic documents, then asking the model which rules apply.</p>}
