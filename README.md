@@ -7,9 +7,10 @@ It is a front desk screen for a small clinic. Each week of the course adds one A
 clinic and insurer in this repository is invented. Never load a real ID, a real insurance card or a
 real medical form into it.
 
-## This version: Week 6 (Check against clinic rules)
+## This version: Week 6 (the Safety check)
 
-One new AI feature, **Check against clinic rules**, a button on a patient's form, and the lesson
+One new AI feature, the **Safety check**: a tab on a patient's form whose **Run safety check**
+button checks the form against the clinic's own rules. The lesson
 behind it: the model can read documents it was never trained on if our own code finds the right
 passages first. Retrieval finds the rule, the model judges whether it applies to this form, and
 code checks every quote. Everything from Weeks 1 to 5 is still here, the chat included, though the
@@ -50,15 +51,29 @@ What Week 6 adds:
   sent, every form quote is on the form, the rule quote is in that rule, one sentence, at most six
   alerts. An alert that fails is shown marked (*This alert could not be checked: it quotes words
   that are not on the form.*) beside the sound ones; an invented quote no longer hides the rest.
-- **The Clinic rules tab.** Each alert with its source, the words from the form and from the rule,
-  and under the source one number, *similarity 0.79*, with which lines of the form found the
-  rule; click the section to read the passage in full. The tab's name carries the count, *Clinic
-  rules (2)*. Grace Lindqvist finds *The penicillin family* and *Antibiotics started elsewhere*;
-  Walter Osei finds *Water pills and other medicines for the heart* and *Missed doses and
-  medication that ran out*; Tom Whitfield finds *Blood thinners after a fall or injury*.
+- **The Safety check tab.** A line under the button says the check is based on the clinic's
+  rules. Each alert has three parts, each with its own colour and icon: *What the assistant
+  flagged* (the model's one sentence, blue, with a caution sign), *Clinic rule* (the document, the
+  rule's name as a link, and the rule's own words, green, with a book) and *From the form* (the
+  patient's words, grey, with a clipboard). The tab's name carries the count, *Safety check (2)*.
+  Grace Lindqvist finds *The penicillin family* and *Antibiotics started elsewhere*; Walter Osei
+  finds *Water pills and other medicines for the heart* and *Missed doses and medication that ran
+  out*; Tom Whitfield finds *Blood thinners after a fall or injury*.
+- **Show retrieval details**, a switch on the Safety check tab, off by default. Off, the nurse sees
+  a clean alert. On, each alert's rule also shows its *similarity 0.79* (how close the rule is in
+  meaning to a line of the form, 0 to 1) and which lines of the form found it, for teaching
+  retrieval in class.
+- **The Clinic rules tab.** All 29 rules, grouped under their two documents; click a rule to read
+  it. A search box keeps the rules that contain the words typed and marks them (*1 of 29 rules
+  match*). Clicking a rule's name in a Safety check alert opens this tab at that rule, scrolls to
+  it and highlights it. The tab reads the documents themselves (`GET /api/clinic-rules`): no model
+  call and no key.
+- **Room to think.** The Safety check's output cap is 8000 tokens, twice the Review's, because
+  thinking counts toward it: Grace Lindqvist's check thinks for up to about 3,700 tokens, and at
+  4000 the answer was often cut off. A check is billed for the tokens it uses, not the cap.
 - **Three feature names** in the usage panel: **Index documents** (one row, once, when the script
   runs), **Find rules** (one row per check, the embedding call) and **Check against clinic rules**
-  (the model call), so a check's two costs are visible apart.
+  (the Safety check's model call), so a check's two costs are visible apart.
 - **Upload scan on a patient's page.** A small button in the header attaches a scan to a visit
   that has none (`POST /api/scans/:formId`); Week 1 could do that only for a new patient.
 
@@ -67,12 +82,12 @@ What Week 6 adds:
 By Week 5 the assistant's cards stacked above the form took most of the window. From Week 6 one
 tabbed panel holds everything: **Intake form** (the first tab, open when a patient is selected,
 with the row of visits, labelled *Visits*, above the form; the other tabs follow the visit chosen
-there), **Intake review**, **Clinic rules**, **Assistant summary**, **Ask about this patient**, **Scanned
-form**. Each tab that calls the model carries its own button at the top, shown before there is a
-result: **Review intake** in Intake review, **Check against clinic rules** in Clinic rules,
-**Summarize intake** in Assistant summary, and the question box with its **Ask** button in Ask
-about this patient. A tab says what it holds (the visit's date on *Intake form*, *Intake review ·
-urgent*, *Clinic rules (2)*, a dot on *Scanned form*). The scan preview
+there), **Intake review**, **Safety check**, **Clinic rules**, **Assistant summary**, **Ask about
+this patient**, **Scanned form**. Each tab that calls the model carries its own button at the top,
+shown before there is a result: **Review intake** in Intake review, **Run safety check** in Safety
+check, **Summarize intake** in Assistant summary, and the question box with its **Ask** button in
+Ask about this patient. A tab says what it holds (*Intake review · urgent*, *Safety check (2)*, a
+dot on *Scanned form*); the visit dates are in the Visits row, not on the tab. The scan preview
 lives in its tab, so the Show scan and Hide scan buttons are gone. The Settings panel shows the
 key, the model and Test connection; the Week 4 and 5 teaching controls (Prompt version, History
 sent) no longer show, and the server uses their defaults, version 4 and all of the history.
@@ -83,7 +98,7 @@ sent) no longer show, and the server uses their defaults, version 4 and all of t
 ```
 Index, once:   documents ── split at headings ──▶ 29 passages ── embed (Index documents) ──▶ clinic-index.json
 Check, each:   form lines ── embed (Find rules) ──▶ cosine against every passage ──▶ the four closest
-               form text + rules ── one call with a schema (Check against clinic rules) ──▶ alerts ── checks ──▶ tab
+               form text + rules ── one call with a schema (Check against clinic rules) ──▶ alerts ── checks ──▶ Safety check tab
 ```
 
 Three jobs, named apart in the lecture: retrieval finds (code and the embedding model), the model
@@ -330,8 +345,8 @@ enough for a class: a summary costs a few hundred tokens and a review a few thou
 them thinking. If the app says the model is not
 available, type the name of a current model from [Google's model list](https://ai.google.dev/gemini-api/docs/models)
 in the same panel. Pick one that the [pricing page](https://ai.google.dev/gemini-api/docs/pricing)
-lists as free of charge. The clinic documents' index ships with the app, so **Check against
-clinic rules** works as soon as the key is saved.
+lists as free of charge. The clinic documents' index ships with the app, so the **Safety
+check** works as soon as the key is saved.
 
 ## Run it
 
@@ -422,7 +437,8 @@ The server has fifteen routes:
 | `GET /api/chat/:formId` | Week 5. One visit's conversation, oldest first: `{ messages }`, each with its role, text, `unchecked` and, for an answer, its tokens and seconds |
 | `POST /api/chat` | Week 5. Takes `{ formId, question }`. A refusal comes back at once as a plain sentence (`400`, `404`, `503`). Otherwise `200` and one JSON object per line as the answer is written: `{"type":"text","text":...}` for each piece, then `{"type":"done", usage, seconds, attempts, unchecked, exchangesSent}` or `{"type":"error", error, stopped, attempts}`. Only a finished answer is saved, together with its question |
 | `DELETE /api/chat/:formId` | Week 5. Start over: deletes one visit's conversation |
-| `POST /api/rules-check` | Week 6. Takes `{ formId }`. Answers `{ outcome, alerts, rules, usage, seconds, attempts, finding }`: `outcome` is `nothing_to_check` (no call) or `checked`; each alert carries `checked` and, when false, the sentence that says why; `rules` are the four passages sent, each with its document, section, text, similarity and which lines of the form found it. Otherwise a plain sentence: `503` when the index file is missing or was made by another model, and the same statuses as Summarize |
+| `POST /api/rules-check` | Week 6. Takes `{ formId }`. Answers `{ outcome, alerts, rules, usage, seconds, attempts, finding }`: `outcome` is `nothing_to_check` (no call) or `checked`; each alert carries `checked` and, when false, the sentence that says why; `rules` are the four passages sent, each with its document, section, text, similarity and which lines of the form found it (the page shows the last two only when Show retrieval details is on). Otherwise a plain sentence: `503` when the index file is missing or was made by another model, and the same statuses as Summarize |
+| `GET /api/clinic-rules` | Week 6. Every rule the Safety check searches, read from the clinic documents: `{ rules }`, each with its document, section and text. No model call and no key; `500` with one sentence if the documents cannot be read |
 | `POST /api/scans/:formId` | Week 6. Attaches a scan to a visit that exists: `{ type, data }`, the file as base64. Answers the stored name, or `400` with one sentence |
 
 ## Test it
@@ -569,10 +585,10 @@ such comments: `package.json` and this README.
   `server/indexDocumentsCommand.ts`, `server/tests/passages.test.ts`, `server/tests/retrieval.test.ts`,
   `server/tests/embedding.test.ts`, `server/tests/clinicIndex.test.ts`, `server/tests/scanUpload.test.ts`,
   `server/tests/rulesCheck.test.ts`, `server/tests/rulesFixture.ts`, `src/components/Tabs.tsx`,
-  `src/features/rules/RulesCard.tsx`, `src/features/rules/rules.ts`, `src/features/scan/scan.ts`.
+  `src/features/rules/RulesCard.tsx`, `src/features/rules/ClinicRulesList.tsx`, `src/features/rules/rules.ts`, `src/features/scan/scan.ts`.
 - Marked regions in: `server/gemini.ts` (`EMBEDDING_MODEL`, `EMBEDDING_DIMENSIONS`, `embedTexts`),
   `server/callModel.ts` (`embedModel`), `server/usage.ts` (three feature names),
-  `server/reviewVersions.ts` (`readPrompt` by name), `server/index.ts` (two routes, the shared
+  `server/reviewVersions.ts` (`readPrompt` by name), `server/index.ts` (three routes, the shared
   `embed`, the index reader), `src/App.tsx` (the layout: the Upload scan button, the tabbed panel
   with a button in each tab), the four cards and `src/components/ScanPane.tsx` (an in-tab mode),
   `src/features/settings/SettingsPanel.tsx` (the controls taken out of view), `src/styles.css`.
@@ -597,7 +613,7 @@ or run `git diff week-5 week-6` on your own computer.
 | `src/features/chat/` | Week 5. The three chat requests, the reader for the streamed answer, and the Ask about this patient card |
 | `src/lib/` | Loading and saving through the server, the row types, the form's checkbox lists, the clinic day, formatting |
 | `src/about.ts` | Which week this is and what the app does, shown at the top of Settings. Each week updates it |
-| `server/index.ts` | The server and its fifteen routes |
+| `server/index.ts` | The server and its sixteen routes |
 | `server/db.ts` | The only file that speaks SQL |
 | `server/schema.sql`, `server/seed.ts` | The five tables, and the twelve fictional patients with their twenty-five forms |
 | `server/newPatient.ts` | The checks on what the page sends when a patient is saved |
@@ -628,12 +644,12 @@ or run `git diff week-5 week-6` on your own computer.
 | `server/retrieval.ts` | Week 6. Cosine similarity and the four closest passages |
 | `server/rulesQueries.ts` | Week 6. The form's lines as queries |
 | `server/rulesSchema.ts`, `server/rulesChecks.ts` | Week 6. The alert's shape, and the checks on each alert |
-| `server/rulesCheck.ts` | Week 6. The Check against clinic rules handler: the refusals, the search, one call, the checks |
+| `server/rulesCheck.ts` | Week 6. The Safety check handler (*Check against clinic rules* in the usage panel): the refusals, the search, one call, the checks, the 8000-token cap |
 | `server/scanUpload.ts` | Week 6. Attaching a scan to a visit that exists |
 | `server/retrievalTestSet.ts`, `server/tryRetrieval.ts` | Week 6. Fifteen lines of the forms with the passage each should find, and `npm run try-retrieval` |
 | `server/indexDocumentsCommand.ts` | Week 6. `npm run index-documents` |
 | `src/components/Tabs.tsx` | Week 6. The tabbed panel: the form first, then the assistant's tabs, each with its button |
-| `src/features/rules/` | Week 6. The Check against clinic rules request and the Clinic rules tab |
+| `src/features/rules/` | Week 6. The Safety check request and its alerts (`RulesCard.tsx`), and the Clinic rules tab with its search (`ClinicRulesList.tsx`) |
 | `src/features/scan/` | Week 6. The Upload scan request |
 | `server/scans/fixtures/` | The twelve scans that ship with the app |
 | `server/tests/` | The tests, `npm test` |
