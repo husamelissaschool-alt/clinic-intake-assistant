@@ -288,7 +288,12 @@ body.resizing { user-select: none; cursor: ns-resize; }
 /* Clinic rule: green, the clinic's own documents, with a book. */
 .alert-rule { background: var(--ok-bg); }
 .alert-rule .alert-label { color: var(--ok); }
-.alert-rule .alert-quote { background: var(--card); border-left-color: var(--ok); }
+.alert-rule .alert-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+.alert-chip { padding: 2px 8px; border-radius: 999px; background: var(--card); color: var(--ok); font-weight: 600; }
+/* The Show retrieval details switch, at the end of the Safety check's row. */
+.retrieval-switch { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+.retrieval-switch input { accent-color: var(--blue); width: 15px; height: 15px; margin: 0; }
+.alert-quote { background: var(--card); border-left-color: var(--ok); }
 /* From the form: grey, the patient's own words, with a clipboard. */
 .alert-form { background: var(--bg); }
 .alert-form .alert-label { color: var(--muted); }

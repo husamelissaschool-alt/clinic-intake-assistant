@@ -3,8 +3,9 @@
 // The card for Check against clinic rules: the alerts, each naming the rule it rests on and the
 // words of the form and of the rule it quotes. Two rules shape it. Everything from the model is
 // marked AI generated. An alert that failed a check is shown marked, beside the sound ones, never
-// hidden and never dressed up. How close each passage was to the form (the similarity) is not shown
-// on the alert; `npm run try-retrieval` prints the whole table.
+// hidden and never dressed up. How retrieval found each rule (its similarity to the form and the
+// lines of the form that found it) shows only when Show retrieval details is on: off for the
+// nurse, on in class. `npm run try-retrieval` prints the whole table.
 import { useState } from 'react'
 import type { Alert, RulesResult, SentRule } from './rules'
 
@@ -47,12 +48,14 @@ type Props = {
   inTab?: boolean
   /** Week 6: opens the Clinic rules tab at one rule. Given, each alert's rule name is a link to it. */
   onOpenRule?: OpenRule
+  /** Week 6: show each rule's similarity and the form lines that found it. Off by default. */
+  showRetrieval?: boolean
 }
 
 /** Opens the Clinic rules tab at one rule, named by its document and section. */
 export type OpenRule = (document: string, section: string) => void
 
-export function RulesCard({ result, error, busy, inTab, onOpenRule }: Props) {
+export function RulesCard({ result, error, busy, inTab, onOpenRule, showRetrieval }: Props) {
   if (!result && !error && !busy) return null
   // Only an answer the model wrote is AI generated. "Nothing to check" is written by our code, with no call.
   const generated = result?.outcome === 'checked' && !busy
@@ -68,7 +71,7 @@ export function RulesCard({ result, error, busy, inTab, onOpenRule }: Props) {
       )}
       {busy && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Searching the clinic's rules, then asking the model which ones apply to this form.</p>}
       {error && !busy && <p className="notice error">{error}</p>}
-      {result && !busy && <Outcome result={result} onOpenRule={onOpenRule} />}
+      {result && !busy && <Outcome result={result} onOpenRule={onOpenRule} showRetrieval={showRetrieval} />}
       {result && !busy && result.usage && (
         <small>
           {result.usage.inputTokens} tokens in · {result.usage.outputTokens} tokens out
@@ -82,7 +85,7 @@ export function RulesCard({ result, error, busy, inTab, onOpenRule }: Props) {
 }
 
 /** The two outcomes, told apart in words: nothing to search, and the checked alerts. */
-function Outcome({ result, onOpenRule }: { result: RulesResult; onOpenRule?: OpenRule }) {
+function Outcome({ result, onOpenRule, showRetrieval }: { result: RulesResult; onOpenRule?: OpenRule; showRetrieval?: boolean }) {
   if (result.outcome !== 'checked') return <p className="muted">{result.message}</p>
   return (
     <div className="rules-alerts">
@@ -93,7 +96,7 @@ function Outcome({ result, onOpenRule }: { result: RulesResult; onOpenRule?: Ope
         </p>
       ) : (
         <ul>
-          {result.alerts.map((alert, i) => <AlertItem key={i} alert={alert} rule={result.rules.find((r) => sameSource(r, alert))} onOpenRule={onOpenRule} />)}
+          {result.alerts.map((alert, i) => <AlertItem key={i} alert={alert} rule={result.rules.find((r) => sameSource(r, alert))} onOpenRule={onOpenRule} showRetrieval={showRetrieval} />)}
         </ul>
       )}
     </div>
@@ -109,7 +112,7 @@ const sameSource = (a: { document: string; section: string }, b: { source: { doc
  * sentence), the clinic rule it rests on (where retrieval found it, and the rule's own words), and
  * the words on the form it is based on. Then the mark, when a check failed.
  */
-function AlertItem({ alert, rule, onOpenRule }: { alert: Alert; rule?: SentRule; onOpenRule?: OpenRule }) {
+function AlertItem({ alert, rule, onOpenRule, showRetrieval }: { alert: Alert; rule?: SentRule; onOpenRule?: OpenRule; showRetrieval?: boolean }) {
   return (
     <li className={alert.checked ? 'rule-alert' : 'rule-alert unchecked'}>
       {/* Three parts, each with its own colour and icon: blue with a caution sign (what to look at),
@@ -120,7 +123,7 @@ function AlertItem({ alert, rule, onOpenRule }: { alert: Alert; rule?: SentRule;
       </section>
       <section className="alert-part alert-rule">
         <h4 className="alert-label"><BookIcon />Clinic rule</h4>
-        <SourceLink alert={alert} rule={rule} onOpenRule={onOpenRule} />
+        <SourceLink alert={alert} rule={rule} onOpenRule={onOpenRule} showRetrieval={showRetrieval} />
         <blockquote className="alert-quote"><q>{alert.from_the_rule}</q></blockquote>
       </section>
       <section className="alert-part alert-form">
@@ -137,8 +140,9 @@ function AlertItem({ alert, rule, onOpenRule }: { alert: Alert; rule?: SentRule;
 /**
  * Where the rule came from: the document, then the section. In the tabbed page the section name
  * opens the Clinic rules tab at that rule; on its own, a click shows the rule's full text here.
+ * With Show retrieval details on, a line under it says how retrieval found the rule.
  */
-function SourceLink({ alert, rule, onOpenRule }: { alert: Alert; rule?: SentRule; onOpenRule?: OpenRule }) {
+function SourceLink({ alert, rule, onOpenRule, showRetrieval }: { alert: Alert; rule?: SentRule; onOpenRule?: OpenRule; showRetrieval?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -154,6 +158,12 @@ function SourceLink({ alert, rule, onOpenRule }: { alert: Alert; rule?: SentRule
           <em>{alert.source.section}</em>
         )}
       </p>
+      {showRetrieval && rule && (
+        <p className="alert-meta">
+          <span className="alert-chip" title="How close this rule's text was to the form, from 0 to 1">similarity {rule.score.toFixed(2)}</span>
+          {rule.foundBy.length > 0 && <span>found by {rule.foundBy.join(', ')}</span>}
+        </p>
+      )}
       {open && rule && <blockquote className="rule-text">{rule.text}</blockquote>}
     </>
   )

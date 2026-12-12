@@ -66,6 +66,8 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('form')
   // Week 6: the rule a Safety check alert asked to show in the Clinic rules tab.
   const [ruleFocus, setRuleFocus] = useState<RuleFocus | null>(null)
+  // Week 6: the similarity and "found by" on each alert, for class. Off by default, so the nurse sees a clean alert.
+  const [showRetrieval, setShowRetrieval] = useState(false)
   const openRule = (document: string, section: string) => {
     setRuleFocus({ document, section, at: Date.now() })
     setTab('clinicRules')
@@ -390,11 +392,15 @@ export default function App() {
                     </button>
                     {/* The tab says Safety check; this line says what the check rests on, before and after a run. */}
                     <span className="muted">Checks this form against the clinic's own rules: the front desk intake policy and the medication and allergy reference.</span>
+                    <label className="retrieval-switch" title="Shows how each rule was found: its similarity to the form (0 to 1) and the lines of the form that found it">
+                      <input type="checkbox" checked={showRetrieval} onChange={(e) => setShowRetrieval(e.target.checked)} />
+                      Show retrieval details
+                    </label>
                   </div>
                 )}
                 {tab === 'rules' && (
                   rulesResults[visit.id] || rulesErrors[visit.id] || rulesBusyId === visit.id ? (
-                    <RulesCard inTab result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} onOpenRule={openRule} />
+                    <RulesCard inTab result={rulesResults[visit.id]} error={rulesErrors[visit.id]} busy={rulesBusyId === visit.id} onOpenRule={openRule} showRetrieval={showRetrieval} />
                   ) : null
                 )}
                 {/* The rules the Safety check uses, to read. The same for every patient. */}
