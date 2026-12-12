@@ -3,8 +3,8 @@
 // The card for Check against clinic rules: the alerts, each naming the rule it rests on and the
 // words of the form and of the rule it quotes. Two rules shape it. Everything from the model is
 // marked AI generated. An alert that failed a check is shown marked, beside the sound ones, never
-// hidden and never dressed up. Under each alert's source, one number says how close the passage
-// was to the form: the one visible trace of retrieval. `npm run try-retrieval` prints the whole table.
+// hidden and never dressed up. How close each passage was to the form (the similarity) is not shown
+// on the alert; `npm run try-retrieval` prints the whole table.
 import { useState } from 'react'
 import type { Alert, RulesResult, SentRule } from './rules'
 
@@ -135,9 +135,8 @@ function AlertItem({ alert, rule, onOpenRule }: { alert: Alert; rule?: SentRule;
 }
 
 /**
- * Where the rule came from: the document, then the section, then how retrieval found it: the
- * similarity and the lines of the form that found it. In the tabbed page the section name opens the
- * Clinic rules tab at that rule; on its own, a click shows the rule's full text here.
+ * Where the rule came from: the document, then the section. In the tabbed page the section name
+ * opens the Clinic rules tab at that rule; on its own, a click shows the rule's full text here.
  */
 function SourceLink({ alert, rule, onOpenRule }: { alert: Alert; rule?: SentRule; onOpenRule?: OpenRule }) {
   const [open, setOpen] = useState(false)
@@ -155,12 +154,6 @@ function SourceLink({ alert, rule, onOpenRule }: { alert: Alert; rule?: SentRule
           <em>{alert.source.section}</em>
         )}
       </p>
-      {rule && (
-        <p className="alert-meta">
-          <span className="alert-chip">similarity {rule.score.toFixed(2)}</span>
-          {rule.foundBy.length > 0 && <span>found by {rule.foundBy.join(', ')}</span>}
-        </p>
-      )}
       {open && rule && <blockquote className="rule-text">{rule.text}</blockquote>}
     </>
   )
