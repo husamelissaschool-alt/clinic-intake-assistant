@@ -342,3 +342,15 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .line .box-mark { grid-column: 1 / -1; }
 .chat-msg .chat-lookup { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--blue-dark); }
 /* ── end Week 7 ── */
+
+/* ── Week 8 ── the Scores panel: the AI usage panel's card and tables, a little wider, in four parts. */
+.settings.scores { width: min(1120px, 100%); }
+.scores-part { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.scores-part h3 { margin: 0; font-size: 16px; }
+.scores-part .usage-table th, .scores-part .usage-table td { padding: 8px 7px; }
+.scores-part code { padding: 2px 6px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); font-size: 13px; }
+.scores-part td .run { display: block; }
+.scores-part td small { display: block; color: var(--muted); }
+.scores-part td.wrap, .wrap-head th { white-space: normal; }
+.scores-part details summary { cursor: pointer; font-weight: 600; color: var(--blue-dark); padding: 4px 0; }
+/* ── end Week 8 ── */

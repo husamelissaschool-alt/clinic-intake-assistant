@@ -19,6 +19,8 @@
 // in the header attaches a scan to a visit that has none.
 // Week 7 adds Read the scan to the New patient screen, between Week 7 markers: the model fills in the
 // form as a draft and the nurse saves it. After a save, the Safety check now starts by itself.
+// Week 8 adds the Scores button and panel, between Week 8 markers. It is for the class, not for the
+// nurse: it shows how good the answers were when they were last measured, and calls no model.
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -51,6 +53,9 @@ import { requestRulesCheck, type RulesResult } from './features/rules/rules'
 import { Tabs, type Tab } from './components/Tabs'
 import { uploadScan } from './features/scan/scan'
 // ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
+import { ScoresPanel } from './features/scores/ScoresPanel'
+// ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
 import { shortDate } from './lib/format'
@@ -88,6 +93,10 @@ export default function App() {
   // Whether the AI usage panel is open.
   const [usageOpen, setUsageOpen] = useState(false)
   // ── end Week 3 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 8 ────────────────────────────────────────────────────────────────────────────────────
+  // Whether the Scores panel is open.
+  const [scoresOpen, setScoresOpen] = useState(false)
+  // ── end Week 8 ───────────────────────────────────────────────────────────────────────────────
 
   // The New patient form: whether it is open, and the scan the nurse picked for it. The browser
   // gives a picked file a temporary address (an object URL) so the page can show it before it is saved.
@@ -289,6 +298,9 @@ export default function App() {
             {/* ── Week 3: today's model calls, as numbers. */}
             <button className="secondary" onClick={() => setUsageOpen(true)}>AI usage</button>
             {/* ── end Week 3 */}
+            {/* ── Week 8: how good the answers are, as numbers. */}
+            <button className="secondary" onClick={() => setScoresOpen(true)}>Scores</button>
+            {/* ── end Week 8 */}
             <button className="secondary" onClick={() => setSettingsOpen(true)}>Settings</button>
           </>
         }
@@ -483,6 +495,9 @@ export default function App() {
       {/* ── Week 3: the AI usage panel, shown over the page when open. It loads today's records when it opens. */}
       {usageOpen && <UsagePanel onClose={() => setUsageOpen(false)} />}
       {/* ── end Week 3 */}
+      {/* ── Week 8: the Scores panel, shown over the page when open. It loads the saved results and calls no model. */}
+      {scoresOpen && <ScoresPanel onClose={() => setScoresOpen(false)} />}
+      {/* ── end Week 8 */}
     </div>
   )
 }

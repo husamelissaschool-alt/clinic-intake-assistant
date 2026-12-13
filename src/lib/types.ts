@@ -145,3 +145,42 @@ export type ScanReading = {
 /** A box our code could not accept, and what to tell the nurse about it. `field` is a name above, or "allergies.0.severity". */
 export type ScanMark = { field: string; message: string }
 // ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
+// What a scoring run saves and the Scores panel shows. Every score carries the model, the time and one
+// entry per run, so no number can be shown without saying where it comes from.
+
+/** What a run cost. A failed call is counted in `failed` and in nothing else. */
+export type RunCost = { calls: number; failed: number; inputTokens: number; outputTokens: number; seconds: number }
+
+/** One box that did not match, as text, and whose miss it is: the paper's or the model's. */
+export type ScanMiss = { field: string; record: string; read: string; whose: 'paper' | 'model' }
+
+/** One run over the scans. `forms` is how many were scored; a form whose call failed is not one of them. */
+export type ScanRun = { forms: number; fields: number; matched: number; paper: number; model: number; cost: RunCost }
+
+/** The scans, scored one or more times. The misses are those of the last run. */
+export type ScanScores = { at: string; model: string; runs: ScanRun[]; misses: (ScanMiss & { patient: string })[] }
+
+/** Two versions on the same forms, with one thing changed. */
+export type Comparison = { change: string; before: ScanScores; after: ScanScores }
+
+/** The questions the judge answers about one summary. */
+export type JudgeQuestion = 'supported' | 'complete' | 'no_advice'
+
+/** How often an answer was yes, no, or not usable because it failed our checks. */
+export type Tally = { yes: number; no: number; unusable: number }
+
+/** One run over the summaries: written, judged, counted. */
+export type SummaryRun = { summaries: number; fourLines: number; answers: Record<JudgeQuestion, Tally>; writing: RunCost; judging: RunCost }
+
+export type SummaryScores = { at: string; model: string; judge: string; runs: SummaryRun[] }
+
+/** One run of the judge over the saved sample. `same` of `compared` answers agree with the person; 0 of 0 until a person has scored. */
+export type JudgeRun = { caught: number; planted: number; same: number; compared: number; unusable: number; cost: RunCost }
+
+export type JudgeScores = { at: string; judge: string; runs: JudgeRun[]; disagreements: { patient: string; question: JudgeQuestion; judge: string; person: string; reason: string }[] }
+
+/** Everything the Scores panel can show. A part that was never run is missing. */
+export type Scores = { scans?: ScanScores; comparison?: Comparison; summaries?: SummaryScores; judge?: JudgeScores }
+// ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────

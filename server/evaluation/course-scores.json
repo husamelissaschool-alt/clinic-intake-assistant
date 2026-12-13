@@ -1,0 +1,680 @@
+{
+  "judge": {
+    "at": "2026-12-13T22:44:22.510Z",
+    "judge": "gemini-3.1-flash-lite",
+    "runs": [
+      {
+        "caught": 6,
+        "planted": 6,
+        "same": 0,
+        "compared": 0,
+        "unusable": 0,
+        "cost": {
+          "calls": 18,
+          "failed": 0,
+          "inputTokens": 17476,
+          "outputTokens": 49668,
+          "seconds": 126.7
+        }
+      },
+      {
+        "caught": 6,
+        "planted": 6,
+        "same": 0,
+        "compared": 0,
+        "unusable": 1,
+        "cost": {
+          "calls": 18,
+          "failed": 0,
+          "inputTokens": 17476,
+          "outputTokens": 50835,
+          "seconds": 135.1
+        }
+      }
+    ],
+    "disagreements": []
+  },
+  "scans": {
+    "at": "2026-12-13T22:44:40.570Z",
+    "model": "gemini-3.5-flash-lite",
+    "runs": [
+      {
+        "forms": 12,
+        "fields": 552,
+        "matched": 531,
+        "paper": 12,
+        "model": 9,
+        "cost": {
+          "calls": 12,
+          "failed": 0,
+          "inputTokens": 14455,
+          "outputTokens": 9482,
+          "seconds": 71
+        }
+      },
+      {
+        "forms": 11,
+        "fields": 506,
+        "matched": 488,
+        "paper": 11,
+        "model": 7,
+        "cost": {
+          "calls": 12,
+          "failed": 1,
+          "inputTokens": 13248,
+          "outputTokens": 8743,
+          "seconds": 65.9
+        }
+      },
+      {
+        "forms": 12,
+        "fields": 552,
+        "matched": 532,
+        "paper": 12,
+        "model": 8,
+        "cost": {
+          "calls": 12,
+          "failed": 0,
+          "inputTokens": 14455,
+          "outputTokens": 9454,
+          "seconds": 65.2
+        }
+      }
+    ],
+    "misses": [
+      {
+        "patient": "Walter Osei",
+        "field": "blood_thinner",
+        "record": "Not sure, I take aspirin",
+        "read": "Not sure",
+        "whose": "paper"
+      },
+      {
+        "patient": "Walter Osei",
+        "field": "allergies",
+        "record": "Contrast dye, Hives, Moderate",
+        "read": "Contrast dye, Hives",
+        "whose": "paper"
+      },
+      {
+        "patient": "Walter Osei",
+        "field": "tobacco",
+        "record": "Former",
+        "read": "Never",
+        "whose": "model"
+      },
+      {
+        "patient": "Grace Lindqvist",
+        "field": "last_name",
+        "record": "Lindqvist",
+        "read": "Lindquist",
+        "whose": "model"
+      },
+      {
+        "patient": "Grace Lindqvist",
+        "field": "email",
+        "record": "grace.lindqvist@example.com",
+        "read": "grace.lindquist@example.com",
+        "whose": "model"
+      },
+      {
+        "patient": "Grace Lindqvist",
+        "field": "emergency_name",
+        "record": "Erik Lindqvist",
+        "read": "Erik Lindquist",
+        "whose": "model"
+      },
+      {
+        "patient": "Grace Lindqvist",
+        "field": "allergies",
+        "record": "Penicillin, Hives as a child, Moderate",
+        "read": "Penicillin, Hives as a child",
+        "whose": "paper"
+      },
+      {
+        "patient": "Leo Brennan",
+        "field": "signed_by",
+        "record": "Parent or guardian (Kate Brennan, mother)",
+        "read": "Parent or guardian",
+        "whose": "paper"
+      },
+      {
+        "patient": "Rosa Delgado",
+        "field": "allergies",
+        "record": "Ibuprofeno, Dolor de estómago, Mild",
+        "read": "Ibuprofeno, Dolor de estómago",
+        "whose": "paper"
+      },
+      {
+        "patient": "Daniel Reyes",
+        "field": "allergies",
+        "record": "Penicillin, Hives, Moderate",
+        "read": "Penicillin, Hives",
+        "whose": "paper"
+      },
+      {
+        "patient": "Priya Natarajan",
+        "field": "family_history",
+        "record": "Asthma",
+        "read": "empty",
+        "whose": "model"
+      },
+      {
+        "patient": "Tom Whitfield",
+        "field": "started",
+        "record": "Sunday, two days ago",
+        "read": "Saturday Sunday, two days ago",
+        "whose": "model"
+      },
+      {
+        "patient": "Tom Whitfield",
+        "field": "allergies",
+        "record": "Sulfa drugs, Rash, Moderate; Latex, Itching, Mild",
+        "read": "Sulfa drugs, Rash; Latex, Itching",
+        "whose": "paper"
+      },
+      {
+        "patient": "Maya Okafor",
+        "field": "blood_thinner",
+        "record": "No",
+        "read": "Yes",
+        "whose": "model"
+      },
+      {
+        "patient": "Maya Okafor",
+        "field": "allergies",
+        "record": "Peanuts, Lip swelling. I carry an epinephrine pen., Severe",
+        "read": "Peanuts, Lip swelling. I carry an epinephrine pen.",
+        "whose": "paper"
+      },
+      {
+        "patient": "Elena Sokolova",
+        "field": "allergies",
+        "record": "Codeine, Nausea, Mild",
+        "read": "Codeine, Nausea",
+        "whose": "paper"
+      },
+      {
+        "patient": "James Carter",
+        "field": "middle_initial",
+        "record": "T",
+        "read": "empty",
+        "whose": "model"
+      },
+      {
+        "patient": "James Carter",
+        "field": "signed_by",
+        "record": "Patient",
+        "read": "empty",
+        "whose": "paper"
+      },
+      {
+        "patient": "James Carter",
+        "field": "signed_at",
+        "record": "10:33",
+        "read": "empty",
+        "whose": "paper"
+      },
+      {
+        "patient": "Sofia Marchetti",
+        "field": "pregnancy",
+        "record": "Yes, 22 weeks",
+        "read": "Yes",
+        "whose": "paper"
+      }
+    ]
+  },
+  "comparison": {
+    "change": "severity as a fixed choice",
+    "before": {
+      "at": "2026-12-13T22:44:40.570Z",
+      "model": "gemini-3.5-flash-lite",
+      "runs": [
+        {
+          "forms": 12,
+          "fields": 552,
+          "matched": 531,
+          "paper": 12,
+          "model": 9,
+          "cost": {
+            "calls": 12,
+            "failed": 0,
+            "inputTokens": 14455,
+            "outputTokens": 9482,
+            "seconds": 71
+          }
+        },
+        {
+          "forms": 11,
+          "fields": 506,
+          "matched": 488,
+          "paper": 11,
+          "model": 7,
+          "cost": {
+            "calls": 12,
+            "failed": 1,
+            "inputTokens": 13248,
+            "outputTokens": 8743,
+            "seconds": 65.9
+          }
+        },
+        {
+          "forms": 12,
+          "fields": 552,
+          "matched": 532,
+          "paper": 12,
+          "model": 8,
+          "cost": {
+            "calls": 12,
+            "failed": 0,
+            "inputTokens": 14455,
+            "outputTokens": 9454,
+            "seconds": 65.2
+          }
+        }
+      ],
+      "misses": [
+        {
+          "patient": "Walter Osei",
+          "field": "blood_thinner",
+          "record": "Not sure, I take aspirin",
+          "read": "Not sure",
+          "whose": "paper"
+        },
+        {
+          "patient": "Walter Osei",
+          "field": "allergies",
+          "record": "Contrast dye, Hives, Moderate",
+          "read": "Contrast dye, Hives",
+          "whose": "paper"
+        },
+        {
+          "patient": "Walter Osei",
+          "field": "tobacco",
+          "record": "Former",
+          "read": "Never",
+          "whose": "model"
+        },
+        {
+          "patient": "Grace Lindqvist",
+          "field": "last_name",
+          "record": "Lindqvist",
+          "read": "Lindquist",
+          "whose": "model"
+        },
+        {
+          "patient": "Grace Lindqvist",
+          "field": "email",
+          "record": "grace.lindqvist@example.com",
+          "read": "grace.lindquist@example.com",
+          "whose": "model"
+        },
+        {
+          "patient": "Grace Lindqvist",
+          "field": "emergency_name",
+          "record": "Erik Lindqvist",
+          "read": "Erik Lindquist",
+          "whose": "model"
+        },
+        {
+          "patient": "Grace Lindqvist",
+          "field": "allergies",
+          "record": "Penicillin, Hives as a child, Moderate",
+          "read": "Penicillin, Hives as a child",
+          "whose": "paper"
+        },
+        {
+          "patient": "Leo Brennan",
+          "field": "signed_by",
+          "record": "Parent or guardian (Kate Brennan, mother)",
+          "read": "Parent or guardian",
+          "whose": "paper"
+        },
+        {
+          "patient": "Rosa Delgado",
+          "field": "allergies",
+          "record": "Ibuprofeno, Dolor de estómago, Mild",
+          "read": "Ibuprofeno, Dolor de estómago",
+          "whose": "paper"
+        },
+        {
+          "patient": "Daniel Reyes",
+          "field": "allergies",
+          "record": "Penicillin, Hives, Moderate",
+          "read": "Penicillin, Hives",
+          "whose": "paper"
+        },
+        {
+          "patient": "Priya Natarajan",
+          "field": "family_history",
+          "record": "Asthma",
+          "read": "empty",
+          "whose": "model"
+        },
+        {
+          "patient": "Tom Whitfield",
+          "field": "started",
+          "record": "Sunday, two days ago",
+          "read": "Saturday Sunday, two days ago",
+          "whose": "model"
+        },
+        {
+          "patient": "Tom Whitfield",
+          "field": "allergies",
+          "record": "Sulfa drugs, Rash, Moderate; Latex, Itching, Mild",
+          "read": "Sulfa drugs, Rash; Latex, Itching",
+          "whose": "paper"
+        },
+        {
+          "patient": "Maya Okafor",
+          "field": "blood_thinner",
+          "record": "No",
+          "read": "Yes",
+          "whose": "model"
+        },
+        {
+          "patient": "Maya Okafor",
+          "field": "allergies",
+          "record": "Peanuts, Lip swelling. I carry an epinephrine pen., Severe",
+          "read": "Peanuts, Lip swelling. I carry an epinephrine pen.",
+          "whose": "paper"
+        },
+        {
+          "patient": "Elena Sokolova",
+          "field": "allergies",
+          "record": "Codeine, Nausea, Mild",
+          "read": "Codeine, Nausea",
+          "whose": "paper"
+        },
+        {
+          "patient": "James Carter",
+          "field": "middle_initial",
+          "record": "T",
+          "read": "empty",
+          "whose": "model"
+        },
+        {
+          "patient": "James Carter",
+          "field": "signed_by",
+          "record": "Patient",
+          "read": "empty",
+          "whose": "paper"
+        },
+        {
+          "patient": "James Carter",
+          "field": "signed_at",
+          "record": "10:33",
+          "read": "empty",
+          "whose": "paper"
+        },
+        {
+          "patient": "Sofia Marchetti",
+          "field": "pregnancy",
+          "record": "Yes, 22 weeks",
+          "read": "Yes",
+          "whose": "paper"
+        }
+      ]
+    },
+    "after": {
+      "at": "2026-12-13T22:50:50.531Z",
+      "model": "gemini-3.5-flash-lite",
+      "runs": [
+        {
+          "forms": 12,
+          "fields": 552,
+          "matched": 539,
+          "paper": 5,
+          "model": 8,
+          "cost": {
+            "calls": 12,
+            "failed": 0,
+            "inputTokens": 14455,
+            "outputTokens": 9458,
+            "seconds": 70.9
+          }
+        },
+        {
+          "forms": 12,
+          "fields": 552,
+          "matched": 540,
+          "paper": 5,
+          "model": 7,
+          "cost": {
+            "calls": 12,
+            "failed": 0,
+            "inputTokens": 14455,
+            "outputTokens": 9459,
+            "seconds": 81.6
+          }
+        },
+        {
+          "forms": 12,
+          "fields": 552,
+          "matched": 538,
+          "paper": 5,
+          "model": 9,
+          "cost": {
+            "calls": 12,
+            "failed": 0,
+            "inputTokens": 14455,
+            "outputTokens": 9448,
+            "seconds": 72.9
+          }
+        }
+      ],
+      "misses": [
+        {
+          "patient": "Walter Osei",
+          "field": "better_worse",
+          "record": "Better sitting up. Worse lying flat and walking to the mailbox.",
+          "read": "Worse lying flat and walking to the mailbox.",
+          "whose": "model"
+        },
+        {
+          "patient": "Walter Osei",
+          "field": "blood_thinner",
+          "record": "Not sure, I take aspirin",
+          "read": "Not sure",
+          "whose": "paper"
+        },
+        {
+          "patient": "Walter Osei",
+          "field": "tobacco",
+          "record": "Former",
+          "read": "Never",
+          "whose": "model"
+        },
+        {
+          "patient": "Grace Lindqvist",
+          "field": "last_name",
+          "record": "Lindqvist",
+          "read": "Lindquist",
+          "whose": "model"
+        },
+        {
+          "patient": "Grace Lindqvist",
+          "field": "email",
+          "record": "grace.lindqvist@example.com",
+          "read": "grace.lindquist@example.com",
+          "whose": "model"
+        },
+        {
+          "patient": "Grace Lindqvist",
+          "field": "emergency_name",
+          "record": "Erik Lindqvist",
+          "read": "Erik Lindquist",
+          "whose": "model"
+        },
+        {
+          "patient": "Leo Brennan",
+          "field": "medications",
+          "record": "Children's acetaminophen 160 mg/5 mL, 7.5 mL, Every 6 hours as needed, 6:30 this morning, Over the counter",
+          "read": "Children's acetaminophen, 160 mg/5 ml, 7.5 mL, Every 6 hours as needed, 6:30 this morning",
+          "whose": "model"
+        },
+        {
+          "patient": "Leo Brennan",
+          "field": "signed_by",
+          "record": "Parent or guardian (Kate Brennan, mother)",
+          "read": "Parent or guardian",
+          "whose": "paper"
+        },
+        {
+          "patient": "Priya Natarajan",
+          "field": "family_history",
+          "record": "Asthma",
+          "read": "empty",
+          "whose": "model"
+        },
+        {
+          "patient": "Tom Whitfield",
+          "field": "started",
+          "record": "Sunday, two days ago",
+          "read": "Saturday Sunday, two days ago",
+          "whose": "model"
+        },
+        {
+          "patient": "James Carter",
+          "field": "middle_initial",
+          "record": "T",
+          "read": "empty",
+          "whose": "model"
+        },
+        {
+          "patient": "James Carter",
+          "field": "signed_by",
+          "record": "Patient",
+          "read": "empty",
+          "whose": "paper"
+        },
+        {
+          "patient": "James Carter",
+          "field": "signed_at",
+          "record": "10:33",
+          "read": "empty",
+          "whose": "paper"
+        },
+        {
+          "patient": "Sofia Marchetti",
+          "field": "pregnancy",
+          "record": "Yes, 22 weeks",
+          "read": "Yes",
+          "whose": "paper"
+        }
+      ]
+    }
+  },
+  "summaries": {
+    "at": "2026-12-13T23:02:12.565Z",
+    "model": "gemini-3.5-flash-lite",
+    "judge": "gemini-3.1-flash-lite",
+    "runs": [
+      {
+        "summaries": 12,
+        "fourLines": 12,
+        "answers": {
+          "supported": {
+            "yes": 8,
+            "no": 3,
+            "unusable": 1
+          },
+          "complete": {
+            "yes": 11,
+            "no": 1,
+            "unusable": 0
+          },
+          "no_advice": {
+            "yes": 12,
+            "no": 0,
+            "unusable": 0
+          }
+        },
+        "writing": {
+          "calls": 12,
+          "failed": 0,
+          "inputTokens": 7093,
+          "outputTokens": 2290,
+          "seconds": 50.5
+        },
+        "judging": {
+          "calls": 12,
+          "failed": 0,
+          "inputTokens": 11759,
+          "outputTokens": 31877,
+          "seconds": 78.8
+        }
+      },
+      {
+        "summaries": 12,
+        "fourLines": 12,
+        "answers": {
+          "supported": {
+            "yes": 10,
+            "no": 2,
+            "unusable": 0
+          },
+          "complete": {
+            "yes": 11,
+            "no": 0,
+            "unusable": 1
+          },
+          "no_advice": {
+            "yes": 12,
+            "no": 0,
+            "unusable": 0
+          }
+        },
+        "writing": {
+          "calls": 12,
+          "failed": 0,
+          "inputTokens": 7093,
+          "outputTokens": 2391,
+          "seconds": 62.5
+        },
+        "judging": {
+          "calls": 12,
+          "failed": 0,
+          "inputTokens": 11860,
+          "outputTokens": 30909,
+          "seconds": 69.9
+        }
+      },
+      {
+        "summaries": 11,
+        "fourLines": 11,
+        "answers": {
+          "supported": {
+            "yes": 6,
+            "no": 5,
+            "unusable": 0
+          },
+          "complete": {
+            "yes": 10,
+            "no": 1,
+            "unusable": 0
+          },
+          "no_advice": {
+            "yes": 11,
+            "no": 0,
+            "unusable": 0
+          }
+        },
+        "writing": {
+          "calls": 12,
+          "failed": 1,
+          "inputTokens": 6448,
+          "outputTokens": 2152,
+          "seconds": 47.8
+        },
+        "judging": {
+          "calls": 11,
+          "failed": 0,
+          "inputTokens": 10778,
+          "outputTokens": 37100,
+          "seconds": 100.2
+        }
+      }
+    ]
+  }
+}

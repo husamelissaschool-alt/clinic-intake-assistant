@@ -1,0 +1,101 @@
+// NEW IN WEEK 8. This file did not exist before.
+//
+// What the three scoring commands share: the twelve sample patients, the pause between calls, the
+// cost of a run, and the two files the Scores panel reads.
+//   server/evaluation/course-scores.json   the course's numbers, in the repository, so that a student
+//                                          sees real results before making a call
+//   server/data/scores.json                your own last results, on your computer only
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { toPatients } from '../src/lib/format.ts'
+import type { Patient, RunCost, Scores } from '../src/lib/types.ts'
+import type { CallLimits } from './callModel.ts'
+import { listPatients, openDatabase } from './db.ts'
+import { generateText, type ModelInput } from './gemini.ts'
+import { getGeminiKey } from './settings.ts'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const COURSE_FILE = join(here, 'evaluation', 'course-scores.json')
+const OWN_FILE = join(here, 'data', 'scores.json')
+
+/**
+ * The twelve sample patients, from a fresh copy that lives in memory. An answer key must not move:
+ * if you edited a patient in the app, your database no longer says what the scan says.
+ */
+export function samplePatients(): Patient[] {
+  return toPatients(listPatients(openDatabase(':memory:')))
+}
+
+/** The free tier allows a few calls a minute, so every command waits between calls. */
+export const pause = () => new Promise<void>((done) => setTimeout(done, 4000))
+
+/** The real model call, the same one index.ts gives to the buttons. */
+export function generate<Input extends ModelInput>(apiKey: string, model: string, system: string, input: Input, limits: CallLimits) {
+  return generateText({
+    apiKey, model, system, input, maxOutputTokens: limits.maxOutputTokens, timeoutMs: limits.timeoutMs,
+    thinkingLevel: limits.thinkingLevel, responseSchema: limits.responseSchema,
+  })
+}
+
+/** The saved key, or a plain message and the end of the command. */
+export function keyOrExit(): string {
+  const key = getGeminiKey()
+  if (key) return key
+  console.error('No Gemini key is saved. Open the app, add one in Settings, and run this again.')
+  process.exit(1)
+}
+
+/** The word after an option on the command line: option('--runs') of "--runs 3" is "3". */
+export function option(name: string): string | undefined {
+  const at = process.argv.indexOf(name)
+  return at === -1 ? undefined : process.argv[at + 1]
+}
+
+/** How many runs were asked for: 1 unless --runs says otherwise, and never more than 5. */
+export function runsAsked(): number {
+  const asked = Number(option('--runs') ?? 1)
+  return Number.isInteger(asked) ? Math.min(Math.max(asked, 1), 5) : 1
+}
+
+export const noCost = (): RunCost => ({ calls: 0, failed: 0, inputTokens: 0, outputTokens: 0, seconds: 0 })
+
+/** Adds one call to a run's cost. A failed call has no token counts, so it only adds to `failed`. */
+export function addCall(cost: RunCost, answer: { usage?: unknown; seconds?: unknown } | null): void {
+  cost.calls++
+  if (!answer) {
+    cost.failed++
+    return
+  }
+  const usage = answer.usage as { inputTokens: number; outputTokens: number }
+  cost.inputTokens += usage.inputTokens
+  cost.outputTokens += usage.outputTokens
+  cost.seconds = Math.round((cost.seconds + (answer.seconds as number)) * 10) / 10
+}
+
+/** "12 calls, 0 failed, 14,455 tokens in, 9,481 out, 50.5 seconds of answering" */
+export function costLine(c: RunCost): string {
+  const n = (v: number) => v.toLocaleString('en-US')
+  return `${c.calls} calls, ${c.failed} failed, ${n(c.inputTokens)} tokens in, ${n(c.outputTokens)} out, ${c.seconds} seconds of answering`
+}
+
+function readFile(file: string): Scores {
+  if (!existsSync(file)) return {}
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as Scores
+  } catch {
+    return {} // a damaged file is the same as no results; the next run writes it again
+  }
+}
+
+/** What the Scores panel shows: the course's numbers, and your own. */
+export function readScores(): { course: Scores; own: Scores } {
+  return { course: readFile(COURSE_FILE), own: readFile(OWN_FILE) }
+}
+
+/** Saves one part of your own results and leaves the other parts as they were. */
+export function saveScores(part: Partial<Scores>): void {
+  mkdirSync(dirname(OWN_FILE), { recursive: true })
+  writeFileSync(OWN_FILE, `${JSON.stringify({ ...readFile(OWN_FILE), ...part }, null, 2)}\n`)
+  console.log('\nSaved on this computer. Open Scores in the app to see it.')
+}

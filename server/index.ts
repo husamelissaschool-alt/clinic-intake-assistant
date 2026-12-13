@@ -8,8 +8,9 @@
 // Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker, every
 // Week 3 change between a "Week 3" and an "end Week 3" marker, every Week 4 change between a
 // "Week 4" and an "end Week 4" marker, every Week 5 change between a "Week 5" and an
-// "end Week 5" marker, every Week 6 change between a "Week 6" and an "end Week 6" marker, and every
-// Week 7 change between a "Week 7" and an "end Week 7" marker.
+// "end Week 5" marker, every Week 6 change between a "Week 6" and an "end Week 6" marker, every
+// Week 7 change between a "Week 7" and an "end Week 7" marker, and every Week 8 change between a
+// "Week 8" and an "end Week 8" marker.
 //
 // `npm run dev` starts this server together with the page. `npm run dev:api` starts it alone.
 import express from 'express'
@@ -55,6 +56,9 @@ import { attachScan } from './scanUpload.ts'
 import type { ModelInput, ModelStep } from './gemini.ts'
 import { readScan } from './readScan.ts'
 // ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
+// ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
+import { readScores } from './scores.ts'
+// ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
 const PORT = Number(process.env.API_PORT ?? 8787)
@@ -381,6 +385,17 @@ app.post('/api/read-scan', async (req, res) => {
   res.status(result.status).json(result.body)
 })
 // ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Scores: the last saved results, the course's and your own. It reads two files and calls no model.
+ * The runs themselves are commands (npm run score-scans and its two neighbors), because one click on
+ * a button should not cost two dozen calls.
+ */
+app.get('/api/scores', (_req, res) => {
+  res.json(readScores())
+})
+// ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so
 // `npm start` gives one address for the whole app. While developing, Vite serves the page

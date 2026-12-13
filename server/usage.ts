@@ -33,6 +33,10 @@ export type Feature =
   // One row per scan read. Its tokens in include the picture, which costs about as much as a page of text.
   | 'Read the scan'
   // ── end Week 7 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 8 ────────────────────────────────────────────────────────────────────────────────────
+  // One row per summary judged. Scoring costs calls too, so it is in the same table as everything else.
+  | 'Judge a summary'
+  // ── end Week 8 ───────────────────────────────────────────────────────────────────────────────
 
 /** How a call ended. A short code in the database; outcomeLabel() turns it into words. */
 export type Outcome =

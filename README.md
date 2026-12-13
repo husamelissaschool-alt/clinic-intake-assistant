@@ -7,13 +7,113 @@ It is a front desk screen for a small clinic. Each week of the course adds one A
 clinic and insurer in this repository is invented. Never load a real ID, a real insurance card or a
 real medical form into it.
 
-## This version: Week 7 (Read the scan)
+## This version: Week 8 (Score the answers)
+
+For seven weeks the answers looked good. This week measures them. Nothing changes for the nurse and
+no AI feature changes: the new parts are three commands, a **Scores** button that shows what they
+found, and one new call, *Judge a summary*. The lesson behind it: *it looks right* is not a
+measurement, and there are two ways to make one. Where there is a right answer, **code** compares.
+Where there is not, a second model **judges**, and then the judge has to be checked too.
+
+What Week 8 adds:
+
+- **Score the scans, by code.** `npm run score-scans` reads the twelve sample scans with the code
+  behind the Read the scan button and compares 46 boxes on each with the typed record, 552 in all.
+  The rules for what counts as a match are at the top of `server/scoreReading.ts`: capitals do not
+  matter, one wrong cell makes a whole table a miss, *Lindquist* is not *Lindqvist*.
+- **Whose miss is it?** Twelve boxes on the paper do not show what the record says: a severity cut
+  off at the edge, a signature line left empty. `server/paperKey.ts` lists them. A model that
+  copies such a box faithfully still does not match, and the miss is counted as *the paper's*, not
+  *the model's*. Both are shown, because the nurse has to fix both.
+- **Judge the summaries, by a second model.** A summary has no single right answer, so nothing can
+  be compared. `npm run score-summaries` writes the twelve summaries and has a judge
+  (`server/judge.ts`) answer three questions about each: does it say only what the form says, does
+  it leave out nothing important, does it give no advice. Yes or no, never a score from 1 to 10,
+  because a person can check a yes or a no. A fourth question, *is it four lines?*, is
+  counted by code.
+- **The judge gives its reason first, and copies its evidence.** Code checks that every passage it
+  quotes is really in the summary or on the form. If not, or if it says no and quotes nothing, the
+  answer is *unusable*: shown, and in no score.
+- **Check the judge.** `npm run check-judge` runs the judge over a saved sample,
+  `server/evaluation/judge-sample.json`: six summaries with a mistake put in by hand, and twelve
+  real ones to compare with a person's answers. Until a person has scored them, the panel says *Not
+  yet checked against a person*.
+- **Two versions, one thing changed.** `npm run score-scans -- --compare severity` reads the same
+  scans twice: as the app does it, and with *How bad* as a fixed choice. `--compare thinking` and
+  `--compare model` do the same for the thinking level and the model. The change lasts for the run;
+  Read the scan itself stays as it is.
+- **The Scores panel.** It shows the course's numbers, and yours under them once you have run a
+  command. It starts nothing itself. Beside every number: the model, how many runs, and the date.
+- **A failed call is not a wrong answer.** It is named, and left out of the score and of the total.
+
+### The pattern of Week 8
+
+```
+There is a right answer:   scan ── the app's own code ──▶ a reading ── code compares with the typed record ──▶ 46 boxes: match, the paper's miss, the model's miss
+There is not:              form + summary ── the judge, one call ──▶ reason, evidence, yes or no ── code checks the evidence ──▶ yes, no, unusable
+Can you trust the judge?   a saved sample ── the judge ──▶ its answers ── compared with a known mistake, or with a person
+```
+
+Three rules. **Score the code the app runs,** not a copy of it, or you measure something nobody
+uses. **Change one thing at a time,** on the same cases, or you cannot say what helped. And **run it
+more than once**: the same scan read twice can differ, so a difference smaller than the one between
+two runs of the same version means nothing.
+
+### What the course measured
+
+All on December 13, 2026. The app's model is `gemini-3.5-flash-lite`, the judge `gemini-3.1-flash-lite`.
+
+| What | Runs | Result |
+|---|---|---|
+| Read the scan, as the app does it | 3 | 531 of 552, 488 of 506, 532 of 552. In the second run one call failed, so one form is left out. Each run: 11 or 12 misses from the paper, 7 to 9 from the model |
+| The same with *How bad* as a fixed choice | 3 | 538 to 540 of 552. 5 from the paper, 7 to 9 from the model |
+| Summaries: says only what the form says | 3 | yes for 8 of 12, 10 of 12, 6 of 11 |
+| Summaries: leaves out nothing important | 3 | yes for 11 of 12, 11 of 12, 10 of 11 |
+| Summaries: gives no advice, and has four lines | 3 | yes for all 35 |
+| The judge: planted mistakes caught | 2 | 6 of 6 both times |
+| The judge against a person | | not yet checked |
+
+Read them with three warnings, because every evaluation needs some:
+
+- **A higher score is not always a better version.** The fixed choice wins seven boxes: the paper says
+  "Mod", and the model, made to choose, says Moderate. Here that is right every time. But the nurse is
+  no longer told that the word was cut off. The app keeps the Week 7 way on purpose.
+- **The judge is strict about harmless words.** Over the three runs it said ten times that a summary says
+  something the form does not. Six of the ten are the phrase *no interpreter need*. Read the misses
+  before you trust the number.
+- **The judge's instructions were written while looking at summaries of these same twelve patients.** On
+  new patients it may do worse.
+
+### Score a feature of your own
+
+Project 3 asks for an evaluation of your own feature. Start with one question: *is there a right
+answer I can write down before the call?*
+
+| | Yes: score it with code | No: score it with a judge |
+|---|---|---|
+| For example | fields read from a document, a label, a yes or no, which passage was found | a summary, an explanation, a message to a patient |
+| Copy | `server/scoreReading.ts` (the rules) and `server/scoreScans.ts` (the run) | `server/judge.ts` and `server/prompts/judge.txt` (the judge) and `server/scoreSummaries.ts` (the run) |
+| You write | the answer key, and the rules for a match | three or four yes or no questions, each one a person could answer |
+| Check it with | tests on the rules: `server/tests/scoreReading.test.ts` | `server/checkJudge.ts`, with a few mistakes you put in by hand and your own answers to the real ones |
+
+Then, for both:
+
+1. **Choose the cases before you look at the results.** A dozen is enough to learn from, if the odd
+   ones are among them: an empty box, an unreadable word, a form with nothing to find.
+2. **Call your handler, not the model.** Pass it the same things the route does. `server/scores.ts`
+   has the parts that every command shares: the key, the pause between calls, the cost.
+3. **Read the misses, not only the number.** Each one is the model's mistake, the paper's, or your
+   answer key's.
+4. **Write down the model, the number of runs and the date** beside the number.
+5. **Then change one thing,** and run it again.
+
+## From Week 7: Read the scan
 
 One new AI feature, **Read the scan**: on the **New patient** screen the model reads the uploaded
 paper form and fills in the intake form. The lesson behind it: a picture is one more part of the
 input, and a filled-in form is a draft until a person has compared it with the paper. Two smaller
 pieces join the features you already have: the **Safety check** starts by itself after a save, and
-**Ask about this patient** gets its first tool. Everything from Weeks 1 to 6 is still here.
+**Ask about this patient** got its first tool.
 
 What Week 7 adds:
 
@@ -68,6 +168,7 @@ One reading is one call: about 1,200 tokens in for a picture (about 600 for a PD
 out, two to five seconds. Over the twelve patients' scans, 531 to 533 of 552 fields match the typed
 record. Most of the rest are the paper's: a severity cut off at three letters, James Carter's
 missing signature line. A handful are misread, and only a person with the paper can find those.
+Week 8 turns this count into a command you can run.
 
 ## From Week 6: the Safety check
 
@@ -485,7 +586,7 @@ src/                                           server/                      serv
   per click, nothing stored on Google's side (`store: false`), and the response read for its text
   and token counts only. From Week 5, Ask about this patient asks for the answer as a stream.
 
-The server has seventeen routes:
+The server has eighteen routes:
 
 | Route | What it does |
 |---|---|
@@ -505,8 +606,8 @@ The server has seventeen routes:
 | `POST /api/rules-check` | Week 6. Takes `{ formId }`. Answers `{ outcome, alerts, rules, usage, seconds, attempts, finding }`: `outcome` is `nothing_to_check` (no call) or `checked`; each alert carries `checked` and, when false, the sentence that says why; `rules` are the four passages sent, each with its document, section, text, similarity and which lines of the form found it (the page shows the last two only when Show retrieval details is on). Otherwise a plain sentence: `503` when the index file is missing or was made by another model, and the same statuses as Summarize |
 | `GET /api/clinic-rules` | Week 6. Every rule the Safety check searches, read from the clinic documents: `{ rules }`, each with its document, section and text. No model call and no key; `500` with one sentence if the documents cannot be read |
 | `POST /api/scans/:formId` | Week 6. Attaches a scan to a visit that exists: `{ type, data }`, the file as base64. Answers the stored name, or `400` with one sentence |
-
 | `POST /api/read-scan` | Week 7. Takes `{ type, data }`, the scan as base64. Answers `{ reading, marks, usage, seconds, attempts }`: `reading` is the patient's part of the form, `marks` names each box a person has to look at and says why. Saves nothing. Otherwise a plain sentence: `400` for a file that is not a scan or does not open, `502` when the answer had the wrong shape, and the same statuses as Summarize |
+| `GET /api/scores` | Week 8. The last saved results: `{ course, own }`, the numbers that came with the app and the ones from your own runs. No model call and no key |
 
 ## Test it
 
@@ -514,7 +615,7 @@ The server has seventeen routes:
 npm test
 ```
 
-One hundred and twenty-nine tests, no network and no key, in about a second. The eight from Week 1 cover the
+One hundred and fifty-five tests, no network and no key, in about a second. The eight from Week 1 cover the
 database and the checks on a new patient. The Week 2 tests cover Summarize with a fake model and a
 fake patient: the handler sends the server's instructions and the form text and returns only what
 the page needs; the form text carries the form and not the person; bad input and an unknown visit
@@ -577,6 +678,12 @@ with the model's steps unchanged, two calls at most, the second without the tool
 offered never run, the source check following what the model was shown, and a Week 6 conversation
 kept when the table gains its new column.
 
+Week 8 adds twenty-six, and they test the scoring, not the model. By code: each rule for a match, all
+twelve records scoring 46 of 46 against themselves, a miss given to the paper or to the model, and a
+failed call left out of the total. By the judge: the wrong shape refused, a quote that is not there
+or a no without a quote called unusable, a planted mistake caught only by a no to its own question,
+each disagreement with a person kept, and nothing compared while no person has scored.
+
 ## Useful commands
 
 | Command | What it does |
@@ -590,6 +697,9 @@ kept when the table gains its new column.
 | `npm run try-prompts` | Week 4. The four prompts over the twelve patients, with the saved key. Prints a table; costs tokens |
 | `npm run index-documents` | Week 6. Embed the 29 sections with the saved key, one call, and write `server/documents/clinic-index.json`. Run it only after editing a document, then commit the file |
 | `npm run try-retrieval` | Week 6. Fifteen lines of the forms against the index: where the expected passage landed, with what score, and the four that would be sent. One embedding call |
+| `npm run score-scans` | Week 8. The twelve scans read and compared with the typed records. 12 calls, about two minutes. `-- --runs 3` repeats it; `-- --compare severity` (or `thinking`, or `model`) also reads them with one thing changed, 24 calls |
+| `npm run score-summaries` | Week 8. The twelve summaries written and judged. 24 calls, about three minutes. `-- --all` takes all 25 visits, 50 calls |
+| `npm run check-judge` | Week 8. The judge on the saved sample: the planted mistakes, and a person's answers. 18 calls, about four minutes |
 
 ## Finding the Week N changes
 
@@ -683,8 +793,19 @@ such comments: `package.json` and this README.
   text, so it carries no markers: it gained the paragraph about the tool, the rule for comparing
   visits, and the sentence to say when a question asks for advice.
 
+**Week 8.**
+
+- New files: `server/scoreReading.ts`, `server/paperKey.ts`, `server/scoreScans.ts`, `server/judge.ts`,
+  `server/prompts/judge.txt`, `server/scoreSummaries.ts`, `server/checkJudge.ts`, `server/scores.ts`,
+  `server/evaluation/judge-sample.json`, `server/evaluation/course-scores.json`,
+  `server/tests/scoreReading.test.ts`, `server/tests/judge.test.ts`,
+  `src/features/scores/ScoresPanel.tsx`, `src/features/scores/scores.ts`, `src/lib/ranges.ts`.
+- Marked regions in: `server/index.ts` (one route), `server/usage.ts` (one feature name),
+  `src/App.tsx` (the Scores button and panel), `src/lib/types.ts`, `src/styles.css`. No prompt, schema
+  or handler from an earlier week changed.
+
 Each week also gets a Git tag and a GitHub release with the same name (`baseline`, `week-2`,
-`week-3`, `week-4`, `week-5`, `week-6`, `week-7`, and so on). To see one week's changes side by side with the previous one, open the
+`week-3`, `week-4`, `week-5`, `week-6`, `week-7`, `week-8`, and so on). To see one week's changes side by side with the previous one, open the
 comparison on GitHub, for example
 <https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-6...week-7>,
 or run `git diff week-6 week-7` on your own computer.
@@ -703,7 +824,7 @@ or run `git diff week-6 week-7` on your own computer.
 | `src/features/chat/` | Week 5. The three chat requests, the reader for the streamed answer, and the Ask about this patient card |
 | `src/lib/` | Loading and saving through the server, the row types, the form's checkbox lists, the clinic day, formatting |
 | `src/about.ts` | Which week this is and what the app does, shown at the top of Settings. Each week updates it |
-| `server/index.ts` | The server and its seventeen routes |
+| `server/index.ts` | The server and its eighteen routes |
 | `server/db.ts` | The only file that speaks SQL |
 | `server/schema.sql`, `server/seed.ts` | The five tables, and the twelve fictional patients with their twenty-five forms |
 | `server/newPatient.ts` | The checks on what the page sends when a patient is saved |
@@ -722,7 +843,7 @@ or run `git diff week-6 week-7` on your own computer.
 | `server/reviewVersions.ts` | Week 4. The table beside the prompt files: thinking level, time limit, output cap, schema |
 | `server/reviewTestSet.ts` | Week 4. The twelve cases with the labels we expect |
 | `server/tryPrompts.ts` | Week 4. `npm run try-prompts` |
-| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each. Week 5 adds `chat.txt`; Week 6 adds `rules-check.txt`; Week 7 adds `read-scan.txt` |
+| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each. Week 5 adds `chat.txt`; Week 6 adds `rules-check.txt`; Week 7 adds `read-scan.txt`; Week 8 adds `judge.txt` |
 | `server/chat.ts` | Week 5. The Ask about this patient handler: the refusals, the conversation sent with the question, the streamed call, the source check, saving the exchange |
 | `server/chatHistory.ts` | Week 5. Which earlier exchanges are sent for each History sent setting, and the conversation as Google's turns |
 | `server/sse.ts` | Week 5. Reads Google's stream of server-sent events, however the network cuts it |
@@ -742,19 +863,27 @@ or run `git diff week-6 week-7` on your own computer.
 | `server/readScanSchema.ts`, `server/readScanChecks.ts` | Week 7. The fields on the paper, and what code does with each value before the nurse sees it |
 | `server/pastVisits.ts` | Week 7. The chat's one tool: what the model is told about it, and the function our code runs |
 | `src/features/readScan/` | Week 7. The Read the scan request, and the reading as a draft of the form |
+| `server/scoreReading.ts` | Week 8. What counts as a match, and whose miss it is. Plain functions |
+| `server/paperKey.ts` | Week 8. The twelve boxes where the paper does not show what the record says |
+| `server/scoreScans.ts` | Week 8. `npm run score-scans`, and the comparisons |
+| `server/judge.ts` | Week 8. The judge: its model, its three questions, one call, and the checks on its evidence |
+| `server/scoreSummaries.ts` | Week 8. `npm run score-summaries` |
+| `server/checkJudge.ts` | Week 8. `npm run check-judge` |
+| `server/scores.ts` | Week 8. What the three commands share: the key, the pause, the cost, saving and reading the results |
+| `server/evaluation/` | Week 8. The judge's sample, and the course's numbers |
+| `src/features/scores/` | Week 8. The Scores panel and its request |
 | `src/components/Tabs.tsx` | Week 6. The tabbed panel: the form first, then the assistant's tabs, each with its button |
 | `src/features/rules/` | Week 6. The Safety check request and its alerts (`RulesCard.tsx`), and the Clinic rules tab with its search (`ClinicRulesList.tsx`) |
 | `src/features/scan/` | Week 6. The Upload scan request |
 | `server/scans/fixtures/` | The twelve scans that ship with the app |
 | `server/tests/` | The tests, `npm test` |
-| `server/data/` | The database file, uploaded scans and, from Week 2, `settings.json` with your key. Created by the server, ignored by Git |
+| `server/data/` | The database file, uploaded scans and, from Week 2, `settings.json` with your key. Created by the server, ignored by Git. From Week 8 also `scores.json`, the results of your own runs |
 | `public/paper/` | The blank paper form and the three walk-in scans |
 | `tools/paper-form/` | The program that draws the paper form and the scans, with its own README |
 
 ## What the later weeks add
 
-Scoring it all (Week 8), starting with how many fields Read the scan gets right, and guardrails
-(Week 9), starting with an instruction written on a paper form. Every one of them goes through the
-same dependable call, so each new feature is one more row in the usage table. The pattern never
+Guardrails (Week 9), starting with an instruction written on a paper form. Every feature goes through
+the same dependable call, so each new one is one more row in the usage table. The pattern never
 changes: **browser to our server to the model.** The key and the instructions stay on the server;
 the browser never talks to the model and never holds the key.
