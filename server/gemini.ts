@@ -21,6 +21,9 @@
 // Week 6 adds a second kind of call at the end of the file: embedTexts(), which turns texts into
 // vectors with an embedding model (EMBEDDING_MODEL, the constant beside MODEL in purpose, written
 // at the end). Every Week 6 change sits between "Week 6" and "end Week 6" markers.
+//
+// Week 7 lets the input be a list of parts, so that a picture can travel beside the text, and lets
+// streamText offer the model a tool and hand back its request to use it. Every Week 7 change sits between "Week 7" and "end Week 7" markers.
 
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
 import { createSseReader } from './sse.ts'
@@ -48,6 +51,10 @@ export type Generated = {
     thoughtTokens?: number
     // ── end Week 4 ─────────────────────────────────────────────────────────────────────────────
   }
+  // ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+  /** Set when the model did not answer but asked for a tool. `text` is then usually empty. */
+  toolRequest?: ToolRequest
+  // ── end Week 7 ────────────────────────────────────────────────────────────────────────────────
 }
 
 // ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
@@ -81,11 +88,33 @@ type InteractionResponse = {
   // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 }
 
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+/**
+ * One part of an input: some text, an image, or a document (a PDF). The bytes of a file travel
+ * inside the JSON as base64 text, with the kind of file beside them.
+ */
+export type InputPart =
+  | { type: 'text'; text: string }
+  | { type: 'image' | 'document'; data: string; mime_type: string }
+
+/** What a feature may hand to the model: plain text, as since Week 2, or a list of parts. */
+export type ModelInput = string | InputPart[]
+
+/** A tool as the model is told about it: its name, when to use it, and what it needs, as a JSON schema. */
+export type Tool = { type: 'function'; name: string; description: string; parameters: object }
+
+/** A step of the conversation that is kept exactly as it is: the model's own, or the result of a tool. */
+export type ModelStep = { type: string; [field: string]: unknown }
+
+/** The model asking for a tool: which one, the id its result must carry, and all its steps so far, to send back unchanged. */
+export type ToolRequest = { name: string; callId: string; steps: ModelStep[] }
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
+
 type Options = {
   apiKey: string // read from the settings file or the environment by index.ts; never written in code
   model?: string // the model name to call; the default above when not given
   system: string // the instructions: who the model is and what shape the answer takes
-  input: string // the text to work on: here, one intake form
+  input: ModelInput // the text to work on: here, one intake form. Week 7: or text and a scan
   maxOutputTokens?: number // a ceiling on the answer's length, and so on its cost
   // ── Week 3 ───────────────────────────────────────────────────────────────────────────────────
   timeoutMs?: number // how long this one attempt may take; the feature decides, see summarize.ts
@@ -113,7 +142,8 @@ export async function generateText(opts: Options): Promise<Generated> {
       body: JSON.stringify({
         model: opts.model ?? MODEL,
         system_instruction: opts.system,
-        input: opts.input,
+        // Week 7: text goes as it is, as before. A list of parts goes as one user turn that holds them.
+        input: typeof opts.input === 'string' ? opts.input : [{ type: 'user_input', content: opts.input }],
         generation_config: {
           // Week 4: this cap counts the thinking tokens too, so a feature that asks for more
           // thinking must leave room for it (see reviewVersions.ts).
@@ -192,8 +222,8 @@ type StreamOptions = {
   apiKey: string
   model?: string
   system: string
-  /** The whole conversation so far, ending with the nurse's new question. */
-  input: Step[]
+  /** The whole conversation so far, ending with the nurse's new question. Week 7: or with a tool's result. */
+  input: (Step | ModelStep)[]
   maxOutputTokens?: number
   thinkingLevel?: ThinkingLevel
   /** How long to wait for the first piece of text. Most of the wait is the model reading and thinking. */
@@ -202,6 +232,10 @@ type StreamOptions = {
   totalMs?: number
   /** Called with each piece of the answer as it arrives. */
   onText: (piece: string) => void
+  // ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+  /** The tools the model may ask for. Left out, it can only answer. */
+  tools?: Tool[]
+  // ── end Week 7 ────────────────────────────────────────────────────────────────────────────────
   fetchFn?: typeof fetch
 }
 
@@ -209,8 +243,8 @@ type StreamOptions = {
 type StreamEvent = {
   event_type?: string
   index?: number
-  step?: { type?: string }
-  delta?: { type?: string; text?: string }
+  step?: { type?: string; [field: string]: unknown } // Week 7: kept whole, to send back after a tool
+  delta?: { type?: string; text?: string; signature?: string }
   interaction?: InteractionResponse
   error?: { code?: number | string; message?: string }
 }
@@ -241,6 +275,8 @@ export async function streamText(opts: StreamOptions): Promise<Generated> {
   // Which step each index belongs to. Text is read only from the model_output step, never from a
   // thought step, the same rule generateText follows with the whole answer.
   const stepTypes = new Map<number, string>()
+  // Week 7: the model's steps as they arrived, in order. Only needed when it asks for a tool.
+  const steps: ModelStep[] = []
   let text = ''
   let finished: InteractionResponse | null = null
   try {
@@ -256,6 +292,7 @@ export async function streamText(opts: StreamOptions): Promise<Generated> {
             max_output_tokens: opts.maxOutputTokens ?? 1000,
             ...(opts.thinkingLevel && { thinking_level: opts.thinkingLevel }),
           },
+          ...(opts.tools && { tools: opts.tools }), // Week 7
           store: false, // Google keeps nothing: the conversation lives in our database, not theirs
           stream: true, // send the answer as server-sent events, a piece at a time
         }),
@@ -275,13 +312,21 @@ export async function streamText(opts: StreamOptions): Promise<Generated> {
       switch (event.event_type) {
         case 'step.start':
           stepTypes.set(event.index ?? 0, event.step?.type ?? '')
+          // ── Week 7 ────────────────────────────────────────────────────────────────────────────
+          steps[event.index ?? 0] = { ...event.step, type: event.step?.type ?? '' }
+          // A request for a tool is an answer too: the wait for the first piece is over.
+          if (event.step?.type === 'function_call') clearTimeout(firstPieceTimer)
+          // ── end Week 7 ────────────────────────────────────────────────────────────────────────
           break
         case 'step.delta':
+          // Week 7: a thought's signature arrives after the step started, and belongs to it.
+          if (event.delta?.signature) steps[event.index ?? 0].signature = event.delta.signature
           if (event.delta?.type === 'text' && event.delta.text && stepTypes.get(event.index ?? 0) === 'model_output') {
             // The first piece is here: its time limit is met, and only the total limit is left.
             clearTimeout(firstPieceTimer)
             firstPieceTimer = undefined
             text += event.delta.text
+            steps[event.index ?? 0].content = [{ type: 'text', text }] // Week 7
             opts.onText(event.delta.text)
           }
           break
@@ -313,11 +358,18 @@ export async function streamText(opts: StreamOptions): Promise<Generated> {
   // A stream that closed without "completed" did not finish, however much text it carried.
   const result = finished as InteractionResponse | null
   if (!result) throw new ProviderError(0, 'The stream ended before the answer was complete.')
-  if (!text.trim()) throw new ProviderError(502, 'The model returned no text.')
+  // ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+  // "requires_action" means that the model stopped to ask for a tool. Nothing has been run: this
+  // only hands the request on. chat.ts decides what to do with it.
+  const call = result.status === 'requires_action' ? steps.find((s) => s?.type === 'function_call') : undefined
+  const toolRequest: ToolRequest | undefined = call && { name: String(call.name), callId: String(call.id), steps: steps.filter(Boolean) }
+  // ── end Week 7 ────────────────────────────────────────────────────────────────────────────────
+  if (!text.trim() && !toolRequest) throw new ProviderError(502, 'The model returned no text.')
   if (result.status === 'incomplete') throw new ProviderError(502, 'The answer was cut off by the output cap.')
   const thoughtTokens = result.usage?.total_thought_tokens ?? 0
   return {
     text: text.trim(),
+    ...(toolRequest && { toolRequest }), // Week 7
     usage: {
       inputTokens: result.usage?.total_input_tokens ?? 0,
       outputTokens: (result.usage?.total_output_tokens ?? 0) + thoughtTokens,

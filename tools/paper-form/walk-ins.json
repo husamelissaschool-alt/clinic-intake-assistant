@@ -59,5 +59,36 @@
       "temperature": "", "pulse": "", "blood_pressure": "", "oxygen": "", "nurse_note": "",
       "signed_by": "Patient", "signed_at": "11:06"
     }
+  },
+  {
+    "file": "walk-in-nadia-fournier.jpg",
+    "font": "Segoe Script",
+    "pen": "#1f2a6e",
+    "rotation": 0.5,
+    "nurse": false,
+    "patient": {
+      "first_name": "Nadia", "middle_initial": "R", "last_name": "Fournier", "date_of_birth": "1981-03-14", "sex": "Female",
+      "phone": "555-0176", "email": "nadia.fournier@example.com", "language": "English", "interpreter_needed": false,
+      "address": { "street": "88 Lantern Row", "city": "Port Ellery", "state": "CA", "zip": "93888" },
+      "emergency_contact": { "name": "Paul Fournier", "relation": "Brother", "phone": "555-0177" },
+      "insurance": { "company": "Pacific Shield", "plan": "Silver", "member_id": "PS-6120-884", "group_no": "" },
+      "primary_care": "Dr. Patel, Harbor Clinic", "pharmacy": "Bayside Pharmacy, 5th St", "preferred_contact": "Text message"
+    },
+    "form": {
+      "visit_date": "2027-01-19", "arrived_at": "",
+      "reason": "Very tired all week and I feel cold all the time. I need a refill of my thyroid pill.",
+      "started": "About a week ago", "better_worse": "A nap helps a little.", "pain_score": 0, "fever_at_home": "No",
+      "symptoms": ["Fatigue"],
+      "conditions": ["Thyroid condition"], "surgeries": [], "family_history": ["Diabetes"],
+      "medications": [
+        { "name": "Levothyroxine", "dose": "75 mcg", "frequency": "Once a day", "last_taken": "Jan 10, ran out", "prescribed_by": "Dr. Patel" }
+      ],
+      "no_medications": false, "blood_thinner": "No",
+      "allergies": [{ "name": "Shellfish", "reaction": "", "severity": "" }], "no_known_allergies": false,
+      "tobacco": "Never", "alcohol": "Occasionally", "pregnancy": "No", "recent_travel": "None", "exposure_ill": "No",
+      "preferred_times": "After 3 pm", "notes": "My mother told me about the shellfish allergy. I do not know what happens.",
+      "temperature": "", "pulse": "", "blood_pressure": "", "oxygen": "", "nurse_note": "",
+      "signed_by": "Patient", "signed_at": "11:20"
+    }
   }
 ]

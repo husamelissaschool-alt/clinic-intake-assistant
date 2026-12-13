@@ -29,6 +29,10 @@ export type Feature =
   | 'Find rules' // one row per check: every query of the form, in one batch
   | 'Check against clinic rules' // the model call that reads the form and the rules
   // ── end Week 6 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+  // One row per scan read. Its tokens in include the picture, which costs about as much as a page of text.
+  | 'Read the scan'
+  // ── end Week 7 ───────────────────────────────────────────────────────────────────────────────
 
 /** How a call ended. A short code in the database; outcomeLabel() turns it into words. */
 export type Outcome =

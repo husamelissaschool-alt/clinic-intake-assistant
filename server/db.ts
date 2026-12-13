@@ -72,6 +72,11 @@ export function openDatabase(path: string = DB_PATH): DatabaseSync {
   );
   CREATE INDEX IF NOT EXISTS chat_messages_form ON chat_messages (form_id)`)
   // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+  // A conversation table made in Week 5 or 6 has no past_visits column. It gains it here, and every
+  // conversation in it is kept.
+  if (!hasColumn(db, 'chat_messages', 'past_visits')) db.exec('ALTER TABLE chat_messages ADD COLUMN past_visits INTEGER')
+  // ── end Week 7 ────────────────────────────────────────────────────────────────────────────────
   return db
 }
 
@@ -151,24 +156,26 @@ export type ChatMessage = {
   inputTokens: number
   outputTokens: number
   seconds: number
+  /** Week 7: how many past visits the answer looked up. null when the model did not ask for them. */
+  pastVisits: number | null
 }
 
 /** The numbers kept with an answer. */
-export type AnswerNumbers = { unchecked: boolean; inputTokens: number; outputTokens: number; seconds: number }
+export type AnswerNumbers = { unchecked: boolean; inputTokens: number; outputTokens: number; seconds: number; pastVisits?: number | null }
 
 type ChatSql = {
   id: number; role: 'nurse' | 'assistant'; text: string; at: string
-  unchecked: number; input_tokens: number; output_tokens: number; seconds: number
+  unchecked: number; input_tokens: number; output_tokens: number; seconds: number; past_visits: number | null
 }
 
 /** One visit's conversation, oldest first. */
 export function listChat(db: DatabaseSync, formId: number): ChatMessage[] {
   const rows = db
-    .prepare('SELECT id, role, text, at, unchecked, input_tokens, output_tokens, seconds FROM chat_messages WHERE form_id = ? ORDER BY id')
+    .prepare('SELECT id, role, text, at, unchecked, input_tokens, output_tokens, seconds, past_visits FROM chat_messages WHERE form_id = ? ORDER BY id')
     .all(formId) as unknown as ChatSql[]
   return rows.map((r) => ({
     id: r.id, role: r.role, text: r.text, at: r.at, unchecked: r.unchecked === 1,
-    inputTokens: r.input_tokens, outputTokens: r.output_tokens, seconds: r.seconds,
+    inputTokens: r.input_tokens, outputTokens: r.output_tokens, seconds: r.seconds, pastVisits: r.past_visits,
   }))
 }
 
@@ -178,12 +185,12 @@ export function listChat(db: DatabaseSync, formId: number): ChatMessage[] {
  */
 export function addExchange(db: DatabaseSync, formId: number, question: string, answer: string, numbers: AnswerNumbers, at: string = new Date().toISOString()): void {
   const insert = db.prepare(
-    'INSERT INTO chat_messages (form_id, role, text, at, unchecked, input_tokens, output_tokens, seconds) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO chat_messages (form_id, role, text, at, unchecked, input_tokens, output_tokens, seconds, past_visits) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
   db.exec('BEGIN')
   try {
-    insert.run(formId, 'nurse', question, at, 0, 0, 0, 0)
-    insert.run(formId, 'assistant', answer, at, numbers.unchecked ? 1 : 0, numbers.inputTokens, numbers.outputTokens, numbers.seconds)
+    insert.run(formId, 'nurse', question, at, 0, 0, 0, 0, null)
+    insert.run(formId, 'assistant', answer, at, numbers.unchecked ? 1 : 0, numbers.inputTokens, numbers.outputTokens, numbers.seconds, numbers.pastVisits ?? null)
     db.exec('COMMIT')
   } catch (e) {
     db.exec('ROLLBACK')

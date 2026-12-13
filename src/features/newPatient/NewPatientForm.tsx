@@ -2,8 +2,10 @@
 // box to type in for every field. The nurse types from the paper form, or from a scan of it shown
 // beside this card (see ScanPane), and Save writes the patient and today's form to the database.
 //
-// Nothing here is filled in by software. Every value on this form was typed by the nurse.
-import { useState, type ReactNode } from 'react'
+// Until Week 7 nothing here was filled in by software. Week 7 adds Read the scan: the model reads
+// the scan and the form fills in, as a draft. The nurse compares it with the paper, and Save does
+// what it always did. Every Week 7 change sits between a "Week 7" and an "end Week 7" marker.
+import { forwardRef, useImperativeHandle, useState, type ReactNode } from 'react'
 import { Section } from '../../components/IntakeForm'
 import { readFileAsBase64, savePatient } from '../../lib/data'
 import {
@@ -12,13 +14,31 @@ import {
 } from '../../lib/formLists'
 import type { Patient } from '../../lib/types'
 import { emptyAllergy, emptyDraft, emptyMedication, emptySurgery, missingRequired, toggle, type Draft } from './newPatient'
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+import { requestReadScan, samePatientPart, toDraft, type ScanResult } from '../readScan/readScan'
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 
 type Props = {
   /** The scan the nurse picked, if any. The parent shows it beside this card and sends it along on Save. */
   scan: File | null
   onSaved: (patient: Patient, warning?: string) => void
   onCancel: () => void
+  // ── Week 7 ───────────────────────────────────────────────────────────────────────────────────
+  /** Told when a reading starts and ends, so the parent can turn its scan buttons off meanwhile. */
+  onReading: (reading: boolean) => void
+  // ── end Week 7 ───────────────────────────────────────────────────────────────────────────────
 }
+
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+/** What the parent may ask of this form. The Read the scan button is beside Upload scan, above the form. */
+export type NewPatientFormHandle = { readScan: () => void }
+
+/** The words under a box our code could not fill in, until the nurse fills it in or clears the mark. */
+function Mark({ message, onClear }: { message?: string; onClear: () => void }) {
+  if (!message) return null
+  return <p className="box-mark">{message} <button type="button" className="link" onClick={onClear}>Clear</button></p>
+}
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 
 /** One label and control in the editing form. `hint` is shown under the label. */
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -45,33 +65,75 @@ function Checks({ options, checked, onChange, columns = 2 }: { options: string[]
 }
 
 /** A select with a blank first choice, so an unanswered question stays unanswered. */
-function Choice({ value, options, onChange, blank = 'Not answered' }: { value: string; options: string[]; onChange: (v: string) => void; blank?: string }) {
+function Choice({ value, options, onChange, blank = 'Not answered', marked }: { value: string; options: string[]; onChange: (v: string) => void; blank?: string; marked?: boolean }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
+    <select value={value} aria-invalid={marked} onChange={(e) => onChange(e.target.value)}>
       <option value="">{blank}</option>
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
   )
 }
 
-export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
+export const NewPatientForm = forwardRef<NewPatientFormHandle, Props>(function NewPatientForm({ scan, onSaved, onCancel, onReading }, ref) {
   const [d, setDraft] = useState<Draft>(emptyDraft)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const [noInsurance, setNoInsurance] = useState(false)
 
+  // ── Week 7 ───────────────────────────────────────────────────────────────────────────────────
+  const [reading, setReading] = useState(false) // a reading is under way; the boxes are off meanwhile
+  const [asking, setAsking] = useState(false) // the page is asking before it replaces what was typed
+  const [readError, setReadError] = useState('')
+  const [read, setRead] = useState<(ScanResult & { fileName: string }) | null>(null) // the last reading, for its line above the form
+  // The boxes a person has to look at, by field name, each with what to tell the nurse.
+  const [marks, setMarks] = useState<Record<string, string>>({})
+  const clearMark = (field: string) => setMarks((all) => Object.fromEntries(Object.entries(all).filter(([name]) => name !== field)))
+  const markCount = Object.keys(marks).length
+
+  /** The button was pressed. If the nurse has typed something, ask first; otherwise read. */
+  function startReading() {
+    if (!scan || reading) return
+    if (noInsurance || !samePatientPart(d, emptyDraft())) setAsking(true)
+    else void readTheScan()
+  }
+  useImperativeHandle(ref, () => ({ readScan: startReading }))
+
+  /** Sends the scan to the server and fills in the form with what comes back. Saves nothing. */
+  async function readTheScan() {
+    if (!scan) return
+    setAsking(false)
+    setReadError('')
+    setReading(true)
+    onReading(true)
+    try {
+      const result = await requestReadScan(scan.type, await readFileAsBase64(scan))
+      setDraft((x) => toDraft(result.reading, x))
+      setNoInsurance(result.reading.no_insurance)
+      setMarks(Object.fromEntries(result.marks.map((m) => [m.field, m.message])))
+      setRead({ ...result, fileName: scan.name })
+      setError('')
+    } catch (e) {
+      setReadError((e as Error).message) // the form stays as it was
+    }
+    setReading(false)
+    onReading(false)
+  }
+  // ── end Week 7 ───────────────────────────────────────────────────────────────────────────────
+
   // Three small helpers so each input below is one line: change a patient field, a form field, or
   // one field inside the patient's address, emergency contact or insurance.
   const p = d.patient
   const f = d.form
-  const setP = <K extends keyof Draft['patient']>(key: K, value: Draft['patient'][K]) => setDraft((x) => ({ ...x, patient: { ...x.patient, [key]: value } }))
-  const setF = <K extends keyof Draft['form']>(key: K, value: Draft['form'][K]) => setDraft((x) => ({ ...x, form: { ...x.form, [key]: value } }))
+  // Week 7: filling in a marked box clears its mark.
+  const setP = <K extends keyof Draft['patient']>(key: K, value: Draft['patient'][K]) => { clearMark(key); setDraft((x) => ({ ...x, patient: { ...x.patient, [key]: value } })) }
+  const setF = <K extends keyof Draft['form']>(key: K, value: Draft['form'][K]) => { clearMark(key); setDraft((x) => ({ ...x, form: { ...x.form, [key]: value } })) }
   const setIn = (block: 'address' | 'emergency_contact' | 'insurance', key: string, value: string) =>
     setDraft((x) => ({ ...x, patient: { ...x.patient, [block]: { ...(x.patient[block] ?? {}), [key]: value } } }))
   const insurance = p.insurance ?? { company: '', plan: '', member_id: '', group_no: '' }
 
   /** Changes one cell of one line in the medications, allergies or surgeries table. */
   function setLine<T>(key: 'medications' | 'allergies' | 'surgeries', index: number, patch: Partial<T>) {
+    for (const column of Object.keys(patch)) clearMark(`${key}.${index}.${column}`) // Week 7
     setDraft((x) => {
       const lines = [...(x.form[key] as T[])]
       lines[index] = { ...lines[index], ...patch }
@@ -79,6 +141,13 @@ export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
     })
   }
   function removeLine(key: 'medications' | 'allergies' | 'surgeries', index: number) {
+    // ── Week 7: the removed line's marks go with it, and the marks of the lines below move up one.
+    setMarks((all) => Object.fromEntries(Object.entries(all).flatMap(([name, message]) => {
+      const [list, line, column] = name.split('.')
+      if (list !== key || line === undefined || Number(line) < index) return [[name, message]]
+      return Number(line) === index ? [] : [[`${key}.${Number(line) - 1}.${column}`, message]]
+    })))
+    // ── end Week 7
     setDraft((x) => ({ ...x, form: { ...x.form, [key]: (x.form[key] as unknown[]).filter((_, i) => i !== index) } }))
   }
 
@@ -114,22 +183,55 @@ export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
     >
       <div className="card-head">
         <h2>Intake form</h2>
-        <span className="muted">Type it in as the patient wrote it</span>
+        {/* Week 7: once a reading has filled in the form, the label says so in place of the hint. */}
+        {read ? <span className="pill ai">AI generated</span> : <span className="muted">Type it in as the patient wrote it</span>}
       </div>
+
+      {/* ── Week 7: the reading's own lines, above the form. Asking happens here too, not in a pop-up. */}
+      <div className="scan-reading" aria-live="polite">
+        {asking && (
+          <div className="read-confirm" role="alertdialog" aria-labelledby="read-confirm-text" onKeyDown={(e) => e.key === 'Escape' && setAsking(false)}>
+            <p id="read-confirm-text"><strong>Replace what you typed?</strong> The patient's part of the form is filled in from the scan. The nurse's section stays.</p>
+            <div className="chat-confirm-actions">
+              <button type="button" className="primary small" onClick={() => void readTheScan()} autoFocus>Replace</button>
+              <button type="button" className="secondary small" onClick={() => setAsking(false)}>Keep what I typed</button>
+            </div>
+          </div>
+        )}
+        {reading && <p className="muted waiting"><span className="spinner" aria-hidden="true" />Reading the scan...</p>}
+        {readError && !reading && <p className="notice error">{readError}</p>}
+        {read && !reading && (
+          <>
+            <p className="notice">
+              Filled in from the scan, {read.fileName}. <strong>Compare every box with the paper before you save.</strong>
+              {markCount > 0 && ` ${markCount === 1 ? 'One box needs' : `${markCount} boxes need`} you, marked in yellow.`}
+            </p>
+            <small>
+              {read.usage.inputTokens} tokens in · {read.usage.outputTokens} tokens out · {read.usage.totalTokens} billed in total · {read.seconds.toFixed(1)} seconds
+              {read.attempts > 1 && ` · ${read.attempts} attempts`}
+            </small>
+          </>
+        )}
+      </div>
+      {/* The boxes are off while a reading is under way, so nothing typed in those seconds is lost. */}
+      <fieldset className="form-fields" disabled={reading}>
+      {/* ── end Week 7 */}
 
       <Section title="Patient">
         <Row label="Name" hint="first, middle initial, last">
           <div className="pair name">
             <input value={p.first_name} onChange={(e) => setP('first_name', e.target.value)} placeholder="First" autoFocus required />
-            <input value={p.middle_initial} onChange={(e) => setP('middle_initial', e.target.value)} placeholder="M.I." maxLength={1} />
+            <input value={p.middle_initial} onChange={(e) => setP('middle_initial', e.target.value)} placeholder="M.I." maxLength={1} aria-invalid={Boolean(marks.middle_initial)} />
             <input value={p.last_name} onChange={(e) => setP('last_name', e.target.value)} placeholder="Last" required />
           </div>
+          <Mark message={marks.middle_initial} onClear={() => clearMark('middle_initial')} />
         </Row>
         <Row label="Date of birth · Sex">
           <div className="pair">
-            <input type="date" value={p.date_of_birth} onChange={(e) => setP('date_of_birth', e.target.value)} required />
+            <input type="date" value={p.date_of_birth} onChange={(e) => setP('date_of_birth', e.target.value)} required aria-invalid={Boolean(marks.date_of_birth)} />
             <Choice value={p.sex} options={SEX_OPTIONS} onChange={(v) => setP('sex', v)} blank="Sex" />
           </div>
+          <Mark message={marks.date_of_birth} onClear={() => clearMark('date_of_birth')} />
         </Row>
         <Row label="Phone · Email">
           <div className="pair">
@@ -147,12 +249,13 @@ export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
         </Row>
         <Row label="Language">
           <div className="pair">
-            <Choice value={p.language} options={LANGUAGE_OPTIONS} onChange={(v) => setP('language', v)} blank="Language" />
+            <Choice value={p.language} options={LANGUAGE_OPTIONS} onChange={(v) => setP('language', v)} blank="Language" marked={Boolean(marks.language)} />
             <label className="check">
               <input type="checkbox" checked={p.interpreter_needed} onChange={(e) => setP('interpreter_needed', e.target.checked)} />
               Interpreter needed
             </label>
           </div>
+          <Mark message={marks.language} onClear={() => clearMark('language')} />
         </Row>
         <Row label="Emergency contact" hint="name, relation, phone">
           <div className="pair name">
@@ -163,9 +266,10 @@ export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
         </Row>
         <Row label="Insurance">
           <label className="check">
-            <input type="checkbox" checked={noInsurance} onChange={(e) => setNoInsurance(e.target.checked)} />
+            <input type="checkbox" checked={noInsurance} onChange={(e) => { clearMark('no_insurance'); setNoInsurance(e.target.checked) }} />
             None, paying myself
           </label>
+          <Mark message={marks.no_insurance} onClear={() => clearMark('no_insurance')} />
           {!noInsurance && (
             <>
               <div className="pair">
@@ -188,10 +292,11 @@ export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
         <Row label="When it started"><input value={f.started} onChange={(e) => setF('started', e.target.value)} /></Row>
         <Row label="Better or worse with"><input value={f.better_worse} onChange={(e) => setF('better_worse', e.target.value)} /></Row>
         <Row label="Pain, 0 to 10">
-          <select value={f.pain_score === null ? '' : String(f.pain_score)} onChange={(e) => setF('pain_score', e.target.value === '' ? null : Number(e.target.value))}>
+          <select value={f.pain_score === null ? '' : String(f.pain_score)} aria-invalid={Boolean(marks.pain_score)} onChange={(e) => setF('pain_score', e.target.value === '' ? null : Number(e.target.value))}>
             <option value="">Left blank</option>
             {Array.from({ length: 11 }, (_, n) => <option key={n} value={n}>{n}</option>)}
           </select>
+          <Mark message={marks.pain_score} onClear={() => clearMark('pain_score')} />
         </Row>
         <Row label="Fever at home"><input value={f.fever_at_home} onChange={(e) => setF('fever_at_home', e.target.value)} placeholder="Not measured, or the number" /></Row>
       </Section>
@@ -225,6 +330,7 @@ export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
             <input type="checkbox" checked={f.no_medications} onChange={(e) => setF('no_medications', e.target.checked)} />
             I take no medications
           </label>
+          <Mark message={marks.no_medications} onClear={() => clearMark('no_medications')} />
           {f.medications.map((m, i) => (
             <div key={i} className="line medication">
               <input value={m.name} onChange={(e) => setLine('medications', i, { name: e.target.value })} placeholder="Medication" />
@@ -246,12 +352,14 @@ export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
             <input type="checkbox" checked={f.no_known_allergies} onChange={(e) => setF('no_known_allergies', e.target.checked)} />
             No known allergies
           </label>
+          <Mark message={marks.no_known_allergies} onClear={() => clearMark('no_known_allergies')} />
           {f.allergies.map((a, i) => (
             <div key={i} className="line allergy">
               <input value={a.name} onChange={(e) => setLine('allergies', i, { name: e.target.value })} placeholder="Allergic to" />
               <input value={a.reaction} onChange={(e) => setLine('allergies', i, { reaction: e.target.value })} placeholder="Reaction" />
-              <Choice value={a.severity} options={SEVERITY_OPTIONS} onChange={(v) => setLine('allergies', i, { severity: v })} blank="How bad" />
+              <Choice value={a.severity} options={SEVERITY_OPTIONS} onChange={(v) => setLine('allergies', i, { severity: v })} blank="How bad" marked={Boolean(marks[`allergies.${i}.severity`])} />
               <button type="button" className="link" onClick={() => removeLine('allergies', i)} aria-label="Remove this line">Remove</button>
+              <Mark message={marks[`allergies.${i}.severity`]} onClear={() => clearMark(`allergies.${i}.severity`)} />
             </div>
           ))}
           <button type="button" className="link" onClick={() => setF('allergies', [...f.allergies, emptyAllergy()])}>Add a line</button>
@@ -303,17 +411,19 @@ export function NewPatientForm({ scan, onSaved, onCancel }: Props) {
         <Row label="Signed by · At">
           <div className="pair">
             <Choice value={f.signed_by} options={SIGNED_BY_OPTIONS} onChange={(v) => setF('signed_by', v)} blank="Who signed" />
-            <input type="time" value={f.signed_at} onChange={(e) => setF('signed_at', e.target.value)} />
+            <input type="time" value={f.signed_at} onChange={(e) => setF('signed_at', e.target.value)} aria-invalid={Boolean(marks.signed_at)} />
           </div>
+          <Mark message={marks.signed_at} onClear={() => clearMark('signed_at')} />
         </Row>
       </Section>
+      </fieldset>{/* Week 7 */}
 
       {error && <p className="notice error">{error}</p>}
       <div className="form-actions">
-        <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save patient'}</button>
+        <button type="submit" className="primary" disabled={saving || reading}>{saving ? 'Saving…' : 'Save patient'}</button>
         <button type="button" className="secondary" onClick={onCancel} disabled={saving}>Cancel</button>
-        <span className="muted">{scan ? `Scan attached: ${scan.name}` : 'No scan attached'}</span>
+        <span className="muted">{scan ? `Scan attached: ${scan.name}` : 'No scan attached'}{markCount > 0 && ` · ${markCount === 1 ? '1 box is' : `${markCount} boxes are`} still marked`}</span>
       </div>
     </form>
   )
-}
+})

@@ -8,10 +8,11 @@ pictures it makes are already in the repository.
 |---|---|---|
 | The blank form, to print and fill in by hand | `public/paper/intake-form-blank.png` | `make-scans.ps1 -Blank` |
 | One scan for each sample patient's visit today | `server/scans/fixtures/004-2NN-2027-01-19.jpg` | `make-scans.ps1 -Forms` |
-| Two walk-in patients who are not in the database yet | `public/paper/walk-in-*.jpg` | `make-scans.ps1 -Forms` |
+| Three walk-in patients who are not in the database yet | `public/paper/walk-in-*.jpg` | `make-scans.ps1 -Forms` |
 
-The walk-ins are for the **New patient** demo: open one beside the empty form and type it in. In
-Week 7 the model reads the same picture.
+The walk-ins are for the **New patient** demo: open one beside the empty form and type it in, or
+from Week 7 let the model read it. Nadia Fournier was added in Week 7: her medicine ran out and one
+allergy has no reaction written, so the Safety check that follows her save finds rules.
 
 ## What the scans look like
 

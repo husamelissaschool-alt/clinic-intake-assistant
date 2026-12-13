@@ -20,6 +20,10 @@ export type ChatMessage = {
   inputTokens: number
   outputTokens: number
   seconds: number
+  // ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+  /** How many past visits the answer looked up. null when the model did not ask for them. */
+  pastVisits: number | null
+  // ── end Week 7 ────────────────────────────────────────────────────────────────────────────────
 }
 
 /** What the last line of a finished answer carries. */
@@ -30,6 +34,7 @@ export type AnswerDone = {
   unchecked: boolean
   /** How many earlier exchanges the server sent with the question (the History sent setting). */
   exchangesSent: number
+  pastVisits: number | null // Week 7
 }
 
 /** A failure the card shows under the question. `stopped` is true when part of the answer had arrived. */
@@ -53,9 +58,10 @@ export async function loadChat(formId: number): Promise<ChatMessage[]> {
 /**
  * Asks one question. Each piece of the answer is passed to `onText` as it arrives. Resolves with
  * the numbers when the answer is finished and saved; throws an AskError with a short, safe message
- * when it is refused or fails.
+ * when it is refused or fails. Week 7: `onLookup` is called when our server has read the past visits
+ * for the model, before the answer that uses them starts.
  */
-export async function askQuestion(formId: number, question: string, onText: (piece: string) => void): Promise<AnswerDone> {
+export async function askQuestion(formId: number, question: string, onText: (piece: string) => void, onLookup: (pastVisits: number) => void): Promise<AnswerDone> {
   let response: Response
   try {
     response = await fetch('/api/chat', {
@@ -95,6 +101,7 @@ export async function askQuestion(formId: number, question: string, onText: (pie
         received = true
         onText(line.text)
       }
+      if (line.type === 'lookup') onLookup(line.pastVisits) // Week 7
       if (line.type === 'done') return line as AnswerDone
       if (line.type === 'error') throw new AskError(line.error, Boolean(line.stopped))
     }

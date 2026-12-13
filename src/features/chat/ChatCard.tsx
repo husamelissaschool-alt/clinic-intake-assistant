@@ -14,6 +14,9 @@
 //   - The conversation has a height limit, about two exchanges, and scrolls inside it, always to
 //     the newest answer. The grip under it drags the limit taller or shorter; the page remembers it.
 //
+// Week 7: when the model asked for the patient's past visits, a line under the answer says how many
+// our code looked up, so the nurse knows that the answer rests on more than the form on screen.
+//
 // App.tsx gives each visit its own card (key={visit.id}), so switching visits shows that visit's
 // conversation and nothing carries over.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
@@ -31,11 +34,20 @@ type Props = {
 }
 
 /** The question being answered right now, and what has arrived of its answer. */
-type Live = { question: string; text: string }
+type Live = { question: string; text: string; pastVisits: number | null /* Week 7 */ }
 /** A question whose answer failed: what arrived of it, if anything, and the message. Not saved. */
 type Failed = { question: string; text: string; error: string }
 
 const UNCHECKED = 'This answer quotes words that are not on the form. Check the form.'
+// ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+const UNCHECKED_PAST = 'This answer quotes words that are not on the form or in the past visits. Check them.'
+/** The line that says what our code looked up for this answer. Nothing when it looked up nothing. */
+function Lookup({ pastVisits }: { pastVisits: number | null }) {
+  if (pastVisits === null) return null
+  if (pastVisits === 0) return <p className="chat-lookup">Looked for past visits. There are none.</p>
+  return <p className="chat-lookup">Looked up {pastVisits} past {pastVisits === 1 ? 'visit' : 'visits'}.</p>
+}
+// ── end Week 7 ────────────────────────────────────────────────────────────────────────────────
 
 /** How tall the conversation may grow before it scrolls, in pixels. About two exchanges at first. */
 const LOG_HEIGHT = { start: 300, min: 160, max: 900, step: 40 }
@@ -115,13 +127,19 @@ export function ChatCard({ formId, noKey, inTab }: Props) {
     if (!q || live) return
     setFailed(null)
     setHidden(false) // the answer is about to appear, so the conversation shows again
-    setLive({ question: q, text: '' })
+    setLive({ question: q, text: '', pastVisits: null })
     setQuestion('')
     let arrived = ''
+    let pastVisits: number | null = null // Week 7
     try {
       await askQuestion(formId, q, (piece) => {
         arrived += piece
-        setLive({ question: q, text: arrived })
+        setLive({ question: q, text: arrived, pastVisits })
+      }, (count) => {
+        // Week 7: the answer starts after the lookup, so anything written before it is let go.
+        arrived = ''
+        pastVisits = count
+        setLive({ question: q, text: '', pastVisits })
       })
       // The server saved the exchange. Read the conversation back, so what is on screen is what is stored.
       setMessages(await loadChat(formId))
@@ -171,7 +189,7 @@ export function ChatCard({ formId, noKey, inTab }: Props) {
       )}
       {loadError && <p className="notice error">{loadError}</p>}
       {messages.length === 0 && !live && !failed && (
-        <p className="muted">Ask a question about this form. The answers come only from what the form says.</p>
+        <p className="muted">Ask a question about this form or the patient's past visits. The answers come only from what they say.</p>
       )}
       <div className="chat-log" hidden={hidden} ref={logRef} style={{ maxHeight: logHeight }}>
         {messages.map((m) =>
@@ -180,7 +198,8 @@ export function ChatCard({ formId, noKey, inTab }: Props) {
           ) : (
             <Reply key={m.id}>
               <p>{m.text}</p>
-              {m.unchecked && <p className="notice warn">{UNCHECKED}</p>}
+              <Lookup pastVisits={m.pastVisits} />{/* Week 7 */}
+              {m.unchecked && <p className="notice warn">{m.pastVisits === null ? UNCHECKED : UNCHECKED_PAST}</p>}
               <small>{m.inputTokens} tokens in · {m.outputTokens} tokens out · {m.seconds.toFixed(1)} seconds</small>
             </Reply>
           ),
@@ -189,7 +208,8 @@ export function ChatCard({ formId, noKey, inTab }: Props) {
           <>
             <p className="chat-msg nurse">{live.question}</p>
             <Reply>
-              {live.text ? <p>{live.text}</p> : <p className="muted waiting"><span className="spinner" aria-hidden="true" />Reading the form...</p>}
+              {live.text ? <p>{live.text}</p> : <p className="muted waiting"><span className="spinner" aria-hidden="true" />{live.pastVisits === null ? 'Reading the form...' : 'Reading the past visits...'}</p>}
+              <Lookup pastVisits={live.pastVisits} />{/* Week 7 */}
             </Reply>
           </>
         )}
@@ -248,10 +268,10 @@ export function ChatCard({ formId, noKey, inTab }: Props) {
             ref={inputRef}
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
-            placeholder="Ask about this form"
+            placeholder="Ask about this form or the past visits"
             maxLength={500}
             disabled={live !== null}
-            aria-label="Question about this form"
+            aria-label="Question about this form or the past visits"
           />
           <button className="primary" disabled={noKey || live !== null || question.trim() === ''} title={noKey ? 'Add a Gemini key in Settings first' : undefined}>
             Ask

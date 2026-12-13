@@ -119,3 +119,29 @@ export type NewPatient = {
   form: Omit<IntakeFormRow, 'id' | 'scan_file'>
   scan: { name: string; type: string; data: string } | null   // data is base64
 }
+
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+/**
+ * What the model read on a scanned form: every box the patient fills in, as one flat list, in the
+ * order of the paper. It is a draft, not a record. The server checks it (server/readScanChecks.ts),
+ * the page puts it in the New patient form, and nothing is saved until the nurse presses Save.
+ */
+export type ScanReading = {
+  first_name: string; middle_initial: string; last_name: string
+  date_of_birth: string; sex: string; phone: string; email: string; language: string; interpreter_needed: boolean
+  street: string; city: string; state: string; zip: string
+  emergency_name: string; emergency_relation: string; emergency_phone: string
+  insurance_company: string; insurance_plan: string; insurance_member_id: string; insurance_group_no: string; no_insurance: boolean
+  reason: string; started: string; better_worse: string; pain_score: number | null; fever_at_home: string
+  symptoms: string[]; conditions: string[]; surgeries: Surgery[]; family_history: string[]
+  no_medications: boolean; medications: Medication[]; blood_thinner: string
+  no_known_allergies: boolean; allergies: Allergy[]
+  tobacco: string; alcohol: string; pregnancy: string; recent_travel: string; exposure_ill: string
+  primary_care: string; pharmacy: string; preferred_contact: string; preferred_times: string
+  notes: string
+  signed_by: string; signed_at: string
+}
+
+/** A box our code could not accept, and what to tell the nurse about it. `field` is a name above, or "allergies.0.severity". */
+export type ScanMark = { field: string; message: string }
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────

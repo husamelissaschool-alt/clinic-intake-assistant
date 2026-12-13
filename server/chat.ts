@@ -16,6 +16,10 @@
 // that Week 4 ran before showing anything can only run afterwards here, and can only mark the
 // answer, not hold it back. That is the price of streaming, and the card says so when it applies.
 //
+// Week 7 gives the model one tool, get_past_visits (pastVisits.ts). Job 6 can then take two calls: the
+// model asks for the past visits, our code reads them, and a second call answers. Every Week 7
+// change sits between a "Week 7" and an "end Week 7" marker.
+//
 // checkQuestion() does jobs 1 to 4 and answers right away if something is wrong. answer() does
 // the rest and writes its lines one by one. index.ts sends them to the page as they are written.
 import { readFileSync } from 'node:fs'
@@ -29,6 +33,10 @@ import type { Generated } from './gemini.ts'
 import { normalize, quotedPassages } from './reviewChecks.ts'
 import type { ChatHistorySetting } from './settings.ts'
 import { MAX_FORM_CHARS, type Result, type Visit } from './summarize.ts'
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+import type { ModelStep, Step } from './gemini.ts'
+import { PAST_VISITS_TOOL, pastVisits, toolResultSteps } from './pastVisits.ts'
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 
 /** The limits on every question, written where a reviewer can read them. */
 export const LIMITS: StreamLimits = {
@@ -50,6 +58,7 @@ export const MESSAGES = {
   noQuestion: 'Type a question first.',
   tooLong: `Keep the question under ${MAX_QUESTION_CHARS} characters.`,
   unchecked: 'This answer quotes words that are not on the form. Check the form.',
+  unknownTool: 'The assistant asked for something this app does not have. Ask again in other words.', // Week 7
 }
 
 /** Everything the feature needs from the outside world, so the tests can hand it fakes. */
@@ -65,11 +74,12 @@ export type Deps = Omit<StreamDeps, 'apiKey'> & {
 /** One line of what the page receives. Text pieces first, then exactly one done or error line. */
 export type Line =
   | { type: 'text'; text: string }
-  | { type: 'done'; usage: Generated['usage']; seconds: number; attempts: number; unchecked: boolean; exchangesSent: number }
+  | { type: 'done'; usage: Generated['usage']; seconds: number; attempts: number; unchecked: boolean; exchangesSent: number; pastVisits: number | null }
+  | { type: 'lookup'; pastVisits: number } // Week 7: the past visits were read; a second call is on its way
   | { type: 'error'; error: string; stopped: boolean; attempts: number }
 
 /** A question that passed jobs 1 to 4, ready to send. */
-export type Question = { formId: number; question: string; form: string }
+export type Question = { formId: number; question: string; form: string; found: Visit /* Week 7: whose past visits a lookup reads */ }
 
 /** Jobs 1 to 4. Either a refusal to send straight back, or the question and the form text. */
 export function checkQuestion(payload: unknown, deps: Pick<Deps, 'apiKey' | 'findVisit'>): { ok: false; result: Result } | { ok: true; value: Question } {
@@ -93,7 +103,7 @@ export function checkQuestion(payload: unknown, deps: Pick<Deps, 'apiKey' | 'fin
   // the insurance. See formTextWithDetails().
   const form = formTextWithDetails(found.patient, found.visit)
   if (form.length > MAX_FORM_CHARS) return refuse(400, 'The form text is too long to ask about.')
-  return { ok: true, value: { formId, question, form } }
+  return { ok: true, value: { formId, question, form, found } }
 }
 
 /** Jobs 5 to 7. Writes the answer's pieces as they arrive, then one last line. Never throws. */
@@ -103,10 +113,29 @@ export async function answer(q: Question, deps: Deps, write: (line: Line) => voi
   const input = buildInput(q.form, earlier, q.question)
 
   // Job 6: one streamed call. Each piece goes to the page the moment it arrives.
-  const call = await streamModel('Ask about this patient', readChatPrompt(), input, LIMITS, (piece) => write({ type: 'text', text: piece }), {
-    ...deps,
-    apiKey: deps.apiKey ?? '',
-  })
+  // ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+  // The call is now a small function, because a question can take two of them.
+  const ask = (steps: (Step | ModelStep)[], limits: StreamLimits) =>
+    streamModel('Ask about this patient', readChatPrompt(), steps, limits, (piece) => write({ type: 'text', text: piece }), {
+      ...deps,
+      apiKey: deps.apiKey ?? '',
+    })
+  // The first call offers the tool. The model answers, as in Week 5, or asks for the past visits.
+  let call = await ask(input, { ...LIMITS, tools: [PAST_VISITS_TOOL] })
+  let lookup: ReturnType<typeof pastVisits> | null = null
+  const firstCall = call.ok && call.toolRequest ? call : null
+  if (firstCall?.toolRequest) {
+    // A tool call is a request, not an action. Our code checks what was asked for and runs it.
+    if (firstCall.toolRequest.name !== PAST_VISITS_TOOL.name) {
+      write({ type: 'error', error: MESSAGES.unknownTool, stopped: false, attempts: firstCall.attempts })
+      return
+    }
+    lookup = pastVisits(q.found)
+    write({ type: 'lookup', pastVisits: lookup.count })
+    // The second call carries the result and no tool, so the model can only answer: one lookup per question.
+    call = await ask([...input, ...toolResultSteps(firstCall.toolRequest, lookup.text)], LIMITS)
+  }
+  // ── end Week 7 ────────────────────────────────────────────────────────────────────────────────
   if (!call.ok) {
     // Nothing is saved: the conversation the model is sent next time never holds half an answer.
     write({ type: 'error', error: call.error, stopped: call.stopped, attempts: call.attempts })
@@ -114,14 +143,19 @@ export async function answer(q: Question, deps: Deps, write: (line: Line) => voi
   }
 
   // Job 7: the source check from Week 4, after the fact. Then the exchange is saved, both halves together.
-  const unchecked = quotesOffTheForm(call.text, q.form).length > 0
+  // Week 7: after a lookup, the words may also come from the past visits, and the numbers are those of both calls.
+  const unchecked = quotesOffTheForm(call.text, lookup ? `${q.form}\n${lookup.text}` : q.form).length > 0
+  const usage = firstCall ? addUsage(firstCall.usage, call.usage) : call.usage
+  const seconds = firstCall ? Math.round((firstCall.seconds + call.seconds) * 10) / 10 : call.seconds
+  const pastVisitsRead = lookup ? lookup.count : null
   deps.addExchange(q.formId, q.question, call.text, {
     unchecked,
-    inputTokens: call.usage.inputTokens,
-    outputTokens: call.usage.outputTokens,
-    seconds: call.seconds,
+    inputTokens: usage.inputTokens,
+    outputTokens: usage.outputTokens,
+    seconds,
+    pastVisits: pastVisitsRead,
   })
-  write({ type: 'done', usage: call.usage, seconds: call.seconds, attempts: call.attempts, unchecked, exchangesSent: earlier.length })
+  write({ type: 'done', usage, seconds, attempts: call.attempts, unchecked, exchangesSent: earlier.length, pastVisits: pastVisitsRead })
 }
 
 /**
@@ -133,6 +167,18 @@ export function quotesOffTheForm(answerText: string, form: string): string[] {
   // A period or comma just inside the closing quotation mark is punctuation, not the form's words.
   return quotedPassages(answerText).filter((passage) => !onForm.includes(passage.replace(/[.,;:!?]+$/, '')))
 }
+
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+/** What two calls cost together. */
+function addUsage(a: Generated['usage'], b: Generated['usage']): Generated['usage'] {
+  return {
+    inputTokens: a.inputTokens + b.inputTokens,
+    outputTokens: a.outputTokens + b.outputTokens,
+    totalTokens: a.totalTokens + b.totalTokens,
+    thoughtTokens: (a.thoughtTokens ?? 0) + (b.thoughtTokens ?? 0),
+  }
+}
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 
 const promptFile = join(dirname(fileURLToPath(import.meta.url)), 'prompts', 'chat.txt')
 let prompt: string | undefined

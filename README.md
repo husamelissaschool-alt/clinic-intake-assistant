@@ -7,14 +7,75 @@ It is a front desk screen for a small clinic. Each week of the course adds one A
 clinic and insurer in this repository is invented. Never load a real ID, a real insurance card or a
 real medical form into it.
 
-## This version: Week 6 (the Safety check)
+## This version: Week 7 (Read the scan)
+
+One new AI feature, **Read the scan**: on the **New patient** screen the model reads the uploaded
+paper form and fills in the intake form. The lesson behind it: a picture is one more part of the
+input, and a filled-in form is a draft until a person has compared it with the paper. Two smaller
+pieces join the features you already have: the **Safety check** starts by itself after a save, and
+**Ask about this patient** gets its first tool. Everything from Weeks 1 to 6 is still here.
+
+What Week 7 adds:
+
+- **Read the scan.** New patient, **Upload scan**, then **Read the scan**. In about three seconds
+  the patient's part of the form is filled in, under the line *Filled in from the scan. Compare
+  every box with the paper before you save.* The button is off without a key or a scan. If
+  something was already typed, the page asks first: *Replace what you typed?* The nurse's section,
+  the visit date and the arrival time are never touched. Nothing is saved until **Save patient**.
+- **A picture in the call.** `server/gemini.ts` now takes a list of parts (text, then an image or a
+  PDF) as well as plain text. The time limit, the retries and the usage record are the same.
+- **Fixed choices where the paper has printed boxes, plain text where it has handwriting.** That is
+  the rule of the schema (`server/readScanSchema.ts`). Linda Park's allergy severity is cut off on
+  the paper: it says "Mil". Allowed only Mild, Moderate or Severe, the model answered "Mild", a
+  guess nobody could see. Asked for plain text, it answers "Mil", and code can see that "Mil" is
+  not a choice.
+- **Checks in code, and a mark on the box.** `server/readScanChecks.ts` empties a box whose value
+  cannot go in it and marks it in yellow: *The paper says "Mil". Choose one.* The mark goes when
+  the nurse fills in the box.
+- **Copying is the model's job, converting is code's.** The model copies the birth date as it is
+  written (7 / 11 / 1990) and code turns it into the form's date. Asked to convert it itself, the
+  model sometimes swapped the day and the month.
+- **What no check can catch.** Grace Lindqvist's scan often comes back as *Lindquist*. It is a
+  perfectly good name, so nothing on the page marks it. The model does not know either: asked which
+  fields it was unsure of, it named none on forms where it had made mistakes. That is why the nurse
+  compares every box.
+- **The Safety check starts by itself.** Saving a new patient, typed or scanned, opens the Safety
+  check tab and runs the Week 6 check, with the line *Started when the form was saved.* The button
+  is still there for every other time.
+- **The chat can look up past visits.** The model is offered one tool, `get_past_visits`
+  (`server/pastVisits.ts`). Asked *What is his blood pressure today compared with before?*, it asks
+  for the tool, our code reads the earlier visits, and a second call answers. Under the answer:
+  *Looked up 2 past visits.* A question the form answers is still one call. The tool takes no
+  arguments, so the model cannot ask for another patient's record.
+- **A third walk-in**, `public/paper/walk-in-nadia-fournier.jpg`: a thyroid medicine that ran out and
+  an allergy with no reaction written. Saving her form finds clinic rules for both.
+
+### The pattern of Week 7
+
+```
+Read the scan:  picture + prompt + schema ── one call ──▶ a draft ── checks in code ──▶ the form, marks on some boxes ──▶ the nurse compares, then saves
+After a save:   the saved form ──▶ the Week 6 Safety check, started by the page
+A lookup:       question + the tool ── call 1 ──▶ "please call get_past_visits" ──▶ our code reads the visits ── call 2, with the result ──▶ the answer
+```
+
+Two new rules. **The model fills in a draft; a person saves the record.** And **a tool call is a
+request, not an action**: the model asks, our code decides and runs it. Not every lookup needs a
+tool, either. The Safety check after a save always needs the same data, so code simply gets it.
+
+### What a reading costs, and how good it is
+
+One reading is one call: about 1,200 tokens in for a picture (about 600 for a PDF), 430 to 1,070
+out, two to five seconds. Over the twelve patients' scans, 531 to 533 of 552 fields match the typed
+record. Most of the rest are the paper's: a severity cut off at three letters, James Carter's
+missing signature line. A handful are misread, and only a person with the paper can find those.
+
+## From Week 6: the Safety check
 
 One new AI feature, the **Safety check**: a tab on a patient's form whose **Run safety check**
 button checks the form against the clinic's own rules. The lesson
 behind it: the model can read documents it was never trained on if our own code finds the right
 passages first. Retrieval finds the rule, the model judges whether it applies to this form, and
-code checks every quote. Everything from Weeks 1 to 5 is still here, the chat included, though the
-page is laid out differently (below).
+code checks every quote. The page is laid out differently from Week 6 on (below).
 
 What Week 6 adds:
 
@@ -370,12 +431,15 @@ Harbor Clinic's patients fill in one printed page. The app ships with:
 |---|---|
 | The blank form, to print and fill in | `public/paper/intake-form-blank.png` (the **Blank paper form** link in the app) |
 | One scan of today's form for each of the twelve patients | `server/scans/fixtures/` |
-| Two walk-in patients who are not in the database yet, for the **New patient** demo | `public/paper/walk-in-omar-haddad.jpg`, `public/paper/walk-in-linda-park.jpg` |
+| Three walk-in patients who are not in the database yet, for the **New patient** demo | `public/paper/walk-in-omar-haddad.jpg`, `walk-in-linda-park.jpg` and, from Week 7, `walk-in-nadia-fournier.jpg` |
 
 Each patient "writes" in a different hand and the page went through the scanner a little crooked.
 Three scans are deliberately imperfect, the way real forms are: Tom Whitfield crossed out a word,
 the bottom of James Carter's page is cut off through the signature line, and Kevin Doyle left most
 of the form blank. The nurse's section at the bottom is in another hand and a blue pen.
+
+The walk-in forms and the blank form can also be downloaded one by one from the Week 7 release, under
+**Assets**: <https://github.com/husamelissaschool-alt/clinic-intake-assistant/releases/tag/week-7>.
 
 The program that draws the form and the scans is in `tools/paper-form/`, with its own README. You
 never need to run it; the pictures are in the repository.
@@ -385,10 +449,11 @@ never need to run it; the pictures are in the repository.
 1. Click **New patient**.
 2. Click **Upload scan** and choose `public/paper/walk-in-omar-haddad.jpg` (or take a photo of a
    form you filled in). The scan appears beside the empty form.
-3. Type what the patient wrote. Six fields are required: first name, last name, date of birth,
+3. Click **Read the scan** (Week 7, with a key saved) and compare every box with the paper. Or type
+   what the patient wrote. Six fields are required: first name, last name, date of birth,
    sex, reason for visit and the arrival time. Everything else may stay blank, as on paper.
 4. Click **Save patient**. The notice says, for example, *Omar Haddad was added as record
-   004-230*, and the patient is selected with the scan beside the form.
+   004-230*, and the patient is selected. With a key saved, the Safety check starts by itself.
 
 A scan can be a JPEG, PNG or WebP picture or a PDF, up to 20 MB. Uploads are kept in
 `server/data/scans/uploads/`, next to the database and like it ignored by Git.
@@ -402,12 +467,12 @@ src/                                           server/                      serv
                                                    ├──reads──▶  server/scans/fixtures/   (the twelve scans)
                                                    │            server/data/scans/uploads/ (yours)
                                                    │
-                                                   └──POST, with your key──▶  Gemini   (Weeks 2, 4 and 5)
+                                                   └──POST, with your key──▶  Gemini   (from Week 2)
 ```
 
 - **The page** is React with Vite and TypeScript, in `src/`. It shows what the server gives it and
   sends back only what the nurse typed, the scan as a file, the id of a visit to summarize or
-  review, and from Week 5 a question about a visit.
+  review, from Week 5 a question about a visit, and from Week 7 a scan to read.
 - **The server** is a small Express app in `server/`. It owns the database, the scan files, the
   key and the instructions, and it is the only thing that talks to the model.
 - **The database** is SQLite, built into Node.js. It is one file, created from `server/schema.sql`
@@ -420,7 +485,7 @@ src/                                           server/                      serv
   per click, nothing stored on Google's side (`store: false`), and the response read for its text
   and token counts only. From Week 5, Ask about this patient asks for the answer as a stream.
 
-The server has fifteen routes:
+The server has seventeen routes:
 
 | Route | What it does |
 |---|---|
@@ -441,13 +506,15 @@ The server has fifteen routes:
 | `GET /api/clinic-rules` | Week 6. Every rule the Safety check searches, read from the clinic documents: `{ rules }`, each with its document, section and text. No model call and no key; `500` with one sentence if the documents cannot be read |
 | `POST /api/scans/:formId` | Week 6. Attaches a scan to a visit that exists: `{ type, data }`, the file as base64. Answers the stored name, or `400` with one sentence |
 
+| `POST /api/read-scan` | Week 7. Takes `{ type, data }`, the scan as base64. Answers `{ reading, marks, usage, seconds, attempts }`: `reading` is the patient's part of the form, `marks` names each box a person has to look at and says why. Saves nothing. Otherwise a plain sentence: `400` for a file that is not a scan or does not open, `502` when the answer had the wrong shape, and the same statuses as Summarize |
+
 ## Test it
 
 ```bash
 npm test
 ```
 
-One hundred and four tests, no network and no key, in about a second. The eight from Week 1 cover the
+One hundred and twenty-nine tests, no network and no key, in about a second. The eight from Week 1 cover the
 database and the checks on a new patient. The Week 2 tests cover Summarize with a fake model and a
 fake patient: the handler sends the server's instructions and the form text and returns only what
 the page needs; the form text carries the form and not the person; bad input and an unknown visit
@@ -501,6 +568,14 @@ limits, the rules labelled as documents, the refusals without a call, two calls 
 rows and four rules sent, the three failures said plainly, a bad alert marked beside a good one,
 and an empty list as No alerts. The scan upload: a good file saved and written on the form, and a
 bad id, kind, missing data or unknown visit refused before anything is saved.
+
+Week 7 adds twenty-five. The reading: the picture and a PDF sent as the right kind of part, bad and
+damaged files refused before a call, a wrong shape shown to nobody, each check leaving its box empty
+with a mark, the birth date and the signing time converted in code, and the draft keeping the
+nurse's part. The lookup: only the visits before the one on screen, a request for the tool handed on
+with the model's steps unchanged, two calls at most, the second without the tool, a tool that was not
+offered never run, the source check following what the model was shown, and a Week 6 conversation
+kept when the table gains its new column.
 
 ## Useful commands
 
@@ -593,11 +668,26 @@ such comments: `package.json` and this README.
   with a button in each tab), the four cards and `src/components/ScanPane.tsx` (an in-tab mode),
   `src/features/settings/SettingsPanel.tsx` (the controls taken out of view), `src/styles.css`.
 
+**Week 7.**
+
+- New files: `server/readScan.ts`, `server/readScanSchema.ts`, `server/readScanChecks.ts`,
+  `server/prompts/read-scan.txt`, `server/pastVisits.ts`, `server/tests/readScan.test.ts`,
+  `server/tests/pastVisits.test.ts`, `src/features/readScan/readScan.ts`,
+  `public/paper/walk-in-nadia-fournier.jpg`.
+- Marked regions in: `server/gemini.ts` (a list of parts as input; the tools, and a request for one),
+  `server/callModel.ts` (the same two), `server/chat.ts` (the lookup and the second call),
+  `server/db.ts` and `server/schema.sql` (how many visits an answer looked up), `server/index.ts` (one
+  route), `server/usage.ts` (one feature name), `src/App.tsx` (the button, the check after a save),
+  `src/features/newPatient/NewPatientForm.tsx` (the reading and the marks), `src/features/chat/ChatCard.tsx`
+  and `chat.ts` (the lookup line), `src/lib/types.ts`, `src/styles.css`. `server/prompts/chat.txt` is
+  text, so it carries no markers: it gained the paragraph about the tool, the rule for comparing
+  visits, and the sentence to say when a question asks for advice.
+
 Each week also gets a Git tag and a GitHub release with the same name (`baseline`, `week-2`,
-`week-3`, `week-4`, `week-5`, `week-6`, and so on). To see one week's changes side by side with the previous one, open the
+`week-3`, `week-4`, `week-5`, `week-6`, `week-7`, and so on). To see one week's changes side by side with the previous one, open the
 comparison on GitHub, for example
-<https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-5...week-6>,
-or run `git diff week-5 week-6` on your own computer.
+<https://github.com/husamelissaschool-alt/clinic-intake-assistant/compare/week-6...week-7>,
+or run `git diff week-6 week-7` on your own computer.
 
 ## Where things are
 
@@ -613,7 +703,7 @@ or run `git diff week-5 week-6` on your own computer.
 | `src/features/chat/` | Week 5. The three chat requests, the reader for the streamed answer, and the Ask about this patient card |
 | `src/lib/` | Loading and saving through the server, the row types, the form's checkbox lists, the clinic day, formatting |
 | `src/about.ts` | Which week this is and what the app does, shown at the top of Settings. Each week updates it |
-| `server/index.ts` | The server and its sixteen routes |
+| `server/index.ts` | The server and its seventeen routes |
 | `server/db.ts` | The only file that speaks SQL |
 | `server/schema.sql`, `server/seed.ts` | The five tables, and the twelve fictional patients with their twenty-five forms |
 | `server/newPatient.ts` | The checks on what the page sends when a patient is saved |
@@ -632,7 +722,7 @@ or run `git diff week-5 week-6` on your own computer.
 | `server/reviewVersions.ts` | Week 4. The table beside the prompt files: thinking level, time limit, output cap, schema |
 | `server/reviewTestSet.ts` | Week 4. The twelve cases with the labels we expect |
 | `server/tryPrompts.ts` | Week 4. `npm run try-prompts` |
-| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each. Week 5 adds `chat.txt`; Week 6 adds `rules-check.txt` |
+| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each. Week 5 adds `chat.txt`; Week 6 adds `rules-check.txt`; Week 7 adds `read-scan.txt` |
 | `server/chat.ts` | Week 5. The Ask about this patient handler: the refusals, the conversation sent with the question, the streamed call, the source check, saving the exchange |
 | `server/chatHistory.ts` | Week 5. Which earlier exchanges are sent for each History sent setting, and the conversation as Google's turns |
 | `server/sse.ts` | Week 5. Reads Google's stream of server-sent events, however the network cuts it |
@@ -648,20 +738,23 @@ or run `git diff week-5 week-6` on your own computer.
 | `server/scanUpload.ts` | Week 6. Attaching a scan to a visit that exists |
 | `server/retrievalTestSet.ts`, `server/tryRetrieval.ts` | Week 6. Fifteen lines of the forms with the passage each should find, and `npm run try-retrieval` |
 | `server/indexDocumentsCommand.ts` | Week 6. `npm run index-documents` |
+| `server/readScan.ts` | Week 7. The Read the scan handler: the refusals, the picture and the prompt, one call, the checks |
+| `server/readScanSchema.ts`, `server/readScanChecks.ts` | Week 7. The fields on the paper, and what code does with each value before the nurse sees it |
+| `server/pastVisits.ts` | Week 7. The chat's one tool: what the model is told about it, and the function our code runs |
+| `src/features/readScan/` | Week 7. The Read the scan request, and the reading as a draft of the form |
 | `src/components/Tabs.tsx` | Week 6. The tabbed panel: the form first, then the assistant's tabs, each with its button |
 | `src/features/rules/` | Week 6. The Safety check request and its alerts (`RulesCard.tsx`), and the Clinic rules tab with its search (`ClinicRulesList.tsx`) |
 | `src/features/scan/` | Week 6. The Upload scan request |
 | `server/scans/fixtures/` | The twelve scans that ship with the app |
 | `server/tests/` | The tests, `npm test` |
 | `server/data/` | The database file, uploaded scans and, from Week 2, `settings.json` with your key. Created by the server, ignored by Git |
-| `public/paper/` | The blank paper form and the two walk-in scans |
+| `public/paper/` | The blank paper form and the three walk-in scans |
 | `tools/paper-form/` | The program that draws the paper form and the scans, with its own README |
 
 ## What the later weeks add
 
-One AI feature a week, each one something the nurse cannot get from the typed data alone: the
-model reading the scan into the form and calling tools (Week 7, which also runs this week's check
-on its own when a new patient is added), scoring it all (Week 8) and guardrails (Week 9). Every one of them goes through the
+Scoring it all (Week 8), starting with how many fields Read the scan gets right, and guardrails
+(Week 9), starting with an instruction written on a paper form. Every one of them goes through the
 same dependable call, so each new feature is one more row in the usage table. The pattern never
 changes: **browser to our server to the model.** The key and the instructions stay on the server;
 the browser never talks to the model and never holds the key.

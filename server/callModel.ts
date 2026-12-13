@@ -14,6 +14,10 @@
 //
 // Week 6 adds embedModel() at the end: the same four rules for a call that turns texts into
 // vectors instead of writing an answer. Every Week 6 change sits between "Week 6" and "end Week 6" markers.
+//
+// Week 7 lets callModel's input be a list of parts (text and a scan) as well as text. Nothing else
+// about the call changes: the limits, the retries, the record and the messages are the same.
+// streamModel can offer the model a tool, and hands back its request when it asks for one.
 import { ProviderError, type Generated } from './gemini.ts'
 // ── Week 4 ─────────────────────────────────────────────────────────────────────────────────────
 import type { ThinkingLevel } from './gemini.ts'
@@ -24,6 +28,9 @@ import type { Step } from './gemini.ts'
 // ── Week 6 ─────────────────────────────────────────────────────────────────────────────────────
 import type { Embedded, EmbedInput, EmbedKind } from './gemini.ts'
 // ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+import type { ModelInput, ModelStep, Tool, ToolRequest } from './gemini.ts'
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 import { withRetry, type AttemptedError, type RetryDeps, type RetryLimits } from './retry.ts'
 import type { Feature, Outcome, UsageRecord } from './usage.ts'
 
@@ -41,12 +48,16 @@ export type CallLimits = RetryLimits & {
   // ── end Week 4 ───────────────────────────────────────────────────────────────────────────────
 }
 
-/** What callModel needs from the outside world. index.ts wires the real pieces; tests pass fakes. */
-export type CallDeps = {
+/**
+ * What callModel needs from the outside world. index.ts wires the real pieces; tests pass fakes.
+ * Week 7: `Input` is what the feature sends. Text for every feature before Week 7, and text unless
+ * a feature says otherwise; Read the scan sends a list of parts.
+ */
+export type CallDeps<Input extends ModelInput = string> = {
   apiKey: string
   model: string
   /** Asks a model for text once. index.ts wires this to gemini.ts; the tests pass a fake. */
-  generate: (apiKey: string, model: string, system: string, input: string, limits: CallLimits) => Promise<Generated>
+  generate: (apiKey: string, model: string, system: string, input: Input, limits: CallLimits) => Promise<Generated>
   /** Keeps one usage record. index.ts wires this to the database; tests collect them in a list. */
   record: (row: UsageRecord) => void
   /** Only the tests set these, to skip the real pauses. */
@@ -56,17 +67,17 @@ export type CallDeps = {
 }
 
 /** A call that worked: the text, the numbers for the card, and how many attempts it took. */
-export type CallSuccess = { ok: true; text: string; usage: Generated['usage']; seconds: number; attempts: number }
+export type CallSuccess = { ok: true; text: string; usage: Generated['usage']; seconds: number; attempts: number; toolRequest?: ToolRequest /* Week 7 */ }
 /** A call that failed: an HTTP status and a message for the page. The provider's words are not here. */
 export type CallFailure = { ok: false; status: number; error: string; attempts: number }
 
 /** Asks the model on behalf of `feature`. Never throws; a failure is a value the feature can return. */
-export async function callModel(
+export async function callModel<Input extends ModelInput = string>(
   feature: Feature,
   system: string,
-  input: string,
+  input: Input, // Week 7: text, or a list of parts
   limits: CallLimits,
-  deps: CallDeps,
+  deps: CallDeps<Input>,
 ): Promise<CallSuccess | CallFailure> {
   const now = deps.now ?? (() => performance.now())
   const startedAt = new Date().toISOString()
@@ -169,12 +180,16 @@ export type StreamLimits = RetryLimits & {
   /** How long the whole answer may take. */
   totalMs: number
   thinkingLevel?: ThinkingLevel
+  // ── Week 7 ────────────────────────────────────────────────────────────────────────────────────
+  /** The tools the model may ask for in this call. Left out, it can only answer. */
+  tools?: Tool[]
+  // ── end Week 7 ────────────────────────────────────────────────────────────────────────────────
 }
 
 /** What streamModel needs from the outside world. Like CallDeps, with a streaming call in place of generate. */
 export type StreamDeps = Omit<CallDeps, 'generate'> & {
   /** Asks a model for a streamed answer once, handing on each piece. index.ts wires this to gemini.ts. */
-  stream: (apiKey: string, model: string, system: string, input: Step[], limits: StreamLimits, onText: (piece: string) => void) => Promise<Generated>
+  stream: (apiKey: string, model: string, system: string, input: (Step | ModelStep)[], limits: StreamLimits, onText: (piece: string) => void) => Promise<Generated>
 }
 
 /** A streamed call that failed. `stopped` is true when some of the answer had already been shown. */
@@ -204,7 +219,7 @@ class StoppedPartway extends Error {
 export async function streamModel(
   feature: Feature,
   system: string,
-  input: Step[],
+  input: (Step | ModelStep)[], // Week 7: a tool's result is a step too
   limits: StreamLimits,
   onText: (piece: string) => void,
   deps: StreamDeps,
@@ -238,7 +253,7 @@ export async function streamModel(
       inputTokens: value.usage.inputTokens, outputTokens: value.usage.outputTokens,
       seconds, attempts, outcome: 'success',
     })
-    return { ok: true, text: value.text, usage: value.usage, seconds, attempts }
+    return { ok: true, text: value.text, usage: value.usage, seconds, attempts, ...(value.toolRequest && { toolRequest: value.toolRequest }) }
   } catch (error) {
     const attempts = (error as AttemptedError)?.attempts ?? 1
     const stopped = error instanceof StoppedPartway

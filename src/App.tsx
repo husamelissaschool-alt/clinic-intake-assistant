@@ -17,6 +17,8 @@
 // with the row of visits above it, and each tab that calls the model carries its own button at the top.
 // The scan moved into a tab too, so Show scan and Hide scan are gone, and a small Upload scan button
 // in the header attaches a scan to a visit that has none.
+// Week 7 adds Read the scan to the New patient screen, between Week 7 markers: the model fills in the
+// form as a draft and the nurse saves it. After a save, the Safety check now starts by itself.
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -25,7 +27,7 @@ import { PatientList } from './components/PatientList'
 import { ScanPane } from './components/ScanPane'
 import { TopBar } from './components/TopBar'
 import { VisitTabs } from './components/VisitTabs'
-import { NewPatientForm } from './features/newPatient/NewPatientForm'
+import { NewPatientForm, type NewPatientFormHandle } from './features/newPatient/NewPatientForm'
 import { SettingsPanel } from './features/settings/SettingsPanel'
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { loadSettings, type SettingsInfo } from './features/settings/settings'
@@ -92,6 +94,13 @@ export default function App() {
   const [adding, setAdding] = useState(false)
   const [pickedScan, setPickedScan] = useState<{ file: File; url: string } | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  // ── Week 7 ───────────────────────────────────────────────────────────────────────────────────
+  // The form holds the draft, so the form does the reading; this page only passes on the click.
+  const newForm = useRef<NewPatientFormHandle>(null)
+  const [readingScan, setReadingScan] = useState(false)
+  // The visits whose Safety check was started by saving the form, not by the button.
+  const [startedOnSave, setStartedOnSave] = useState<Record<number, boolean>>({})
+  // ── end Week 7 ───────────────────────────────────────────────────────────────────────────────
 
   // ── Week 2 ───────────────────────────────────────────────────────────────────────────────────
   // One summary (or one error) per visit, by the form's id, kept only while the page is open.
@@ -164,7 +173,8 @@ export default function App() {
     } catch (e) {
       setRulesErrors((all) => ({ ...all, [visit.id]: (e as Error).message }))
     }
-    setRulesBusyId(null)
+    // Week 7: a check started by a save can overlap another visit's, so each clears only its own mark.
+    setRulesBusyId((busy) => (busy === visit.id ? null : busy))
   }
 
   /** Runs when the nurse picks a file under Upload scan: sends it, then shows the Scanned form tab. */
@@ -230,6 +240,14 @@ export default function App() {
     setVisitIndex(0)
     if (patient.intake.scan_file) setTab('scan') // Week 6: the scan is in its tab now
     setNotice(warning ?? `${patient.fullName} was added as record ${patient.record_no}.`)
+    // ── Week 7: two features joined into one flow. The nurse has just confirmed the form, so the
+    // Safety check reads a form a person has checked, and nobody has to remember to press its button.
+    if (!noKey) {
+      setTab('rules')
+      setStartedOnSave((all) => ({ ...all, [patient.intake.id]: true }))
+      void checkRules(patient.intake)
+    }
+    // ── end Week 7
   }
 
   const selected = patients.find((p) => p.id === selectedId) ?? null
@@ -304,15 +322,26 @@ export default function App() {
                     hidden
                     onChange={(e) => pickScan(e.target.files?.[0] ?? null)}
                   />
-                  <button type="button" className="secondary" onClick={() => fileInput.current?.click()}>
+                  {/* ── Week 7: the button. Off without a scan to read or a key to call with. */}
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={noKey || !pickedScan || readingScan}
+                    title={noKey ? 'Add a Gemini key in Settings first' : !pickedScan ? 'Upload a scan first' : undefined}
+                    onClick={() => newForm.current?.readScan()}
+                  >
+                    {readingScan ? 'Reading...' : 'Read the scan'}
+                  </button>
+                  {/* ── end Week 7 */}
+                  <button type="button" className="secondary" disabled={readingScan} onClick={() => fileInput.current?.click()}>
                     {pickedScan ? 'Replace scan' : 'Upload scan'}
                   </button>
                   <a className="secondary as-link" href="/paper/intake-form-blank.png" target="_blank" rel="noreferrer">Blank paper form</a>
                 </span>
               </div>
               <div className={pickedScan ? 'detail-body with-scan' : 'detail-body'}>
-                {pickedScan && <ScanPane src={pickedScan.url} type={pickedScan.file.type} title={pickedScan.file.name} onClose={() => pickScan(null)} />}
-                <NewPatientForm scan={pickedScan?.file ?? null} onSaved={saved} onCancel={closeNew} />
+                {pickedScan && <ScanPane src={pickedScan.url} type={pickedScan.file.type} title={pickedScan.file.name} onClose={readingScan ? undefined : () => pickScan(null)} />}
+                <NewPatientForm ref={newForm} scan={pickedScan?.file ?? null} onSaved={saved} onCancel={closeNew} onReading={setReadingScan} />
               </div>
             </section>
           )}
@@ -387,11 +416,15 @@ export default function App() {
                 {tab === 'rules' && (
                   <div className="tab-actions">
                     {/* Week 6's button. */}
-                    <button type="button" className="primary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => checkRules(visit)}>
+                    <button type="button" className="primary" disabled={noKey || anyBusy} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => { setStartedOnSave((all) => ({ ...all, [visit.id]: false })); void checkRules(visit) }}>
                       {rulesResults[visit.id] ? 'Check again' : 'Run safety check'}
                     </button>
                     {/* The tab says Safety check; this line says what the check rests on, before and after a run. */}
-                    <span className="muted">Checks this form against the clinic's own rules: the front desk intake policy and the medication and allergy reference.</span>
+                    <span className="muted">
+                      {/* Week 7: after a save, nobody pressed the button, so the line says what started it. */}
+                      {startedOnSave[visit.id] && <strong>Started when the form was saved. </strong>}
+                      Checks this form against the clinic's own rules: the front desk intake policy and the medication and allergy reference.
+                    </span>
                     <label className="retrieval-switch" title="Shows how each rule was found: its similarity to the form (0 to 1) and the lines of the form that found it">
                       <input type="checkbox" checked={showRetrieval} onChange={(e) => setShowRetrieval(e.target.checked)} />
                       Show retrieval details

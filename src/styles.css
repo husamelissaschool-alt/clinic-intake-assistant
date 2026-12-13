@@ -328,3 +328,17 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .clinic-doc details p { margin: 0; padding: 0 16px 12px 32px; font-size: 14px; line-height: 1.6; color: var(--ink); }
 .rules-none { padding: 10px 14px; border-radius: 10px; background: var(--ok-bg); color: var(--ok); font-size: 15px; }
 /* ── end Week 6 ── */
+
+/* ── Week 7 ── Read the scan: the lines above the form, and the boxes the nurse has to fill in. */
+.form-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+.form-fields:disabled { opacity: 0.6; }
+.scan-reading:empty { display: none; }
+.scan-reading { margin-bottom: 14px; display: grid; gap: 10px; }
+.scan-reading small { color: var(--muted); }
+.read-confirm { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 10px; background: var(--tint); border: 1px solid var(--tint-line); }
+.read-confirm p { flex: 1; min-width: 240px; font-size: 15px; }
+.form.editing [aria-invalid='true']:not([type='checkbox']) { background: var(--warn-bg); border-color: #e0b65c; }
+.box-mark { color: var(--warn-ink); background: var(--warn-bg); padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+.line .box-mark { grid-column: 1 / -1; }
+.chat-msg .chat-lookup { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--blue-dark); }
+/* ── end Week 7 ── */

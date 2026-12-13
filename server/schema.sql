@@ -122,7 +122,8 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   unchecked INTEGER NOT NULL DEFAULT 0,       -- 1 when the answer quotes words that are not on the form
   input_tokens INTEGER NOT NULL DEFAULT 0,    -- for an answer: the tokens sent, conversation included
   output_tokens INTEGER NOT NULL DEFAULT 0,
-  seconds REAL NOT NULL DEFAULT 0
+  seconds REAL NOT NULL DEFAULT 0,
+  past_visits INTEGER                         -- Week 7: how many past visits an answer looked up; NULL when it looked up none
 );
 CREATE INDEX IF NOT EXISTS chat_messages_form ON chat_messages (form_id);
 -- ── end Week 5 ──────────────────────────────────────────────────────────────────────────────────

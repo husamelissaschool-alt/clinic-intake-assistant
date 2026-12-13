@@ -32,7 +32,7 @@ function setup(pieces: string[], { history = 'all' as Deps['history'], saved = [
     listChat: () => saved,
     addExchange: (_id, question, answerText, numbers) => kept.push({ question, answer: answerText, unchecked: numbers.unchecked }),
     stream: async (_k, _m, _s, input, _l, onText) => {
-      sent.push(input)
+      sent.push(input as Step[]) // Week 7: the type also allows a tool's steps; none of these tests has one
       for (const p of pieces) onText(p)
       if (fail) throw fail
       return { text: pieces.join('').trim(), usage }
@@ -121,8 +121,8 @@ test('a full turn streams the pieces, ends with done, and saves both halves', as
 // Rule: the earlier exchanges are sent with the question, and with History sent at None they are not.
 test('the saved conversation is sent with the question, unless History sent is None', async () => {
   const saved: ChatMessage[] = [
-    { id: 1, role: 'nurse', text: 'What is she taking?', at: '', unchecked: false, inputTokens: 0, outputTokens: 0, seconds: 0 },
-    { id: 2, role: 'assistant', text: 'Albuterol.', at: '', unchecked: false, inputTokens: 900, outputTokens: 20, seconds: 2 },
+    { id: 1, role: 'nurse', text: 'What is she taking?', at: '', unchecked: false, inputTokens: 0, outputTokens: 0, seconds: 0, pastVisits: null },
+    { id: 2, role: 'assistant', text: 'Albuterol.', at: '', unchecked: false, inputTokens: 900, outputTokens: 20, seconds: 2, pastVisits: null },
   ]
   const all = setup(['This morning.'], { saved })
   await answer(ask('When did she last take it?'), all.deps, all.write)

@@ -8,7 +8,8 @@
 // Every Week 2 change in this file sits between a "Week 2" and an "end Week 2" marker, every
 // Week 3 change between a "Week 3" and an "end Week 3" marker, every Week 4 change between a
 // "Week 4" and an "end Week 4" marker, every Week 5 change between a "Week 5" and an
-// "end Week 5" marker, and every Week 6 change between a "Week 6" and an "end Week 6" marker.
+// "end Week 5" marker, every Week 6 change between a "Week 6" and an "end Week 6" marker, and every
+// Week 7 change between a "Week 7" and an "end Week 7" marker.
 //
 // `npm run dev` starts this server together with the page. `npm run dev:api` starts it alone.
 import express from 'express'
@@ -50,6 +51,10 @@ import type { EmbedLimits } from './callModel.ts'
 import { checkRules } from './rulesCheck.ts'
 import { attachScan } from './scanUpload.ts'
 // ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+import type { ModelInput, ModelStep } from './gemini.ts'
+import { readScan } from './readScan.ts'
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
 const PORT = Number(process.env.API_PORT ?? 8787)
@@ -208,7 +213,7 @@ app.post('/api/summarize', async (req, res) => {
 
 // ── Week 3 ─────────────────────────────────────────────────────────────────────────────────────
 /** One real call to the adapter, with the limits the feature chose. Every AI feature uses this. */
-function generate(apiKey: string, model: string, system: string, input: string, limits: CallLimits) {
+function generate(apiKey: string, model: string, system: string, input: ModelInput, limits: CallLimits) {
   return generateText({
     apiKey, model, system, input,
     maxOutputTokens: limits.maxOutputTokens,
@@ -260,9 +265,10 @@ app.post('/api/review', async (req, res) => {
 
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
 /** One real streamed call to the adapter, with the limits the feature chose. */
-function stream(apiKey: string, model: string, system: string, input: Step[], limits: StreamLimits, onText: (piece: string) => void) {
+function stream(apiKey: string, model: string, system: string, input: (Step | ModelStep)[], limits: StreamLimits, onText: (piece: string) => void) {
   return streamText({
     apiKey, model, system, input, onText,
+    tools: limits.tools, // Week 7
     maxOutputTokens: limits.maxOutputTokens,
     thinkingLevel: limits.thinkingLevel,
     firstPieceMs: limits.firstPieceMs,
@@ -358,6 +364,23 @@ app.post('/api/scans/:formId', (req, res) => {
   res.status(result.status).json(result.body)
 })
 // ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
+
+// ── Week 7 ──────────────────────────────────────────────────────────────────────────────────────
+/**
+ * Read the scan: the New patient screen sends a scan, and gets back what the form says and the
+ * boxes to look at. The only AI route that is sent content instead of an id, because the patient
+ * is not in the database yet. It saves nothing: POST /api/patients above is still the only way in.
+ */
+app.post('/api/read-scan', async (req, res) => {
+  const result = await readScan(req.body, {
+    apiKey: getGeminiKey(),
+    model: getGeminiModel(),
+    generate,
+    record: (row) => recordCall(db, row),
+  })
+  res.status(result.status).json(result.body)
+})
+// ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so
 // `npm start` gives one address for the whole app. While developing, Vite serves the page
