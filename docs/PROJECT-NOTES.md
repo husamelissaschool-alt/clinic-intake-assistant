@@ -63,7 +63,8 @@ as an optional late "take it hosted" week.
 | The original bundle the repo was cloned from | `clinic-intake-assistant.bundle` in the folder above the clone (the Supabase version) |
 | Week 2 demo guide (Claude Doc) | <https://claude.ai/artifact/1KicDBQ3DwKdKQAbaP77Eh> |
 | Week 3 demo guide (Claude Doc) | <https://claude.ai/artifact/SajjfLWYgMTvv6VHXHv97K> |
-| Week 4 demo guide (Claude Doc) | the December 4, 2026 guide describes Structured intake and is superseded; the Intake review guide is still to be written |
+| Week 4 student guide (Claude Doc) | <https://claude.ai/artifact/NkrR3QYsJRqLHqNDJ8X4cf> (December 13, 2026; the December 4 guide describes Structured intake and is superseded) |
+| Week 5 student guide (Claude Doc) | <https://claude.ai/artifact/4fnUajJCUozTHQUfeukMzu> |
 | These notes (Claude Doc) | <https://claude.ai/artifact/7pHyY3uvqXzZNMG6w2X9je> |
 | These notes (in the repo) | `docs/PROJECT-NOTES.md` on `main` |
 
@@ -393,9 +394,13 @@ once it recited its own instructions. The `week-6` tag did not move.
 Husam tested it on December 13 and approved the push, the tag and the release. The release also carries
 the three walk-in forms and the blank form as separate downloads, at his request.
 
-**Next.** Project 3's
-menu: "what changed since the last visit" is replaced by "give the chat a second tool", because the
-chat can now answer the first. The Week 4 and Week 5 guides are still to write. Then Week 8.
+Also on December 13: the Week 4 and Week 5 student guides were written (links in the table at the
+top), and both by-hand paths were followed step by step from the previous week's release; each ended
+at the same code as the `week-4` and `week-5` tags. On Project 3's menu, "what changed since the
+last visit" was replaced by "give the chat a second tool", because the chat can now answer the first
+(`Project3_Menu_from_Claude_Code.md`).
+
+**Next.** The Week 6 and Week 7 student guides, then Week 8.
 
 ## Rules and conventions every chat must follow
 
