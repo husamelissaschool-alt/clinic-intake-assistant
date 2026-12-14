@@ -35,6 +35,7 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
   // ── Week 8, December 14: Run scoring again. While it runs the old numbers stay; a failure keeps them too.
   const [running, setRunning] = useState(false)
   const [version, setVersion] = useState<ReadVersionKey>('original') // the dropdown; the original every time the panel opens
+  const picked = READ_VERSIONS.find((v) => v.key === version) ?? READ_VERSIONS[0]
   function runAgain() {
     setError('')
     setRunning(true)
@@ -81,6 +82,8 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
             <button type="button" className="link dark" onClick={onClose}>Close</button>
           </span>
         </div>
+        {/* What the picked version changes, in one sentence, right under the dropdown; it follows the choice. */}
+        <p className="scores-version-about"><strong>{picked.name}</strong>: {picked.about}</p>
         {DETAILS ? (
           <p className="muted">
             For the class, not for the nurse. These numbers come from commands you run. This panel makes no model call.
@@ -96,11 +99,6 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
-        <p className="scores-versions muted">
-          {READ_VERSIONS.map((v) => (
-            <span key={v.key} className={v.key === version ? 'picked' : undefined}><strong>{v.name}</strong>: {v.about}</span>
-          ))}
-        </p>
         {running && <p className="notice">Scoring… the app is reading the twelve scans again with the {readVersionName(version)} instructions and your key, 12 calls to Google, about two minutes. The numbers below are the last saved ones until it finishes.</p>}
         {noKey && !running && <p className="muted">Run scoring again needs a Gemini key. Add one in Settings first.</p>}
 
