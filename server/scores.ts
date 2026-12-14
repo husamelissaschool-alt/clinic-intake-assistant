@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { toPatients } from '../src/lib/format.ts'
-import type { Patient, RunCost, Scores } from '../src/lib/types.ts'
+import type { Patient, RunCost, Scores, RunPoint, ScanScores } from '../src/lib/types.ts'
 import type { CallLimits } from './callModel.ts'
 import { listPatients, openDatabase } from './db.ts'
 import { generateText, type ModelInput } from './gemini.ts'
@@ -98,8 +98,17 @@ export function readScores(): { course: Scores; own: Scores } {
  * the panel can show this run beside the one before it, whichever way each was run.
  */
 export function withPrevious(old: Scores, part: Partial<Scores>): Scores {
-  const previous = part.scans && old.scans && !part.previousScans ? { previousScans: old.scans } : {}
-  return { ...old, ...previous, ...part }
+  if (!part.scans) return { ...old, ...part }
+  const previous = old.scans && !part.previousScans ? { previousScans: old.scans } : {}
+  // The history line: every saved run as one point. A file from before the line gets its two saved runs as the first points.
+  const before = old.history ?? [old.previousScans, old.scans].filter((s): s is ScanScores => !!s).map(runPoint)
+  return { ...old, ...previous, history: [...before, runPoint(part.scans)].slice(-40), ...part }
+}
+
+/** One run as a point on the history line: the run the headline shows (the last with the full total), its date and instructions. */
+export function runPoint(s: ScanScores): RunPoint {
+  const run = s.runs.reduce((best, r) => (r.fields >= best.fields ? r : best), s.runs[0])
+  return { at: s.at, version: s.version, matched: run?.matched ?? 0, fields: run?.fields ?? 0 }
 }
 
 /** Saves one part of your own results and leaves the other parts as they were. */

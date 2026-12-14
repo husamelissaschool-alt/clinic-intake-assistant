@@ -182,6 +182,12 @@ export type JudgeRun = { caught: number; planted: number; same: number; compared
 export type JudgeScores = { at: string; judge: string; runs: JudgeRun[]; disagreements: { patient: string; question: JudgeQuestion; judge: string; person: string; reason: string }[] }
 
 /** Everything the Scores panel can show. A part that was never run is missing. */
-/** `previousScans` (December 14): the scan run before the last one saved, so the panel can show the two side by side. */
-export type Scores = { scans?: ScanScores; comparison?: Comparison; summaries?: SummaryScores; judge?: JudgeScores; previousScans?: ScanScores }
+/** One saved scan run as a point on the panel's history line (December 14): when, with which instructions, and the score. */
+export type RunPoint = { at: string; version?: string; matched: number; fields: number }
+
+/**
+ * `previousScans` (December 14): the scan run before the last one saved, so the panel can show the two side by side.
+ * `history`: one point a saved scan run, in order, for the panel's run history line.
+ */
+export type Scores = { scans?: ScanScores; comparison?: Comparison; summaries?: SummaryScores; judge?: JudgeScores; previousScans?: ScanScores; history?: RunPoint[] }
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────

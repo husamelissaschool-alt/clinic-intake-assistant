@@ -507,6 +507,18 @@ running notice and the no-key line inside it; the head keeps only Close. The but
 caption *boxes filled in correctly*, and the runs are labelled columns in the order this run, previous run, the
 course's original (`Headlines` takes `unit` and `columns`; the other three parts are unchanged).
 
+Then two graphs, in a collapsed *Graphs* block under *Read the scan*, plain SVG with no library in
+`src/features/scores/ScanGraphs.tsx`: the run history (boxes filled in correctly for every saved run of
+yours, in order, each point labeled with its instructions, the course's original as a dotted line) and
+the wrong boxes per field (one row a field, one bar a run: this run, the previous run, the course's
+original, sorted by this run's count). For the history the own scores file now keeps `history`, one
+`RunPoint` a save, appended by `withPrevious`; a file from before the line gets its two saved runs as the
+first points. Nothing of it reaches the intake form. Then the window: it opens at 1,240 px instead of
+920, the drag corner stays with a 760 px minimum instead of 420, the two miss lists stack when the list
+is narrower than 1,100 px (a container query, so dragging the window narrower never jumbles the table), and
+the width you drag it to is kept in `localStorage` under `scores-panel-width` and used the next time the
+window opens. 164 tests.
+
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the

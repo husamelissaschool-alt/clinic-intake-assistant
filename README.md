@@ -54,7 +54,12 @@ What Week 8 adds:
   write unclear instead of guessing, `read-scan-unclear.txt`). A small box in that section describes the picked version in one plain sentence and changes with the choice; the head of the window keeps only Close. The model stays the same. Each run is
   saved with its version, and the panel shows the runs as labelled columns, this run, the previous run and
   the course's original, each number captioned *boxes filled in correctly*, with the miss lists side by
-  side below, each labeled. The nurse's own Read the scan button always uses the original. The prompt files
+  side below, each labeled. Under *Read the scan* a collapsed *Graphs* block holds two plain SVG charts
+  drawn from the saved file (`src/features/scores/ScanGraphs.tsx`): the run history, one point for every
+  saved run of yours labeled with its instructions (the file keeps a `history` list, one point a save),
+  and the wrong boxes per field, this run beside the previous run and the course's original. The window
+  opens 1,240 px wide, has a drag corner at the bottom right with a 760 px minimum, and keeps the width
+  you drag it to in this browser; narrowed, the two miss lists stack. The nurse's own Read the scan button always uses the original. The prompt files
   are read again for every call, so an edit to one counts on the next run without restarting the server. Since December 14 it is the simple view, 920 px wide with a
   corner handle to drag it wider or narrower: one number a part, in blue,
   from the last run in which no call failed, and under it two small boxes in plain words, *What we did* and *What the number

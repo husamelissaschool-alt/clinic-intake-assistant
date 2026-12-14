@@ -13,7 +13,7 @@ import type { InputPart } from '../gemini.ts'
 import { readScan, readScanPrompt, startsLike, type Deps } from '../readScan.ts'
 import { checkReading, parseReading } from '../readScanChecks.ts'
 import { promptFile, readVersion } from '../readScanVersions.ts'
-import { withPrevious } from '../scores.ts'
+import { runPoint, withPrevious } from '../scores.ts'
 
 const original = readScanPrompt()
 /** Line endings differ between a Windows and a Unix checkout; the words are what matter. */
@@ -87,4 +87,18 @@ test('saving a new scan run keeps the one before it as the previous run', () => 
   assert.equal(saved.scans?.version, 'Say unclear')
   assert.equal(withPrevious({}, { scans: run() }).previousScans, undefined)
   assert.equal(withPrevious(old, { summaries: undefined }).previousScans, undefined)
+})
+
+test('every saved scan run becomes one point on the history line, in order', () => {
+  const run = (version: string | undefined, matched: number): ScanScores => ({ at: version ?? 'o', model: 'm', runs: [{ forms: 12, fields: 552, matched, paper: 0, model: 0, cost: { calls: 12, failed: 0, inputTokens: 0, outputTokens: 0, seconds: 0 } }], misses: [], version })
+  const first = withPrevious({}, { scans: run(undefined, 530) })
+  assert.deepEqual(first.history?.map((p) => [p.version, p.matched]), [[undefined, 530]])
+  const second = withPrevious(first, { scans: run('Say unclear', 531) })
+  assert.deepEqual(second.history?.map((p) => [p.version, p.matched]), [[undefined, 530], ['Say unclear', 531]])
+  // A file saved before the line existed: its two runs become the first two points.
+  const older: Scores = { previousScans: run(undefined, 529), scans: run('With an example form', 533) }
+  const seeded = withPrevious(older, { scans: run('Say unclear', 531) })
+  assert.deepEqual(seeded.history?.map((p) => p.matched), [529, 533, 531])
+  assert.equal(withPrevious(second, { judge: undefined }).history?.length, 2)
+  assert.equal(runPoint(run('x', 540)).fields, 552)
 })
