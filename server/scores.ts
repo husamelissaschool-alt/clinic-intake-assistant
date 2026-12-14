@@ -93,9 +93,18 @@ export function readScores(): { course: Scores; own: Scores } {
   return { course: readFile(COURSE_FILE), own: readFile(OWN_FILE) }
 }
 
+/**
+ * December 14: when a new scan run replaces a saved one, the saved one moves to `previousScans`, so
+ * the panel can show this run beside the one before it, whichever way each was run.
+ */
+export function withPrevious(old: Scores, part: Partial<Scores>): Scores {
+  const previous = part.scans && old.scans && !part.previousScans ? { previousScans: old.scans } : {}
+  return { ...old, ...previous, ...part }
+}
+
 /** Saves one part of your own results and leaves the other parts as they were. */
 export function saveScores(part: Partial<Scores>): void {
   mkdirSync(dirname(OWN_FILE), { recursive: true })
-  writeFileSync(OWN_FILE, `${JSON.stringify({ ...readFile(OWN_FILE), ...part }, null, 2)}\n`)
+  writeFileSync(OWN_FILE, `${JSON.stringify(withPrevious(readFile(OWN_FILE), part), null, 2)}\n`)
   console.log('\nSaved on this computer. Open Scores in the app to see it.')
 }

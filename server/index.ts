@@ -59,6 +59,7 @@ import { readScan } from './readScan.ts'
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
 import { readScores } from './scores.ts'
 import { scoreScansOnce } from './scoreScans.ts'
+import { isReadVersionKey } from '../src/lib/readVersions.ts'
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
@@ -401,13 +402,20 @@ app.get('/api/scores', (_req, res) => {
  * Run scoring again (December 14): the panel's button. The same code as `npm run score-scans`, one
  * run of the twelve scans with the saved key, here on the server, so the browser never holds the key.
  * It answers when the run is done, about two minutes later, with the saved results. One run at a time;
- * when no form could be scored, nothing is saved and the call's plain message comes back.
+ * when no form could be scored, nothing is saved and the call's plain message comes back. The body
+ * may name one of the three versions of the instructions (src/lib/readVersions.ts); the original is
+ * the default, and the nurse's own Read the scan above never uses another.
  */
 let scoringNow = false
-app.post('/api/score-scans', async (_req, res) => {
+app.post('/api/score-scans', async (req, res) => {
   const apiKey = getGeminiKey()
   if (!apiKey) {
     res.status(400).json({ error: 'No Gemini key is saved. Add one in Settings first.' })
+    return
+  }
+  const version: unknown = (req.body as { version?: unknown } | undefined)?.version ?? 'original'
+  if (!isReadVersionKey(version)) {
+    res.status(400).json({ error: 'Choose one of the three versions of the instructions.' })
     return
   }
   if (scoringNow) {
@@ -416,7 +424,7 @@ app.post('/api/score-scans', async (_req, res) => {
   }
   scoringNow = true
   try {
-    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line))
+    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line), { version })
     if (!outcome.ok) {
       res.status(503).json({ error: outcome.message })
       return

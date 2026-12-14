@@ -2,6 +2,7 @@
 //
 // The browser side of Scores: one request for the saved results. Opening the panel makes no model call.
 // The results come from the three commands.
+import type { ReadVersionKey } from '../../lib/readVersions'
 import type { Scores } from '../../lib/types'
 
 /** The course's numbers, which came with the app, and your own, from the last commands you ran. */
@@ -21,10 +22,10 @@ export async function loadScores(): Promise<SavedScores> {
 
 // ── Week 8, December 14 ── the "Run scoring again" button.
 /** Asks the server to score the twelve scans once more with your key (12 calls, about two minutes) and returns the saved results. */
-export async function runScoring(): Promise<SavedScores> {
+export async function runScoring(version: ReadVersionKey = 'original'): Promise<SavedScores> {
   let response: Response
   try {
-    response = await fetch('/api/score-scans', { method: 'POST' })
+    response = await fetch('/api/score-scans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }) })
   } catch {
     throw new Error('Could not reach the server. Is npm run dev still running?')
   }

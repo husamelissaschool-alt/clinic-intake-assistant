@@ -479,6 +479,24 @@ that the numbers below are the last saved ones, and an error shows above the unc
 the panel still only reads the two files. Two tests in `server/tests/scoreScansOnce.test.ts` (157 in
 all). The AI work stays on the server; the browser never holds the key.
 
+Then an **Instructions** dropdown beside that button, so a fix-then-rescore can be shown in class without
+editing files live. Three versions of the reading instructions, listed once in `src/lib/readVersions.ts`
+for the page and the server both, each a text file in `server/prompts/`: `read-scan.txt` (the original,
+unchanged), `read-scan-example.txt` (the original plus one filled-in sample form, the walk-in Omar Haddad,
+whose picture is sent before the scan, and his correct copy as JSON) and `read-scan-unclear.txt` (the
+original plus: write unclear in a handwritten box you cannot read with confidence, leave a tick box blank
+when you cannot tell, never guess a name, number, date, dose or medicine). `server/readScanVersions.ts`
+loads one; `readScan` takes an optional `version` (its prompt and the parts to send before the scan) and
+without one does what it always did, so the nurse's button stays on the original. The model, the schema
+and the checks do not change; "unclear" is a plain miss in the score, attributed as any other, so the
+number may not go up: the lesson is in the miss list, where a wrong guess becomes a flagged box. Each
+run is saved with its version's name, and `saveScores` moves the run it replaces to `previousScans`,
+whichever way either was run, so the panel shows *This run · Say unclear* beside *Previous run · Original*
+in the headline and two labeled miss lists side by side. The prompt files are read for every call now, not
+once and kept, so an edit counts on the next run without a restart. Five tests in
+`server/tests/readScanVersions.test.ts`, one of them checking the example the way a reading is checked
+(it must fit the schema and leave no marks). 163 tests in all.
+
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the

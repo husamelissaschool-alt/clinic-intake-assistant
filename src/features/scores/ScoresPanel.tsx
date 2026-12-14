@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { JudgeQuestion, Scores, ScanScores } from '../../lib/types'
 import { range, rangeOf } from '../../lib/ranges'
 import { loadScores, runScoring, type SavedScores } from './scores'
+import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 
 // ── Week 8, December 14 ── the simple view. Husam opened the panel on his work computer, saw four
 // tables, and could not tell what he was looking at. So each part now shows one number and one
@@ -33,10 +34,11 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
   const [error, setError] = useState('')
   // ── Week 8, December 14: Run scoring again. While it runs the old numbers stay; a failure keeps them too.
   const [running, setRunning] = useState(false)
+  const [version, setVersion] = useState<ReadVersionKey>('original') // the dropdown; the original every time the panel opens
   function runAgain() {
     setError('')
     setRunning(true)
-    runScoring()
+    runScoring(version)
       .then(setSaved)
       .catch((e: Error) => setError(e.message))
       .finally(() => setRunning(false))
@@ -67,6 +69,12 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
         <div className="card-head">
           <h2>Score the answers</h2>
           <span className="usage-actions">
+            <label className="scores-version">
+              Instructions
+              <select value={version} disabled={running || noKey} onChange={(e) => setVersion(e.target.value as ReadVersionKey)}>
+                {READ_VERSIONS.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+              </select>
+            </label>
             <button type="button" className="link dark" disabled={running || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={runAgain}>
               {running ? 'Scoring…' : 'Run scoring again'}
             </button>
@@ -82,16 +90,17 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
             A report card for the app's AI, for the class, not for the nurse. We ran the app's features on twelve
             patients whose right answers we already know, and counted how often the AI got it right. The numbers
             come from commands you run, or from Run scoring again above, which reads the twelve scans once more with
-            your key. Opening this window makes no model call. Drag the corner at the bottom right to make it wider or
+            your key and the instructions picked beside it; the nurse's own Read the scan button always uses the original.
+            Opening this window makes no model call. Drag the corner at the bottom right to make it wider or
             narrower.
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
-        {running && <p className="notice">Scoring… the app is reading the twelve scans again with your key, 12 calls to Google, about two minutes. The numbers below are the last saved ones until it finishes.</p>}
+        {running && <p className="notice">Scoring… the app is reading the twelve scans again with the {readVersionName(version)} instructions and your key, 12 calls to Google, about two minutes. The numbers below are the last saved ones until it finishes.</p>}
         {noKey && !running && <p className="muted">Run scoring again needs a Gemini key. Add one in Settings first.</p>}
 
         {/* ── Week 8, December 14: the simple view. One number and one sentence a part. ── */}
-        {saved && !DETAILS && <Simple scans={scans} comparisons={comparisons} summaries={summaries} judges={judges} onOpenMiss={onOpenMiss} />}
+        {saved && !DETAILS && <Simple previous={saved.own.previousScans} scans={scans} comparisons={comparisons} summaries={summaries} judges={judges} onOpenMiss={onOpenMiss} />}
 
         {saved && DETAILS && (
           <>
@@ -177,7 +186,7 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
 type Scored<K extends keyof Scores> = [string, NonNullable<Scores[K]>][]
 
 /** The simple view: for each part, one headline number and a few plain sentences on what was done and what it means. */
-function Simple({ scans, comparisons, summaries, judges, onOpenMiss }: { scans: Scored<'scans'>; comparisons: Scored<'comparison'>; summaries: Scored<'summaries'>; judges: Scored<'judge'>; onOpenMiss?: (patient: string, field: string) => void }) {
+function Simple({ scans, comparisons, summaries, judges, previous, onOpenMiss }: { scans: Scored<'scans'>; comparisons: Scored<'comparison'>; summaries: Scored<'summaries'>; judges: Scored<'judge'>; previous?: ScanScores; onOpenMiss?: (patient: string, field: string) => void }) {
   const matched = (s: ScanScores) => fullRun(s.runs.map((r) => ({ part: r.matched, total: r.fields, paper: r.paper, model: r.model })))
   // The sentences describe the course's numbers, the first entry; a student's own stand beside them in the headline.
   const scan = scans[0] && matched(scans[0][1])
@@ -186,7 +195,12 @@ function Simple({ scans, comparisons, summaries, judges, onOpenMiss }: { scans: 
   const judge = judges[0]?.[1]
   const caught = judge && fullRun(judge.runs.map((r) => ({ part: r.caught, total: r.planted })))
   const compared = judge && judge.runs.every((r) => r.compared > 0) ? fullRun(judge.runs.map((r) => ({ part: r.same, total: r.compared }))) : null
-  const misses = scans[scans.length - 1]?.[1].misses ?? []
+  // The miss lists: the last run (yours if you have one, else the course's), and beside it the run before yours, each labeled with the instructions it used.
+  const last = scans[scans.length - 1]
+  const yours = last?.[0] === 'You'
+  const lists = last ? [{ title: `${yours && previous ? 'This run' : last[0]} · ${readVersionName(last[1].version)}`, misses: last[1].misses }] : []
+  if (yours && previous) lists.push({ title: `Previous run · ${readVersionName(previous.version)}`, misses: previous.misses })
+  const missCount = lists.reduce((n, l) => n + l.misses.length, 0)
   const severity = pair?.change === 'severity as a fixed choice'
   const gained = pair ? pair.after.part - pair.before.part : 0
   return (
@@ -197,7 +211,10 @@ function Simple({ scans, comparisons, summaries, judges, onOpenMiss }: { scans: 
           <p><strong>What the number means</strong>{scan.part} boxes came out exactly as the record has them. The other {scan.total - scan.part} are what a nurse would still have to check: {scan.paper} because the paper itself is cut off or left blank, {scan.model} because the AI misread it.</p>
         </>
       )}>
-        <Headlines items={scans.map(([who, s]) => ({ label: who, ...matched(s) }))} />
+        <Headlines items={[
+          ...scans.map(([who, s]) => ({ label: who === 'You' ? `${previous ? 'This run' : 'You'} · ${readVersionName(s.version)}` : who, ...matched(s) })),
+          ...(yours && previous ? [{ label: `Previous run · ${readVersionName(previous.version)}`, ...matched(previous) }] : []),
+        ]} />
       </Plain>
       <Plain title="Two versions, one thing changed" empty={!pair} explain={pair && (
         <>
@@ -234,21 +251,28 @@ function Simple({ scans, comparisons, summaries, judges, onOpenMiss }: { scans: 
       </Plain>
       {/* The misses, one row each, from the last run of Read the scan (yours if you have run it, else the course's).
           Closed until opened, and the open list has a height limit with a handle to drag, so it takes little room. */}
-      {misses.length > 0 && (
+      {missCount > 0 && (
         <div className="scores-part">
           <details className="scores-misses">
-            <summary>Which boxes were wrong ({misses.length})</summary>
-            <p className="muted">Every box from the last run of Read the scan that did not match the typed record: the patient, the box, what the record says, what the AI read, and whose miss it is. {onOpenMiss && 'Click a name to open that box on the form. '}Drag the bottom edge to make the list taller or shorter.</p>
+            <summary>Which boxes were wrong ({lists.length > 1 ? `${lists[0].misses.length} this run, ${lists[1].misses.length} the run before` : missCount})</summary>
+            <p className="muted">Every box from a run of Read the scan that did not match the typed record: the patient, the box, what the record says, what the AI read, and whose miss it is. Each list is labeled with the instructions that run used. {onOpenMiss && 'Click a name to open that box on the form. '}Drag the bottom edge to make the list taller or shorter.</p>
             <div className="scores-misses-list">
-              <Table head={['Patient', 'Box', 'The record says', 'Read as', 'Whose miss']}>
-                {misses.map((m) => (
-                  <tr key={m.patient + m.field}>
-                    <td>{onOpenMiss ? <button type="button" className="link" onClick={() => onOpenMiss(m.patient, m.field)}>{m.patient}</button> : m.patient}</td>
-                    <td>{m.field.replaceAll('_', ' ')}</td><td className="wrap">{m.record}</td><td className="wrap">{m.read}</td>
-                    <td>{m.whose === 'paper' ? 'The paper' : 'The AI'}</td>
-                  </tr>
+              <div className={lists.length > 1 ? 'scores-misses-pair' : undefined}>
+                {lists.map((l) => (
+                  <div key={l.title}>
+                    {lists.length > 1 && <h4>{l.title} ({l.misses.length})</h4>}
+                    <Table head={['Patient', 'Box', 'The record says', 'Read as', 'Whose miss']}>
+                      {l.misses.map((m) => (
+                        <tr key={m.patient + m.field}>
+                          <td>{onOpenMiss ? <button type="button" className="link" onClick={() => onOpenMiss(m.patient, m.field)}>{m.patient}</button> : m.patient}</td>
+                          <td>{m.field.replaceAll('_', ' ')}</td><td className="wrap">{m.record}</td><td className="wrap">{m.read}</td>
+                          <td>{m.whose === 'paper' ? 'The paper' : 'The AI'}</td>
+                        </tr>
+                      ))}
+                    </Table>
+                  </div>
                 ))}
-              </Table>
+              </div>
             </div>
           </details>
         </div>

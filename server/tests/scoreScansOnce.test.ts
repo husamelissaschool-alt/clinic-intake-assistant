@@ -5,7 +5,7 @@
 // is a stand-in, and the file it would save to is a list in memory.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { Patient, ScanReading, ScanScores } from '../../src/lib/types.ts'
+import type { Patient, ScanReading, Scores } from '../../src/lib/types.ts'
 import { openDatabase } from '../db.ts'
 import { answerKey } from '../scoreReading.ts'
 import { scoreScansOnce } from '../scoreScans.ts'
@@ -26,16 +26,24 @@ test('when every call fails, nothing is saved and the plain message comes back',
 })
 
 test('a run with answers is scored, saved as one run, and handed back; a failed form is left out', async () => {
-  const saved: { scans: ScanScores }[] = []
+  const saved: Partial<Scores>[] = []
   let calls = 0
   const read = async (p: Patient) => (++calls === 1 ? busy : answered(perfect(p)))
   const outcome = await scoreScansOnce('key', openDatabase(':memory:'), quiet.print, { read, wait: quiet.wait, save: (p) => saved.push(p) })
   assert.equal(outcome.ok, true)
   assert.equal(saved.length, 1)
-  const run = saved[0].scans.runs
+  const run = saved[0].scans!.runs
+  assert.equal(saved[0].scans!.version, 'Original')
   assert.equal(run.length, 1)
   assert.equal(run[0].forms, 11)
   assert.equal(run[0].matched, run[0].fields)
   assert.equal(run[0].cost.failed, 1)
   if (outcome.ok) assert.equal(outcome.scans, saved[0].scans)
+})
+
+test('the dropdown\'s pick is the version the run is saved under', async () => {
+  const saved: Partial<Scores>[] = []
+  const outcome = await scoreScansOnce('key', openDatabase(':memory:'), quiet.print, { read: async (p) => answered(perfect(p)), wait: quiet.wait, save: (p) => saved.push(p), version: 'unclear' })
+  assert.equal(outcome.ok, true)
+  assert.equal(saved[0].scans!.version, 'Say unclear')
 })

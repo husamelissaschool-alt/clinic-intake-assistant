@@ -375,6 +375,11 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-misses-list .usage-table { width: 100%; min-width: 0; }
 .scores-misses-list th, .scores-misses-list td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
 .scores-misses-list th:last-child, .scores-misses-list td:last-child { white-space: nowrap; }
+.scores-version { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.scores-version select { font: inherit; font-size: 13px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+.scores-misses-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
+.scores-misses-pair h4 { margin: 8px 10px 4px; font-size: 13px; font-weight: 700; color: var(--blue-dark); }
+@media (max-width: 720px) { .scores-misses-pair { grid-template-columns: 1fr; } }
 .scores-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 /* A form row opened from a miss (December 14): lit for a moment, then back to normal. */
 @keyframes lit { 0%, 40% { background: #fff3bf; box-shadow: 0 0 0 6px #fff3bf; } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }

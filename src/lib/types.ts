@@ -159,8 +159,8 @@ export type ScanMiss = { field: string; record: string; read: string; whose: 'pa
 /** One run over the scans. `forms` is how many were scored; a form whose call failed is not one of them. */
 export type ScanRun = { forms: number; fields: number; matched: number; paper: number; model: number; cost: RunCost }
 
-/** The scans, scored one or more times. The misses are those of the last run. */
-export type ScanScores = { at: string; model: string; runs: ScanRun[]; misses: (ScanMiss & { patient: string })[] }
+/** The scans, scored one or more times. The misses are those of the last run. `version` (December 14) names the instructions the run used; left out, the original. */
+export type ScanScores = { at: string; model: string; runs: ScanRun[]; misses: (ScanMiss & { patient: string })[]; version?: string }
 
 /** Two versions on the same forms, with one thing changed. */
 export type Comparison = { change: string; before: ScanScores; after: ScanScores }
@@ -182,5 +182,6 @@ export type JudgeRun = { caught: number; planted: number; same: number; compared
 export type JudgeScores = { at: string; judge: string; runs: JudgeRun[]; disagreements: { patient: string; question: JudgeQuestion; judge: string; person: string; reason: string }[] }
 
 /** Everything the Scores panel can show. A part that was never run is missing. */
-export type Scores = { scans?: ScanScores; comparison?: Comparison; summaries?: SummaryScores; judge?: JudgeScores }
+/** `previousScans` (December 14): the scan run before the last one saved, so the panel can show the two side by side. */
+export type Scores = { scans?: ScanScores; comparison?: Comparison; summaries?: SummaryScores; judge?: JudgeScores; previousScans?: ScanScores }
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────

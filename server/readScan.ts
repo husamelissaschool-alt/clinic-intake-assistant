@@ -47,7 +47,16 @@ export const MESSAGES = {
 }
 
 /** Everything the feature needs from the outside world, so the tests can hand it fakes. */
-export type Deps = Omit<CallDeps<InputPart[]>, 'apiKey'> & { apiKey: string | undefined }
+export type Deps = Omit<CallDeps<InputPart[]>, 'apiKey'> & { apiKey: string | undefined; version?: ReadVersion }
+
+// ── Week 8 (December 14) ──────────────────────────────────────────────────────────────────────────
+/**
+ * Another version of the instructions, for the Scores panel's dropdown (readScanVersions.ts): the
+ * prompt, and the parts to send before the scan, such as a sample form. Left out, the original
+ * instructions are used, as the nurse's button always does.
+ */
+export type ReadVersion = { name: string; prompt: string; before: InputPart[] }
+// ── end Week 8 ───────────────────────────────────────────────────────────────────────────────────
 
 /**
  * What the model is sent: one line of text, then the scan. An image is one more part of the
@@ -88,7 +97,10 @@ export async function readScan(payload: unknown, deps: Deps): Promise<Result> {
   if (!deps.apiKey) return { status: 503, body: { error: MESSAGES.noKey } }
 
   // Job 3: one call. The same path as every other feature: the time limit, the retries, the usage record.
-  const call = await callModel('Read the scan', readScanPrompt(), scanInput(type, data), LIMITS, { ...deps, apiKey: deps.apiKey })
+  // Week 8 (December 14): the panel may pick another version of the instructions; the nurse's button never does.
+  const system = deps.version?.prompt ?? readScanPrompt()
+  const input = [...(deps.version?.before ?? []), ...scanInput(type, data)]
+  const call = await callModel('Read the scan', system, input, LIMITS, { ...deps, apiKey: deps.apiKey })
   // A refusal can be about the key or about the picture, and Google's status does not say which.
   if (!call.ok) return { status: call.status, body: { error: call.status === 401 ? MESSAGES.refused : call.error, attempts: call.attempts } }
 
@@ -105,10 +117,11 @@ export async function readScan(payload: unknown, deps: Deps): Promise<Result> {
 }
 
 const promptFile = join(dirname(fileURLToPath(import.meta.url)), 'prompts', 'read-scan.txt')
-let prompt: string | undefined
-
-/** The instructions, from prompts/read-scan.txt. Read once, then kept. */
+/**
+ * The instructions, from prompts/read-scan.txt. Week 8 (December 14): read for every call instead of
+ * once and kept, so an edit to the file counts on the next reading without restarting the server.
+ * The file is a few hundred bytes; the scan beside it is a few hundred thousand.
+ */
 export function readScanPrompt(): string {
-  prompt ??= readFileSync(promptFile, 'utf8').trim()
-  return prompt
+  return readFileSync(promptFile, 'utf8').trim()
 }

@@ -46,7 +46,14 @@ What Week 8 adds:
   command. Opening it starts nothing. Since December 14 its one button, **Run scoring again**, runs the
   scan scoring once on the server, the same code as `npm run score-scans` (12 calls with your key, about
   two minutes, `POST /api/score-scans`); the old numbers stay until it finishes, and stay if Google is
-  busy. The other two commands are still commands. Since December 14 it is the simple view, 920 px wide with a
+  busy. The other two commands are still commands. Beside the button an **Instructions** dropdown picks
+  which version of the reading instructions the run uses: *Original* (the prompt the app uses,
+  `server/prompts/read-scan.txt`), *With an example form* (the same plus one filled-in sample form, the
+  walk-in Omar Haddad, and its correct copy, `read-scan-example.txt`) or *Say unclear* (the same plus:
+  write unclear instead of guessing, `read-scan-unclear.txt`). The model stays the same. Each run is
+  saved with its version, and the panel shows this run beside the previous one, numbers and miss lists
+  both, each labeled. The nurse's own Read the scan button always uses the original. The prompt files
+  are read again for every call, so an edit to one counts on the next run without restarting the server. Since December 14 it is the simple view, 920 px wide with a
   corner handle to drag it wider or narrower: one number a part, in blue,
   from the last run in which no call failed, and under it two small boxes in plain words, *What we did* and *What the number
   means*; at the bottom, closed until opened, *Which boxes were wrong*, the misses of the
@@ -618,7 +625,7 @@ The server has eighteen routes:
 | `POST /api/scans/:formId` | Week 6. Attaches a scan to a visit that exists: `{ type, data }`, the file as base64. Answers the stored name, or `400` with one sentence |
 | `POST /api/read-scan` | Week 7. Takes `{ type, data }`, the scan as base64. Answers `{ reading, marks, usage, seconds, attempts }`: `reading` is the patient's part of the form, `marks` names each box a person has to look at and says why. Saves nothing. Otherwise a plain sentence: `400` for a file that is not a scan or does not open, `502` when the answer had the wrong shape, and the same statuses as Summarize |
 | `GET /api/scores` | Week 8. The last saved results: `{ course, own }`, the numbers that came with the app and the ones from your own runs. No model call and no key |
-| `POST /api/score-scans` | Week 8 (December 14). The panel's Run scoring again: one run of the twelve scans with the saved key, the same code as `npm run score-scans`, saved the same way; answers with `{ course, own }` when done, about two minutes. 400 without a key, 409 while a run is going, 503 with the call's message when no form could be scored (nothing saved then) |
+| `POST /api/score-scans` | Week 8 (December 14). The panel's Run scoring again: one run of the twelve scans with the saved key, the same code as `npm run score-scans`, saved the same way; answers with `{ course, own }` when done, about two minutes. 400 without a key, 409 while a run is going, 503 with the call's message when no form could be scored (nothing saved then). The body may carry `{ version }`: `original` (default), `example` or `unclear`, the three in `src/lib/readVersions.ts` |
 
 ## Test it
 
@@ -854,7 +861,7 @@ or run `git diff week-6 week-7` on your own computer.
 | `server/reviewVersions.ts` | Week 4. The table beside the prompt files: thinking level, time limit, output cap, schema |
 | `server/reviewTestSet.ts` | Week 4. The twelve cases with the labels we expect |
 | `server/tryPrompts.ts` | Week 4. `npm run try-prompts` |
-| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each. Week 5 adds `chat.txt`; Week 6 adds `rules-check.txt`; Week 7 adds `read-scan.txt`; Week 8 adds `judge.txt` |
+| `server/prompts/` | Week 4. The four versions of the review prompt, one text file each. Week 5 adds `chat.txt`; Week 6 adds `rules-check.txt`; Week 7 adds `read-scan.txt`; Week 8 adds `judge.txt`, and on December 14 `read-scan-example.txt` and `read-scan-unclear.txt`, the two other versions the Scores panel can score with |
 | `server/chat.ts` | Week 5. The Ask about this patient handler: the refusals, the conversation sent with the question, the streamed call, the source check, saving the exchange |
 | `server/chatHistory.ts` | Week 5. Which earlier exchanges are sent for each History sent setting, and the conversation as Google's turns |
 | `server/sse.ts` | Week 5. Reads Google's stream of server-sent events, however the network cuts it |

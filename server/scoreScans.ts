@@ -15,10 +15,12 @@
 import { readFileSync } from 'node:fs'
 import { SEVERITY_OPTIONS } from '../src/lib/formLists.ts'
 import { range, rangeOf } from '../src/lib/ranges.ts'
-import type { Patient, ScanReading, ScanRun, ScanScores } from '../src/lib/types.ts'
+import type { Patient, ScanReading, ScanRun, ScanScores, Scores } from '../src/lib/types.ts'
 import type { CallLimits } from './callModel.ts'
 import { openDatabase, recordCall } from './db.ts'
-import { readScan } from './readScan.ts'
+import { readScan, type ReadVersion } from './readScan.ts'
+import { readVersion } from './readScanVersions.ts'
+import type { ReadVersionKey } from '../src/lib/readVersions.ts'
 import { READ_SCAN_SCHEMA } from './readScanSchema.ts'
 import { scanContentType, scanPath } from './scans.ts'
 import { addCall, costLine, generate, keyOrExit, noCost, option, pause, runsAsked, samplePatients, saveScores } from './scores.ts'
@@ -84,18 +86,18 @@ const quote = (text: string) => (text === 'empty' ? 'nothing' : `"${text}"`)
 type Db = Parameters<typeof recordCall>[0]
 
 /** The Read the scan call for one patient's fixture scan: the saved key, the model, and for a comparison one thing changed. */
-function readerFor(apiKey: string, db: Db, { limits: changed, model }: { limits?: Partial<CallLimits>; model: string }) {
+function readerFor(apiKey: string, db: Db, { limits: changed, model, version }: { limits?: Partial<CallLimits>; model: string; version?: ReadVersion }) {
   return (patient: Patient) => {
     const file = patient.intake.scan_file!
     return readScan({ type: scanContentType(file), data: readFileSync(scanPath(file)).toString('base64') }, {
-      apiKey, model, record: (row) => recordCall(db, row),
+      apiKey, model, version, record: (row) => recordCall(db, row),
       generate: (key, m, system, input, limits) => generate(key, m, system, input, { ...limits, ...changed }),
     })
   }
 }
 
-/** What one run from the button needs from outside; the tests hand in stand-ins for the model, the pause and the file. */
-export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: { scans: ScanScores }) => void }
+/** What one run from the button needs from outside; the tests hand in stand-ins for the model, the pause and the file. `version` is the dropdown's pick. */
+export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: Partial<Scores>) => void; version?: ReadVersionKey }
 
 /**
  * One run of the twelve scans, exactly as `npm run score-scans` does it, for the panel's button: read,
@@ -106,17 +108,18 @@ export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: 
 export async function scoreScansOnce(apiKey: string, db: Db, print: (line: string) => void, deps: OnceDeps = {}): Promise<{ ok: true; scans: ScanScores } | { ok: false; message: string }> {
   const model = getGeminiModel()
   const patients = samplePatients()
-  const readOne = deps.read ?? readerFor(apiKey, db, { model })
+  const version = readVersion(deps.version ?? 'original')
+  const readOne = deps.read ?? readerFor(apiKey, db, { model, version })
   let failure = ''
   const read = async (patient: Patient) => {
     const result = await readOne(patient)
     if (result.status !== 200) failure = String(result.body.error)
     return result
   }
-  print(`Read the scan, ${model}, from the Scores panel`)
+  print(`Read the scan, ${model}, ${version.name}, from the Scores panel`)
   const { run, misses } = await runScans(patients, { read, wait: deps.wait ?? pause, print })
   if (run.forms === 0) return { ok: false, message: failure || 'No form could be scored.' }
-  const scans: ScanScores = { at: new Date().toISOString(), model, runs: [run], misses }
+  const scans: ScanScores = { at: new Date().toISOString(), model, runs: [run], misses, version: version.name }
   ;(deps.save ?? saveScores)({ scans })
   return { ok: true, scans }
 }
