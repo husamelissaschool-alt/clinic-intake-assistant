@@ -46,11 +46,12 @@ What Week 8 adds:
   command. Opening it starts nothing. Since December 14 its one button, **Run scoring again**, runs the
   scan scoring once on the server, the same code as `npm run score-scans` (12 calls with your key, about
   two minutes, `POST /api/score-scans`); the old numbers stay until it finishes, and stay if Google is
-  busy. The other two commands are still commands. Beside the button an **Instructions** dropdown picks
+  busy. The other two commands are still commands. The button has its own section under the intro, *Run scoring
+  again*, with an **Instructions** dropdown that picks
   which version of the reading instructions the run uses: *Original* (the prompt the app uses,
   `server/prompts/read-scan.txt`), *With an example form* (the same plus one filled-in sample form, the
   walk-in Omar Haddad, and its correct copy, `read-scan-example.txt`) or *Say unclear* (the same plus:
-  write unclear instead of guessing, `read-scan-unclear.txt`). A small box under the dropdown describes the picked version in one plain sentence and changes with the choice. The model stays the same. Each run is
+  write unclear instead of guessing, `read-scan-unclear.txt`). A small box in that section describes the picked version in one plain sentence and changes with the choice; the head of the window keeps only Close. The model stays the same. Each run is
   saved with its version, and the panel shows this run beside the previous one, numbers and miss lists
   both, each labeled. The nurse's own Read the scan button always uses the original. The prompt files
   are read again for every call, so an edit to one counts on the next run without restarting the server. Since December 14 it is the simple view, 920 px wide with a

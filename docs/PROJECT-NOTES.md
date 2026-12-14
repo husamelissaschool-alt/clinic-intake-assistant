@@ -498,7 +498,9 @@ once and kept, so an edit counts on the next run without a restart. Five tests i
 (it must fit the schema and leave no marks). 163 tests in all. Then, at Husam's request, a plain one-line
 description of each version (`about` in `src/lib/readVersions.ts`) shows in a small box right under the dropdown,
 the picked version only, changing with the choice, so students can tell what each changes without opening the files
-(Husam asked for one box rather than all three lines, to keep the window small).
+(Husam asked for one box rather than all three lines, to keep the window small). Then the dropdown, the box and
+the button moved out of the window's head into their own section, *Run scoring again*, under the intro, with the
+running notice and the no-key line inside it; the head keeps only Close.
 
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`

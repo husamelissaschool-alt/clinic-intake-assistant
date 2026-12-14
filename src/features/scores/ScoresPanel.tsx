@@ -70,6 +70,29 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
         <div className="card-head">
           <h2>Score the answers</h2>
           <span className="usage-actions">
+            <button type="button" className="link dark" onClick={onClose}>Close</button>
+          </span>
+        </div>
+        {DETAILS ? (
+          <p className="muted">
+            For the class, not for the nurse. These numbers come from commands you run. This panel makes no model call.
+          </p>
+        ) : (
+          <p className="muted">
+            A report card for the app's AI, for the class, not for the nurse. We ran the app's features on twelve
+            patients whose right answers we already know, and counted how often the AI got it right. The numbers
+            come from commands you run, or from the Run scoring again section below, which reads the twelve scans once
+            more with your key and the instructions you pick there; the nurse's own Read the scan button always uses the
+            original. Opening this window makes no model call. Drag the corner at the bottom right to make it wider or
+            narrower.
+          </p>
+        )}
+        {error && <p className="notice error">{error}</p>}
+
+        {/* ── Week 8, December 14: its own section. Pick the instructions, read the sentence on what they change, run. ── */}
+        <div className="scores-part scores-run">
+          <h3>Run scoring again</h3>
+          <div className="scores-run-row">
             <label className="scores-version">
               Instructions
               <select value={version} disabled={running || noKey} onChange={(e) => setVersion(e.target.value as ReadVersionKey)}>
@@ -79,28 +102,12 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
             <button type="button" className="link dark" disabled={running || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={runAgain}>
               {running ? 'Scoring…' : 'Run scoring again'}
             </button>
-            <button type="button" className="link dark" onClick={onClose}>Close</button>
-          </span>
+          </div>
+          {/* What the picked version changes, in one sentence; it follows the choice. */}
+          <p className="scores-version-about"><strong>{picked.name}</strong>: {picked.about}</p>
+          {running && <p className="notice">Scoring… the app is reading the twelve scans again with the {readVersionName(version)} instructions and your key, 12 calls to Google, about two minutes. The numbers below are the last saved ones until it finishes.</p>}
+          {noKey && !running && <p className="muted">Run scoring again needs a Gemini key. Add one in Settings first.</p>}
         </div>
-        {/* What the picked version changes, in one sentence, right under the dropdown; it follows the choice. */}
-        <p className="scores-version-about"><strong>{picked.name}</strong>: {picked.about}</p>
-        {DETAILS ? (
-          <p className="muted">
-            For the class, not for the nurse. These numbers come from commands you run. This panel makes no model call.
-          </p>
-        ) : (
-          <p className="muted">
-            A report card for the app's AI, for the class, not for the nurse. We ran the app's features on twelve
-            patients whose right answers we already know, and counted how often the AI got it right. The numbers
-            come from commands you run, or from Run scoring again above, which reads the twelve scans once more with
-            your key and the instructions picked beside it; the nurse's own Read the scan button always uses the original.
-            Opening this window makes no model call. Drag the corner at the bottom right to make it wider or
-            narrower.
-          </p>
-        )}
-        {error && <p className="notice error">{error}</p>}
-        {running && <p className="notice">Scoring… the app is reading the twelve scans again with the {readVersionName(version)} instructions and your key, 12 calls to Google, about two minutes. The numbers below are the last saved ones until it finishes.</p>}
-        {noKey && !running && <p className="muted">Run scoring again needs a Gemini key. Add one in Settings first.</p>}
 
         {/* ── Week 8, December 14: the simple view. One number and one sentence a part. ── */}
         {saved && !DETAILS && <Simple previous={saved.own.previousScans} scans={scans} comparisons={comparisons} summaries={summaries} judges={judges} onOpenMiss={onOpenMiss} />}
