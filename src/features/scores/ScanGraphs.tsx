@@ -52,6 +52,12 @@ export function RunHistory({ points, course }: { points: RunPoint[]; course?: { 
 
 export type MissSeries = { label: string; misses: ScanMiss[]; tone: 'this' | 'previous' | 'course' }
 
+/** The fields of these misses in the bars' order: the most wrong first (counted in `by`, the first run's misses by default), then by name. */
+export function fieldsByCount(misses: { field: string }[], by?: Map<string, number>): string[] {
+  const counts = by ?? misses.reduce((m, x) => m.set(x.field, (m.get(x.field) ?? 0) + 1), new Map<string, number>())
+  return [...new Set(misses.map((m) => m.field))].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || a.localeCompare(b))
+}
+
 /** Wrong boxes per field: one row a field, one bar a run. Fields are sorted by the first run, the most wrong first. */
 /**
  * `danger` names the fields where a wrong reading that looks right is dangerous; their labels are red, and with
@@ -63,8 +69,7 @@ export function MissesByField({ series, danger, dangerBars }: { series: MissSeri
     for (const m of s.misses) c.set(m.field, (c.get(m.field) ?? 0) + 1)
     return c
   })
-  const fields = [...new Set(series.flatMap((s) => s.misses.map((m) => m.field)))]
-    .sort((a, b) => (counts[0].get(b) ?? 0) - (counts[0].get(a) ?? 0) || a.localeCompare(b))
+  const fields = fieldsByCount(series.flatMap((s) => s.misses), counts[0])
   if (fields.length === 0) return null
   const max = Math.max(1, ...counts.flatMap((c) => [...c.values()]))
   const left = 150, right = 30, bar = 9, gap = 2, rowGap = 8, legend = 24

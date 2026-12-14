@@ -4,10 +4,10 @@
 // before and after, the judge. One step at a time, a short plain explanation at the top of each,
 // selecting and clicking only. Every number comes from the saved results (your own file and the
 // course's); the one control that calls the model is Run, in step 3 (and the Original's in step 2).
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 import type { JudgeScores, RunPoint, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
-import { MissesByField, RunHistory } from './ScanGraphs'
+import { MissesByField, RunHistory, fieldsByCount } from './ScanGraphs'
 import type { Progress, SavedScores, VersionText } from './scores'
 
 export const STEPS = ['What we score', 'Baseline', 'Change the prompt', 'Before and after', 'Judge'] as const
@@ -34,6 +34,7 @@ const best = (s: ScanScores) => s.runs.reduce((b, r) => (r.fields >= b.fields ? 
 const pct = (part: number, total: number) => (total ? `${((100 * part) / total).toFixed(1)}%` : '')
 const key = (m: Miss) => `${m.patient}|${m.field}`
 const box = (field: string) => field.replaceAll('_', ' ')
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
 /** The last saved run of yours under each version's name. A file from before the list is read from its two saved runs. */
 function latestByVersion(own: Scores): Record<string, ScanScores> {
@@ -60,7 +61,7 @@ export function StepsView({ saved, version, setVersion, running, progress, run, 
         ))}
       </nav>
       {step === 0 && <WhatWeScore course={course} baseline={baseline} runs={points.length} />}
-      {step === 1 && <Baseline run={baseline} who={baselineWho} yours={!!own.Original} running={running} noKey={noKey} onRun={() => run('original')} />}
+      {step === 1 && <Baseline run={baseline} who={baselineWho} yours={!!own.Original} running={running} noKey={noKey} onRun={() => run('original')} onOpenMiss={onOpenMiss} />}
       {step === 2 && <ChangePrompt version={version} setVersion={setVersion} versions={versions} running={running} progress={progress} noKey={noKey} onRun={() => run(version)} />}
       {step === 3 && <BeforeAfter baseline={baseline} baselineWho={baselineWho} chosen={chosen} chosenName={chosenName} points={points} course={course} onOpenMiss={onOpenMiss} />}
       {step === 4 && <Judge course={saved.course} own={saved.own} />}
@@ -117,14 +118,15 @@ function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline
 }
 
 // ── Step 2 ───────────────────────────────────────────────────────────────────────────────────────
-function Baseline({ run, who, yours, running, noKey, onRun }: { run?: ScanScores; who: string; yours: boolean; running: boolean; noKey?: boolean; onRun: () => void }) {
+function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?: ScanScores; who: string; yours: boolean; running: boolean; noKey?: boolean; onRun: () => void; onOpenMiss?: (patient: string, field: string) => void }) {
   const r = run && best(run)
   return (
     <section className="step">
       <Explain title="Baseline: the Original instructions">
         The instructions the app uses today, run on the twelve forms. Every change is compared with this run. The bars show
         which boxes were wrong and how often; the fields in red are the dangerous ones, where a wrong reading that looks right
-        reaches the nurse's screen: allergies, medicines, the blood thinner, the birth date, pregnancy.
+        reaches the nurse's screen: allergies, medicines, the blood thinner, the birth date, pregnancy. Under the bars, a few
+        lines on what they say, then every wrong box in a table grouped like the bars; a name opens that patient's form at the box.
       </Explain>
       {r && run ? (
         <>
@@ -134,7 +136,9 @@ function Baseline({ run, who, yours, running, noKey, onRun }: { run?: ScanScores
             <Metric value={pct(r.matched, r.fields)} label="of the boxes" />
             <Metric value={r.fields - r.matched} label={`boxes wrong: ${r.paper} the paper's, ${r.model} the AI's`} />
           </div>
+          <FieldKey />
           <MissesByField series={[{ label: `${who} · wrong boxes per field`, misses: run.misses, tone: 'this' }]} danger={dangerous} dangerBars />
+          <WrongBoxes misses={run.misses} forms={r.forms} onOpenMiss={onOpenMiss} />
         </>
       ) : <p className="notice">No Original run saved yet.</p>}
       <p className="step-actions">
@@ -144,6 +148,85 @@ function Baseline({ run, who, yours, running, noKey, onRun }: { run?: ScanScores
         <span className="muted">12 calls with your key, about two minutes.</span>
       </p>
     </section>
+  )
+}
+
+/** The key to the colours of the bars and the table groups, and the plain fact that the dangerous list is our choice. */
+function FieldKey() {
+  return (
+    <div className="field-key">
+      <p>
+        <span className="swatch swatch-danger" /> <strong>Red: dangerous fields</strong>, where a wrong reading that looks right can hurt someone.
+        <span className="swatch swatch-other" /> <strong>Blue: other form fields</strong>, wrong boxes that count but are not critical.
+      </p>
+      <p className="muted">
+        Which fields count as dangerous is a choice we made for this course, not something the AI detected. The list, from the code:{' '}
+        {[...DANGEROUS].map(box).join(', ')}.
+      </p>
+    </div>
+  )
+}
+
+/**
+ * Under the baseline's bars (December 14, from a call with Husam): what the bars say, in a few plain lines with the
+ * counts from the saved run, and every wrong box in a table grouped by field in the bars' order, a name opening the form.
+ */
+function WrongBoxes({ misses, forms, onOpenMiss }: { misses: Miss[]; forms: number; onOpenMiss?: (patient: string, field: string) => void }) {
+  const groups = fieldsByCount(misses).map((field) => ({ field, rows: misses.filter((m) => m.field === field) }))
+  const several = groups.filter((g) => g.rows.length > 1)
+  const single = groups.filter((g) => g.rows.length === 1)
+  const whose = (rows: Miss[]) => {
+    const paper = rows.filter((m) => m.whose === 'paper').length
+    const ai = rows.length - paper
+    if (paper && ai) return `${paper} ${paper === 1 ? 'is' : 'are'} the paper's and ${ai} the AI's`
+    return paper ? `${paper === 1 ? 'it is' : 'all are'} the paper's` : `${ai === 1 ? 'it is' : 'all are'} the AI's`
+  }
+  const name = (field: string) => <strong className={dangerous(field) ? 'danger-box' : undefined}>{capital(box(field))}</strong>
+  if (misses.length === 0) return <p className="muted">Every box matched the typed record.</p>
+  return (
+    <div className="wrong-boxes">
+      <h4>What the bars say</h4>
+      <ul className="step-bullets">
+        {several.map((g) => (
+          <li key={g.field}>
+            {name(g.field)}: {g.rows.length} wrong boxes. On {new Set(g.rows.map((m) => m.patient)).size} of the {forms} forms, what the AI read
+            did not match the answer key; {whose(g.rows)}.
+          </li>
+        ))}
+        {single.length > 0 && (
+          <li>
+            {single.length === 1 ? 'One more field had' : `${single.length} more fields had`} one wrong box each: {single.map((g) => box(g.field)).join(', ')}.
+          </li>
+        )}
+        <li>
+          <strong>Whose miss.</strong> The paper's: no reader could get the box from the scan, because it is cut off, blank or written beside the
+          box. The AI's: the box was legible and the AI still read it wrong. Only the second kind can a better prompt fix.
+        </li>
+      </ul>
+      <h4>Every wrong box, grouped like the bars</h4>
+      <p className="muted">{onOpenMiss ? 'Click a name to open that patient\'s form at the box, lit for a moment.' : 'One row a wrong box.'}</p>
+      <div className="usage-scroll step-list tall">
+        <table className="usage-table">
+          <thead><tr><th>Patient</th><th>The AI read</th><th>The answer key says</th><th>Whose miss</th></tr></thead>
+          <tbody>
+            {groups.map((g) => (
+              <Fragment key={g.field}>
+                <tr className={dangerous(g.field) ? 'group danger-group' : 'group'}>
+                  <th colSpan={4}><span className={dangerous(g.field) ? 'swatch swatch-danger' : 'swatch swatch-other'} />{capital(box(g.field))} ({g.rows.length}){dangerous(g.field) && ' · a dangerous field'}</th>
+                </tr>
+                {g.rows.map((m) => (
+                  <tr key={key(m)}>
+                    <td>{onOpenMiss ? <button type="button" className="link" onClick={() => onOpenMiss(m.patient, m.field)}>{m.patient}</button> : m.patient}</td>
+                    <td className="wrap">{m.read}</td><td className="wrap">{m.record}</td>
+                    <td>{m.whose === 'paper' ? 'The paper' : 'The AI'}</td>
+                  </tr>
+                ))}
+              </Fragment>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }
 

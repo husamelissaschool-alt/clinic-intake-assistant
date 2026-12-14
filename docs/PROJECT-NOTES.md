@@ -536,6 +536,18 @@ compare any two versions however many runs come between, the own file now also k
 full run under each version's name, written by `withPrevious` and seeded like `history`. Selecting and
 clicking only, no typing; the one control that calls the model is Run. No "report card" wording. 165 tests.
 
+Then, from a call with Husam the same night: step 2 keeps the bars and gets, under them, *What the bars say*,
+a few bullets with the counts from the saved run ("Allergies: 7 wrong boxes. On 7 of the 12 forms, what the
+AI read did not match the answer key; all are the paper's"), the single-miss fields in one line, and a line on
+whose miss is whose; then *Every wrong box, grouped like the bars*, a table grouped by field in the chart's
+order (`fieldsByCount` in ScanGraphs.tsx, now shared), each group headed with its count and red when the field
+is dangerous, each row the patient, what the AI read, what the answer key says and whose miss, the name
+opening that form at the box as before. Also a key beside the chart (red: dangerous fields, blue: other form
+fields, wrong boxes that count but are not critical), the same swatches on the table's group headers, and a
+plain line that the dangerous list (`DANGEROUS` in StepsView.tsx: allergies, no known allergies, medications,
+no medications, blood thinner, date of birth, pregnancy) is a choice we made for the course, not something the
+AI detected. Nothing hard-coded; still select and click only.
+
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the

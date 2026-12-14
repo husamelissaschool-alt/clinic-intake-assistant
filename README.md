@@ -50,7 +50,11 @@ What Week 8 adds:
   records, the boxes the paper itself hides, the runs you have saved, as metric cards. **2 Baseline**: the
   Original run (yours once you have one, the course's until then): boxes right, the percent, the wrong
   boxes, and horizontal bars of wrong boxes per field with the dangerous fields (allergies, medicines, the
-  blood thinner, the birth date, pregnancy) in red; a button runs the Original yourself. **3 Change the
+  blood thinner, the birth date, pregnancy) in red, with a key beside the chart (red: dangerous fields; blue:
+  other form fields) and a plain line that the dangerous list is a choice we made, not something the AI
+  detected, naming the fields from the code's list; under the bars, a few plain lines with the counts (which
+  fields, on how many forms, whose miss) and a table of every wrong box grouped by field in the bars' order,
+  a name opening that form at the box; a button runs the Original yourself. **3 Change the
   prompt**: a dropdown of the other versions (*Say unclear*, *With an example form*), one sentence on
   what the version changes, the reading instructions with the lines that version adds highlighted in
   green (`GET /api/read-versions` returns the texts), and one Run button for all twelve forms with a

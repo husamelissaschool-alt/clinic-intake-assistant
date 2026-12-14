@@ -449,6 +449,22 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .step-list td.wrap { overflow-wrap: anywhere; }
 .step-list td.danger-box { color: #b3261e; font-weight: 600; }
 .judge-set h4 { margin: 4px 0 8px; font-size: 14px; }
+.wrong-boxes { display: flex; flex-direction: column; gap: 6px; }
+.wrong-boxes h4 { margin: 6px 0 2px; font-size: 14px; }
+.wrong-boxes p { margin: 0; font-size: 13px; }
+.step-bullets { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.5; }
+.step-bullets li + li { margin-top: 4px; }
+.step-bullets strong.danger-box { color: #b3261e; }
+.step-list.tall { max-height: 440px; }
+.field-key { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.5; }
+.field-key p { margin: 0; }
+.field-key p:first-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
+.field-key strong + .swatch, .field-key p:first-child .swatch:not(:first-child) { margin-left: 14px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+.swatch-danger { background: #d64545; }
+.swatch-other { background: var(--blue); }
+.step-list tr.group th { position: static; text-align: left; padding: 7px 10px; background: var(--bg); color: var(--ink); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.step-list tr.danger-group th { color: #b3261e; }
 .step-nav { display: flex; justify-content: space-between; margin: 16px 0 0; }
 .step-nav button:only-child { margin-left: auto; }
 .scores-graph .label.danger { fill: #b3261e; font-weight: 600; }
