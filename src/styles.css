@@ -368,6 +368,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-misses-list .usage-scroll { overflow: visible; }
 .scores-misses-list thead th { position: sticky; top: 0; background: var(--card); }
 .scores-misses-list .usage-table { width: 100%; min-width: 0; }
-.scores-misses-list th, .scores-misses-list td { white-space: normal; vertical-align: top; }
+.scores-misses-list th, .scores-misses-list td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
+.scores-misses-list th:last-child, .scores-misses-list td:last-child { white-space: nowrap; }
 .scores-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 /* ── end Week 8 ── */
