@@ -441,7 +441,9 @@ seven steps still describe the full view (steps 1 and 3 need `DETAILS` on).
 
 Later the same day Husam looked at the simple view and still could not tell what he was looking at: he
 asked for more description of what had happened and what the numbers are about. A second commit adds
-it, still inside the simple view: an intro that calls the panel a report card for the app's AI, run on
+it, still inside the simple view: an intro that called the panel a report card for the app's AI (wording Husam
+dropped later that night: it now opens "Scores for the class, not for the nurse: how well the app's AI read the
+forms, summarized them and judged the summaries"), run on
 twelve patients whose right answers are known, and under each headline two short paragraphs, *What we
 did* and *What the number means*, in plain words (no "rubric", "runs" or "fixed choice" unexplained),
 with the numbers computed from the saved results: how many misses a nurse would still have to check and

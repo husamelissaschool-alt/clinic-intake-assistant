@@ -79,7 +79,8 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
           </p>
         ) : (
           <p className="muted">
-            A report card for the app's AI, for the class, not for the nurse. We ran the app's features on twelve
+            Scores for the class, not for the nurse: how well the app's AI read the forms, summarized them and
+            judged the summaries. We ran the app's features on twelve
             patients whose right answers we already know, and counted how often the AI got it right. The numbers
             come from commands you run, or from the Run scoring again section below, which reads the twelve scans once
             more with your key and the instructions you pick there; the nurse's own Read the scan button always uses the
