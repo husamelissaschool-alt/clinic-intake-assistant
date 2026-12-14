@@ -376,7 +376,9 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-misses-list th, .scores-misses-list td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
 .scores-misses-list th:last-child, .scores-misses-list td:last-child { white-space: nowrap; }
 .scores-version { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-.scores-run-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.scores-run-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.scores-run-row .scores-version { flex-direction: column; align-items: flex-start; gap: 4px; }
+.scores-run-row .scores-version select { min-height: 36px; padding: 6px 10px; border-radius: 8px; }
 .scores-run .notice, .scores-run .muted { margin: 0; }
 .scores-version-about { margin: 0; width: fit-content; max-width: 640px; padding: 8px 12px; font-size: 13px; line-height: 1.4; color: var(--muted); background: var(--bg); border: 1px solid var(--line-soft); border-radius: 8px; }
 .scores-version-about strong { font-weight: 600; color: var(--blue-dark); }

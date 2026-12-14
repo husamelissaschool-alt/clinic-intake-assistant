@@ -100,7 +100,7 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
                 {READ_VERSIONS.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
               </select>
             </label>
-            <button type="button" className="link dark" disabled={running || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={runAgain}>
+            <button type="button" className="primary small" disabled={running || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={runAgain}>
               {running ? 'Scoring…' : 'Run scoring again'}
             </button>
           </div>
