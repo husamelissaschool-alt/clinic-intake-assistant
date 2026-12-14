@@ -9,6 +9,13 @@ import type { JudgeQuestion, Scores, ScanScores } from '../../lib/types'
 import { range, rangeOf } from '../../lib/ranges'
 import { loadScores, type SavedScores } from './scores'
 
+// ── Week 8, December 14 ── the simple view. Husam opened the panel on his work computer, saw four
+// tables, and could not tell what he was looking at. So each part now shows one number and one
+// plain sentence. The tables are still here, behind DETAILS: set it to true and the full panel is
+// back, unchanged. The rule above (model, runs, date beside every number) holds in that view; the
+// simple view leaves them out on purpose.
+const DETAILS: boolean = false
+
 type Props = { onClose: () => void }
 
 /** The rubric, in the words of the commands (QUESTIONS in server/judge.ts). */
@@ -44,7 +51,7 @@ export function ScoresPanel({ onClose }: Props) {
   return (
     <div className="settings-backdrop" onClick={onClose}>
       {/* Clicks inside the panel must not close it, so they stop here. */}
-      <section className="card settings usage scores" onClick={(e) => e.stopPropagation()} aria-label="Scores">
+      <section className={DETAILS ? "card settings usage scores" : "card settings usage scores simple"} onClick={(e) => e.stopPropagation()} aria-label="Scores">
         <div className="card-head">
           <h2>Score the answers</h2>
           <span className="usage-actions">
@@ -57,7 +64,10 @@ export function ScoresPanel({ onClose }: Props) {
         </p>
         {error && <p className="notice error">{error}</p>}
 
-        {saved && (
+        {/* ── Week 8, December 14: the simple view. One number and one sentence a part. ── */}
+        {saved && !DETAILS && <Simple scans={scans} comparisons={comparisons} summaries={summaries} judges={judges} />}
+
+        {saved && DETAILS && (
           <>
             <Part title="Read the scan" command="npm run score-scans" about="Twelve scanned forms, 46 boxes each, compared with the typed records. Scored by code." empty={scans.length === 0}>
               <Table head={['Measured by', 'Boxes that match', 'Missed: the paper', 'Missed: the model', 'Model', 'Runs', 'Date']}>
@@ -135,6 +145,74 @@ export function ScoresPanel({ onClose }: Props) {
     </div>
   )
 }
+
+// ── Week 8, December 14 ── the simple view.
+
+type Scored<K extends keyof Scores> = [string, NonNullable<Scores[K]>][]
+
+/** The simple view: for each part, one headline number and one plain sentence. */
+function Simple({ scans, comparisons, summaries, judges }: { scans: Scored<'scans'>; comparisons: Scored<'comparison'>; summaries: Scored<'summaries'>; judges: Scored<'judge'> }) {
+  const matched = (s: ScanScores) => fullRun(s.runs.map((r) => ({ part: r.matched, total: r.fields })))
+  const judge = judges[judges.length - 1]?.[1]
+  const compared = judge && judge.runs.every((r) => r.compared > 0) ? fullRun(judge.runs.map((r) => ({ part: r.same, total: r.compared }))) : null
+  return (
+    <>
+      <Plain title="Read the scan" empty={scans.length === 0} sentence="Boxes on the twelve scanned forms that the app read exactly as the typed record has them.">
+        <Headlines items={scans.map(([who, s]) => ({ label: who, ...matched(s) }))} />
+      </Plain>
+      <Plain title="Two versions, one thing changed" empty={comparisons.length === 0} sentence={`The same twelve scans read twice: by the app as it is, and with ${comparisons[0]?.[1].change ?? 'one thing changed'}.`}>
+        <Headlines items={comparisons.flatMap(([who, c]) => [
+          { label: comparisons.length > 1 ? `${who}: as it is` : 'As it is', ...matched(c.before) },
+          { label: comparisons.length > 1 ? `${who}: ${c.change}` : capital(c.change), ...matched(c.after) },
+        ])} />
+      </Plain>
+      <Plain title="Summarize intake" empty={summaries.length === 0} sentence="Summaries, of the twelve, that the judge said say only what the form says.">
+        <Headlines items={summaries.map(([who, s]) => ({ label: who, ...fullRun(s.runs.map((r) => ({ part: r.answers.supported.yes, total: r.summaries }))) }))} />
+      </Plain>
+      <Plain title="Can you trust the judge?" empty={judges.length === 0} sentence={compared
+        ? `Mistakes planted in summaries by hand that the judge caught; it gave the same answer as a person ${compared.part} times of ${compared.total}.`
+        : 'Mistakes planted in summaries by hand that the judge caught; it is not yet checked against a person.'}>
+        <Headlines items={judges.map(([who, s]) => ({ label: who, ...fullRun(s.runs.map((r) => ({ part: r.caught, total: r.planted }))) }))} />
+      </Plain>
+    </>
+  )
+}
+
+/** The run shown as the headline: the last one in which no call failed, so its total is the full one. */
+function fullRun(runs: { part: number; total: number }[]): { part: number; total: number } {
+  const total = Math.max(...runs.map((r) => r.total))
+  const full = runs.filter((r) => r.total === total)
+  return full[full.length - 1]
+}
+
+const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
+
+/** One part of the simple view: the title, the number, the sentence. */
+function Plain({ title, sentence, empty, children }: { title: string; sentence: string; empty: boolean; children: ReactNode }) {
+  return (
+    <div className="scores-part">
+      <h3>{title}</h3>
+      {empty ? <p className="notice">No results yet.</p> : children}
+      <p className="muted">{sentence}</p>
+    </div>
+  )
+}
+
+/** The headline numbers of one part: one for the course, and one for you once you have run the command. */
+function Headlines({ items }: { items: { label: string; part: number; total: number }[] }) {
+  return (
+    <div className="scores-headlines">
+      {items.map((i) => (
+        <div key={i.label} className="scores-headline">
+          {items.length > 1 && <span className="scores-label">{i.label}</span>}
+          <strong>{i.part} <span className="of">of {i.total}</span></strong>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ── end Week 8, December 14 ──
 
 /** One block: what was scored, how, and the command that does it again. */
 function Part({ title, command, about, empty, children }: { title: string; command: string; about: string; empty: boolean; children: ReactNode }) {

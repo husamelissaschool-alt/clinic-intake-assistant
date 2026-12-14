@@ -353,4 +353,11 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-part td small { display: block; color: var(--muted); }
 .scores-part td.wrap, .wrap-head th { white-space: normal; }
 .scores-part details summary { cursor: pointer; font-weight: 600; color: var(--blue-dark); padding: 4px 0; }
+/* The simple view (December 14): a narrower panel, one big number a part. */
+.settings.scores.simple { width: min(720px, 100%); }
+.scores-headlines { display: flex; flex-wrap: wrap; gap: 8px 40px; }
+.scores-headline { display: flex; flex-direction: column; gap: 2px; }
+.scores-headline strong { font-size: 32px; line-height: 1.1; letter-spacing: -0.01em; }
+.scores-headline .of { font-size: 16px; font-weight: 500; color: var(--muted); }
+.scores-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 /* ── end Week 8 ── */
