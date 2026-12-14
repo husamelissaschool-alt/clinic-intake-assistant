@@ -461,7 +461,11 @@ It could, in about sixty lines: every form row now carries an id made from its l
 reading field to its row (first_name, middle_initial and last_name are all *Name*), and the patient's name
 in the miss list is a button: the page closes the panel, selects the patient (today's visit, the one that was
 scanned), opens the Intake form tab, scrolls to the row and lights it yellow for three seconds (`openMiss`
-in `src/App.tsx`, `.lit` in the CSS). A name not on today's list gives a notice instead.
+in `src/App.tsx`, `.lit` in the CSS). A name not on today's list gives a notice instead. Last, Husam found the window small and everything
+black: the simple view is now 920 px wide with a CSS `resize: horizontal` handle at its bottom-right corner
+(the intro says so), the big numbers are the app's blue, the *What we did* and *What the number means*
+lead-ins the darker blue, and each explanation sits in a soft grey box under its number with a little
+more space between the parts. All of it is CSS in the Week 8 block of `src/styles.css`.
 
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`

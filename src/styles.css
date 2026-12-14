@@ -353,17 +353,20 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-part td small { display: block; color: var(--muted); }
 .scores-part td.wrap, .wrap-head th { white-space: normal; }
 .scores-part details summary { cursor: pointer; font-weight: 600; color: var(--blue-dark); padding: 4px 0; }
-/* The simple view (December 14): a narrower panel, one big number a part. */
-.settings.scores.simple { width: min(720px, 100%); }
+/* The simple view (December 14): one big number a part, in blue, the explanation set apart under it.
+   The window starts 920 px wide and has a handle at its bottom-right corner (CSS resize) to drag it wider or narrower. */
+.settings.scores.simple { width: min(920px, 100%); min-width: 420px; max-width: calc(100vw - 48px); resize: horizontal; overflow: auto; }
+.settings.scores.simple .scores-part { gap: 10px; padding: 18px 0 6px; }
+.settings.scores.simple .scores-part h3 { font-size: 17px; }
 .scores-headlines { display: flex; flex-wrap: wrap; gap: 8px 40px; }
 .scores-headline { display: flex; flex-direction: column; gap: 2px; }
-.scores-headline strong { font-size: 32px; line-height: 1.1; letter-spacing: -0.01em; }
+.scores-headline strong { font-size: 34px; line-height: 1.1; letter-spacing: -0.01em; color: var(--blue); }
 .scores-headline .of { font-size: 16px; font-weight: 500; color: var(--muted); }
-.scores-explain { display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; }
+.scores-explain { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; padding: 10px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line-soft); }
 .scores-explain p { margin: 0; }
-.scores-explain strong { color: var(--ink); }
+.scores-explain strong { color: var(--blue-dark); }
 .scores-misses summary { cursor: pointer; font-weight: 600; color: var(--blue-dark); padding: 4px 0; }
-.scores-misses > p { margin: 6px 0 8px; font-size: 14px; }
+.scores-misses > p { margin: 6px 0 8px; font-size: 14px; line-height: 1.5; }
 .scores-misses-list { height: 240px; min-height: 80px; max-height: 70vh; overflow: auto; resize: vertical; border: 1px solid var(--line); border-radius: 8px; }
 .scores-misses-list .usage-scroll { overflow: visible; }
 .scores-misses-list thead th { position: sticky; top: 0; background: var(--card); }

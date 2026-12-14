@@ -43,7 +43,8 @@ What Week 8 adds:
   `--compare model` do the same for the thinking level and the model. The change lasts for the run;
   Read the scan itself stays as it is.
 - **The Scores panel.** It shows the course's numbers, and yours beside them once you have run a
-  command. It starts nothing itself. Since December 14 it is the simple view: one number a part,
+  command. It starts nothing itself. Since December 14 it is the simple view, 920 px wide with a
+  corner handle to drag it wider or narrower: one number a part, in blue,
   from the last run in which no call failed, and under it, in plain words, what was done and what
   the number means; at the bottom, closed until opened, *Which boxes were wrong*, the misses of the
   last run in a list you can drag taller or shorter; a patient's name in it opens their form at that

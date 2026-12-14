@@ -68,7 +68,8 @@ export function ScoresPanel({ onClose, onOpenMiss }: Props) {
           <p className="muted">
             A report card for the app's AI, for the class, not for the nurse. We ran the app's features on twelve
             patients whose right answers we already know, and counted how often the AI got it right. The numbers
-            come from commands you run; this panel makes no model call.
+            come from commands you run; this panel makes no model call. Drag the corner at the bottom right to make
+            this window wider or narrower.
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
