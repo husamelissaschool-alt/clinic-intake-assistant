@@ -45,7 +45,8 @@ What Week 8 adds:
 - **The Scores panel.** It shows the course's numbers, and yours beside them once you have run a
   command. It starts nothing itself. Since December 14 it is the simple view: one number a part,
   from the last run in which no call failed, and under it, in plain words, what was done and what
-  the number means. The full tables, with the model, the
+  the number means; at the bottom, closed until opened, *Which boxes were wrong*, the misses of the
+  last run in a list you can drag taller or shorter. The full tables, with the model, the
   runs, the date, the paper's and the model's misses and every miss of the last run, are still in
   `src/features/scores/ScoresPanel.tsx` behind `DETAILS`; set it to `true` to see them.
 - **A failed call is not a wrong answer.** It is named, and left out of the score and of the total.

@@ -168,6 +168,7 @@ function Simple({ scans, comparisons, summaries, judges }: { scans: Scored<'scan
   const judge = judges[0]?.[1]
   const caught = judge && fullRun(judge.runs.map((r) => ({ part: r.caught, total: r.planted })))
   const compared = judge && judge.runs.every((r) => r.compared > 0) ? fullRun(judge.runs.map((r) => ({ part: r.same, total: r.compared }))) : null
+  const misses = scans[scans.length - 1]?.[1].misses ?? []
   const severity = pair?.change === 'severity as a fixed choice'
   const gained = pair ? pair.after.part - pair.before.part : 0
   return (
@@ -213,6 +214,26 @@ function Simple({ scans, comparisons, summaries, judges }: { scans: Scored<'scan
       )}>
         <Headlines items={judges.map(([who, s]) => ({ label: who, ...fullRun(s.runs.map((r) => ({ part: r.caught, total: r.planted }))) }))} />
       </Plain>
+      {/* The misses, one row each, from the last run of Read the scan (yours if you have run it, else the course's).
+          Closed until opened, and the open list has a height limit with a handle to drag, so it takes little room. */}
+      {misses.length > 0 && (
+        <div className="scores-part">
+          <details className="scores-misses">
+            <summary>Which boxes were wrong ({misses.length})</summary>
+            <p className="muted">Every box from the last run of Read the scan that did not match the typed record: the patient, the box, what the record says, what the AI read, and whose miss it is. Drag the bottom edge to make the list taller or shorter.</p>
+            <div className="scores-misses-list">
+              <Table head={['Patient', 'Box', 'The record says', 'Read as', 'Whose miss']}>
+                {misses.map((m) => (
+                  <tr key={m.patient + m.field}>
+                    <td>{m.patient}</td><td>{m.field.replaceAll('_', ' ')}</td><td className="wrap">{m.record}</td><td className="wrap">{m.read}</td>
+                    <td>{m.whose === 'paper' ? 'The paper' : 'The AI'}</td>
+                  </tr>
+                ))}
+              </Table>
+            </div>
+          </details>
+        </div>
+      )}
     </>
   )
 }

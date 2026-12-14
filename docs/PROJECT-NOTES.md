@@ -450,7 +450,14 @@ the first way; how many summaries said something the form does not say; that the
 what the planted mistakes were, and that it is not yet compared with a person. `DETAILS` still brings the
 full panel back; the sentences describe the course's numbers, a student's own stand beside them.
 
-Husam may still decide that Week 8 should not be about scoring at all, so both changes were kept small and
+Then, still December 14, Husam asked for the list of misses back, as its own section he can hide, show and
+resize so it takes little room. A third commit adds **Which boxes were wrong (20)** at the bottom of the
+simple view: a `<details>` closed by default, a plain sentence, and the miss table of the last run (yours
+if you have run it, else the course's) in a box 240 px tall with a drag handle (CSS `resize: vertical`,
+scrolling, a sticky header). The *Whose miss* column says *The paper* or *The AI*. The other `DETAILS`
+tables stay hidden.
+
+Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the
 tag and release.
