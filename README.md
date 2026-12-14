@@ -42,32 +42,35 @@ What Week 8 adds:
   scans twice: as the app does it, and with *How bad* as a fixed choice. `--compare thinking` and
   `--compare model` do the same for the thinking level and the model. The change lasts for the run;
   Read the scan itself stays as it is.
-- **The Scores panel.** It shows the course's numbers, and yours beside them once you have run a
-  command. Opening it starts nothing. Since December 14 its one button, **Run scoring again**, runs the
-  scan scoring once on the server, the same code as `npm run score-scans` (12 calls with your key, about
-  two minutes, `POST /api/score-scans`); the old numbers stay until it finishes, and stay if Google is
-  busy. The other two commands are still commands. The button has its own section under the intro, *Run scoring
-  again*, with an **Instructions** dropdown that picks
-  which version of the reading instructions the run uses: *Original* (the prompt the app uses,
-  `server/prompts/read-scan.txt`), *With an example form* (the same plus one filled-in sample form, the
-  walk-in Omar Haddad, and its correct copy, `read-scan-example.txt`) or *Say unclear* (the same plus:
-  write unclear instead of guessing, `read-scan-unclear.txt`). A small box in that section describes the picked version in one plain sentence and changes with the choice; the head of the window keeps only Close. The model stays the same. Each run is
-  saved with its version, and the panel shows the runs as labelled columns, this run, the previous run and
-  the course's original, each number captioned *boxes filled in correctly*, with the miss lists side by
-  side below, each labeled. Under *Read the scan* a collapsed *Graphs* block holds two plain SVG charts
-  drawn from the saved file (`src/features/scores/ScanGraphs.tsx`): the run history, one point for every
-  saved run of yours labeled with its instructions (the file keeps a `history` list, one point a save),
-  and the wrong boxes per field, this run beside the previous run and the course's original. The window
-  opens 1,240 px wide, has a drag corner at the bottom right with a 760 px minimum, and keeps the width
-  you drag it to in this browser; narrowed, the two miss lists stack. The nurse's own Read the scan button always uses the original. The prompt files
-  are read again for every call, so an edit to one counts on the next run without restarting the server. Since December 14 it is the simple view, 920 px wide with a
-  corner handle to drag it wider or narrower: one number a part, in blue,
-  from the last run in which no call failed, and under it two small boxes in plain words, *What we did* and *What the number
-  means*; at the bottom, closed until opened, *Which boxes were wrong*, the misses of the
-  last run in a list you can drag taller or shorter; a patient's name in it opens their form at that
-  row, lit for a moment (`src/features/scores/missTarget.ts` maps a reading field to a form row). The full tables, with the model, the
-  runs, the date, the paper's and the model's misses and every miss of the last run, are still in
-  `src/features/scores/ScoresPanel.tsx` behind `DETAILS`; set it to `true` to see them.
+- **The Scores panel.** For the class, not for the nurse. Since the night of December 14 it is five
+  steps, one shown at a time, with step buttons across the top and a short plain explanation at the top of
+  each (`src/features/scores/StepsView.tsx`); selecting and clicking only, no typing, and every number
+  from the saved results (`server/data/scores.json`, yours, and `server/evaluation/course-scores.json`,
+  the course's). **1 What we score**: 12 forms, 46 boxes a form, 552 boxes checked against the typed
+  records, the boxes the paper itself hides, the runs you have saved, as metric cards. **2 Baseline**: the
+  Original run (yours once you have one, the course's until then): boxes right, the percent, the wrong
+  boxes, and horizontal bars of wrong boxes per field with the dangerous fields (allergies, medicines, the
+  blood thinner, the birth date, pregnancy) in red; a button runs the Original yourself. **3 Change the
+  prompt**: a dropdown of the other versions (*Say unclear*, *With an example form*), one sentence on
+  what the version changes, the reading instructions with the lines that version adds highlighted in
+  green (`GET /api/read-versions` returns the texts), and one Run button for all twelve forms with a
+  progress bar that moves one step a form (`GET /api/score-scans/progress`). **4 Before and after**: score
+  cards for the Original and the chosen version with the change in green or red, side-by-side bars per
+  field, the run history line, and the lists of boxes the change fixed (green) and broke (red), a name in
+  them opening that patient's form at the row. **5 Judge**: the summary scores (the three questions), the
+  planted mistakes the judge caught, and how often the judge agrees with a person's own scores, a
+  placeholder until you have scored them. The versions: *Original* (`server/prompts/read-scan.txt`),
+  *With an example form* (plus the walk-in Omar Haddad's form and its correct copy, `read-scan-example.txt`),
+  *Say unclear* (plus: write unclear instead of guessing, `read-scan-unclear.txt`); the model stays the
+  same, the nurse's own Read the scan button always uses the Original, and the prompt files are read on
+  every call, so an edit counts on the next run without a restart. Running is `POST /api/score-scans`, the
+  same code as `npm run score-scans`, 12 calls with your key, about two minutes; the old numbers stay
+  until it finishes and stay if Google is busy. Your file keeps the last run, the one before it, a
+  `history` of one point a run for the line, and `byVersion`, the last full run under each version's
+  name, so step 4 can compare any two. The graphs are plain SVG in `src/features/scores/ScanGraphs.tsx`.
+  The window opens 1,240 px wide, has a drag corner at the bottom right with a 760 px minimum, and keeps
+  the width you drag it to in this browser. The full tables with the model, the runs and the date are
+  still in `src/features/scores/ScoresPanel.tsx` behind `DETAILS`; set it to `true` to see them.
 - **A failed call is not a wrong answer.** It is named, and left out of the score and of the total.
 
 ### The pattern of Week 8
@@ -632,6 +635,8 @@ The server has eighteen routes:
 | `POST /api/scans/:formId` | Week 6. Attaches a scan to a visit that exists: `{ type, data }`, the file as base64. Answers the stored name, or `400` with one sentence |
 | `POST /api/read-scan` | Week 7. Takes `{ type, data }`, the scan as base64. Answers `{ reading, marks, usage, seconds, attempts }`: `reading` is the patient's part of the form, `marks` names each box a person has to look at and says why. Saves nothing. Otherwise a plain sentence: `400` for a file that is not a scan or does not open, `502` when the answer had the wrong shape, and the same statuses as Summarize |
 | `GET /api/scores` | Week 8. The last saved results: `{ course, own }`, the numbers that came with the app and the ones from your own runs. No model call and no key |
+| `GET /api/read-versions` | Week 8 (December 14). The three versions of the reading instructions with their text, for step 3 of the Scores panel. No key, no model |
+| `GET /api/score-scans/progress` | Week 8 (December 14). Where a scoring run stands: `{ running, done, total, version }`, for the panel's progress bar |
 | `POST /api/score-scans` | Week 8 (December 14). The panel's Run scoring again: one run of the twelve scans with the saved key, the same code as `npm run score-scans`, saved the same way; answers with `{ course, own }` when done, about two minutes. 400 without a key, 409 while a run is going, 503 with the call's message when no form could be scored (nothing saved then). The body may carry `{ version }`: `original` (default), `example` or `unclear`, the three in `src/lib/readVersions.ts` |
 
 ## Test it

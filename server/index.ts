@@ -59,7 +59,8 @@ import { readScan } from './readScan.ts'
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
 import { readScores } from './scores.ts'
 import { scoreScansOnce } from './scoreScans.ts'
-import { isReadVersionKey } from '../src/lib/readVersions.ts'
+import { isReadVersionKey, READ_VERSIONS } from '../src/lib/readVersions.ts'
+import { readVersion } from './readScanVersions.ts'
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
@@ -406,7 +407,17 @@ app.get('/api/scores', (_req, res) => {
  * may name one of the three versions of the instructions (src/lib/readVersions.ts); the original is
  * the default, and the nurse's own Read the scan above never uses another.
  */
-let scoringNow = false
+/** Where the run stands, for the panel's progress bar: the form being read, out of twelve. */
+const scoring = { running: false, done: 0, total: 0, version: '' }
+app.get('/api/score-scans/progress', (_req, res) => {
+  res.json(scoring)
+})
+
+/** The three versions of the reading instructions with their text, so the panel can show what a version adds. No key, no model. */
+app.get('/api/read-versions', (_req, res) => {
+  res.json(READ_VERSIONS.map((v) => ({ ...v, prompt: readVersion(v.key).prompt })))
+})
+
 app.post('/api/score-scans', async (req, res) => {
   const apiKey = getGeminiKey()
   if (!apiKey) {
@@ -418,20 +429,20 @@ app.post('/api/score-scans', async (req, res) => {
     res.status(400).json({ error: 'Choose one of the three versions of the instructions.' })
     return
   }
-  if (scoringNow) {
+  if (scoring.running) {
     res.status(409).json({ error: 'A scoring run is already going. Wait for it to finish.' })
     return
   }
-  scoringNow = true
+  Object.assign(scoring, { running: true, done: 0, total: 12, version })
   try {
-    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line), { version })
+    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line), { version, progress: (done, total) => Object.assign(scoring, { done, total }) })
     if (!outcome.ok) {
       res.status(503).json({ error: outcome.message })
       return
     }
     res.json(readScores())
   } finally {
-    scoringNow = false
+    scoring.running = false
   }
 })
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────

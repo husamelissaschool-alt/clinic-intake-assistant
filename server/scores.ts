@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { toPatients } from '../src/lib/format.ts'
+import { readVersionName } from '../src/lib/readVersions.ts'
 import type { Patient, RunCost, Scores, RunPoint, ScanScores } from '../src/lib/types.ts'
 import type { CallLimits } from './callModel.ts'
 import { listPatients, openDatabase } from './db.ts'
@@ -101,8 +102,11 @@ export function withPrevious(old: Scores, part: Partial<Scores>): Scores {
   if (!part.scans) return { ...old, ...part }
   const previous = old.scans && !part.previousScans ? { previousScans: old.scans } : {}
   // The history line: every saved run as one point. A file from before the line gets its two saved runs as the first points.
-  const before = old.history ?? [old.previousScans, old.scans].filter((s): s is ScanScores => !!s).map(runPoint)
-  return { ...old, ...previous, history: [...before, runPoint(part.scans)].slice(-40), ...part }
+  const earlier = [old.previousScans, old.scans].filter((s): s is ScanScores => !!s)
+  const before = old.history ?? earlier.map(runPoint)
+  // The last full run under each version's name, so Before and after can compare any two, however many runs come between.
+  const byVersion = { ...(old.byVersion ?? Object.fromEntries(earlier.map((s) => [readVersionName(s.version), s]))), [readVersionName(part.scans.version)]: part.scans }
+  return { ...old, ...previous, history: [...before, runPoint(part.scans)].slice(-40), byVersion, ...part }
 }
 
 /** One run as a point on the history line: the run the headline shows (the last with the full total), its date and instructions. */

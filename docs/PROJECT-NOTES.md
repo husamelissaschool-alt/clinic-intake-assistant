@@ -519,6 +519,23 @@ is narrower than 1,100 px (a container query, so dragging the window narrower ne
 the width you drag it to is kept in `localStorage` under `scores-panel-width` and used the next time the
 window opens. 164 tests.
 
+Late that night Husam asked for the window to become a **step-by-step flow**, and it did
+(`src/features/scores/StepsView.tsx`, in place of the simple view; the DETAILS tables are untouched): five
+step buttons across the top, one panel at a time, each with a plain explanation box first. *What we score*
+(metric cards from the course's run: 12 forms, 46 boxes a form, 552 boxes, the paper's hidden boxes, the
+runs you have saved); *Baseline* (the Original run, yours or the course's until you have one: boxes right,
+percent, wrong boxes, horizontal bars per field with the dangerous fields red, and a button to run the
+Original yourself); *Change the prompt* (a dropdown of the other two versions, the version's sentence,
+the instructions with the added lines marked green from `GET /api/read-versions`, one Run button and a
+progress bar fed by `GET /api/score-scans/progress`, which `scoreScansOnce` advances one step a form
+through a new `progress` dep); *Before and after* (score cards for the Original and the chosen version
+with the change in green or red, two-run bars per field, the run history line, and the boxes the change
+fixed and broke as green and red lists with name links); *Judge* (the three summary questions, the planted
+mistakes caught, and agreement with a person's scores, a placeholder until someone has scored them). To
+compare any two versions however many runs come between, the own file now also keeps `byVersion`, the last
+full run under each version's name, written by `withPrevious` and seeded like `history`. Selecting and
+clicking only, no typing; the one control that calls the model is Run. No "report card" wording. 165 tests.
+
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the

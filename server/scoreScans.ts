@@ -97,7 +97,7 @@ function readerFor(apiKey: string, db: Db, { limits: changed, model, version }: 
 }
 
 /** What one run from the button needs from outside; the tests hand in stand-ins for the model, the pause and the file. `version` is the dropdown's pick. */
-export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: Partial<Scores>) => void; version?: ReadVersionKey }
+export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: Partial<Scores>) => void; version?: ReadVersionKey; progress?: (done: number, total: number) => void }
 
 /**
  * One run of the twelve scans, exactly as `npm run score-scans` does it, for the panel's button: read,
@@ -111,9 +111,11 @@ export async function scoreScansOnce(apiKey: string, db: Db, print: (line: strin
   const version = readVersion(deps.version ?? 'original')
   const readOne = deps.read ?? readerFor(apiKey, db, { model, version })
   let failure = ''
+  let done = 0
   const read = async (patient: Patient) => {
     const result = await readOne(patient)
     if (result.status !== 200) failure = String(result.body.error)
+    deps.progress?.(++done, patients.length) // the panel's progress bar, one step a form
     return result
   }
   print(`Read the scan, ${model}, ${version.name}, from the Scores panel`)

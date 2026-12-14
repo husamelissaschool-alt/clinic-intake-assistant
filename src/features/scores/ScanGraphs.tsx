@@ -53,7 +53,11 @@ export function RunHistory({ points, course }: { points: RunPoint[]; course?: { 
 export type MissSeries = { label: string; misses: ScanMiss[]; tone: 'this' | 'previous' | 'course' }
 
 /** Wrong boxes per field: one row a field, one bar a run. Fields are sorted by the first run, the most wrong first. */
-export function MissesByField({ series }: { series: MissSeries[] }) {
+/**
+ * `danger` names the fields where a wrong reading that looks right is dangerous; their labels are red, and with
+ * `dangerBars` their bars too (for a single run).
+ */
+export function MissesByField({ series, danger, dangerBars }: { series: MissSeries[]; danger?: (field: string) => boolean; dangerBars?: boolean }) {
   const counts = series.map((s) => {
     const c = new Map<string, number>()
     for (const m of s.misses) c.set(m.field, (c.get(m.field) ?? 0) + 1)
@@ -77,12 +81,12 @@ export function MissesByField({ series }: { series: MissSeries[] }) {
       ))}
       {fields.map((f, i) => (
         <g key={f} transform={`translate(0, ${legend + i * rowH})`}>
-          <text x={left - 8} y={(series.length * (bar + gap)) / 2 + 4} textAnchor="end" className="label">{f.replaceAll('_', ' ')}</text>
+          <text x={left - 8} y={(series.length * (bar + gap)) / 2 + 4} textAnchor="end" className={danger?.(f) ? 'label danger' : 'label'}>{f.replaceAll('_', ' ')}</text>
           {series.map((s, k) => {
             const v = counts[k].get(f) ?? 0
             return (
               <g key={s.label} transform={`translate(${left}, ${k * (bar + gap)})`}>
-                <rect width={v ? Math.max(2, w(v)) : 0} height={bar} className={`bar ${s.tone}`} />
+                <rect width={v ? Math.max(2, w(v)) : 0} height={bar} className={`bar ${dangerBars && danger?.(f) ? 'danger' : s.tone}`} />
                 {v > 0 && <text x={w(v) + 4} y={bar - 1} className="tick">{v}</text>}
               </g>
             )

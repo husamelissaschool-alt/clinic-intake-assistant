@@ -36,3 +36,22 @@ export async function runScoring(version: ReadVersionKey = 'original'): Promise<
   return (await response.json()) as SavedScores
 }
 // ── end Week 8, December 14
+
+/** One version of the reading instructions with its text, from GET /api/read-versions. */
+export type VersionText = { key: ReadVersionKey; name: string; about: string; prompt: string }
+
+/** The three versions and their prompt text, for the Change the prompt step. */
+export async function loadVersions(): Promise<VersionText[]> {
+  const response = await fetch('/api/read-versions')
+  if (!response.ok) throw new Error('Could not load the instructions.')
+  return (await response.json()) as VersionText[]
+}
+
+/** Where a scoring run stands, from GET /api/score-scans/progress: the form being read, out of twelve. */
+export type Progress = { running: boolean; done: number; total: number; version: string }
+
+export async function loadProgress(): Promise<Progress> {
+  const response = await fetch('/api/score-scans/progress')
+  if (!response.ok) throw new Error('Could not read the progress.')
+  return (await response.json()) as Progress
+}

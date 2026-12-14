@@ -47,3 +47,11 @@ test('the dropdown\'s pick is the version the run is saved under', async () => {
   assert.equal(outcome.ok, true)
   assert.equal(saved[0].scans!.version, 'Say unclear')
 })
+
+test('the progress callback is told after every form, so the panel\'s bar moves one step a form', async () => {
+  const steps: [number, number][] = []
+  await scoreScansOnce('key', openDatabase(':memory:'), quiet.print, { read: async (p) => answered(perfect(p)), wait: quiet.wait, save: () => {}, progress: (done, total) => steps.push([done, total]) })
+  assert.equal(steps.length, 12)
+  assert.deepEqual(steps[0], [1, 12])
+  assert.deepEqual(steps[11], [12, 12])
+})

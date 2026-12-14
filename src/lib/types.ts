@@ -188,6 +188,7 @@ export type RunPoint = { at: string; version?: string; matched: number; fields: 
 /**
  * `previousScans` (December 14): the scan run before the last one saved, so the panel can show the two side by side.
  * `history`: one point a saved scan run, in order, for the panel's run history line.
+ * `byVersion`: the last full run saved under each version's name, for the before-and-after step.
  */
-export type Scores = { scans?: ScanScores; comparison?: Comparison; summaries?: SummaryScores; judge?: JudgeScores; previousScans?: ScanScores; history?: RunPoint[] }
+export type Scores = { scans?: ScanScores; comparison?: Comparison; summaries?: SummaryScores; judge?: JudgeScores; previousScans?: ScanScores; history?: RunPoint[]; byVersion?: Record<string, ScanScores> }
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────

@@ -1,0 +1,311 @@
+// NEW IN WEEK 8 (December 14). This file did not exist before.
+//
+// The Scores window as five steps for the class: what we score, the baseline, change the prompt,
+// before and after, the judge. One step at a time, a short plain explanation at the top of each,
+// selecting and clicking only. Every number comes from the saved results (your own file and the
+// course's); the one control that calls the model is Run, in step 3 (and the Original's in step 2).
+import { useState } from 'react'
+import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
+import type { JudgeScores, RunPoint, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
+import { MissesByField, RunHistory } from './ScanGraphs'
+import type { Progress, SavedScores, VersionText } from './scores'
+
+export const STEPS = ['What we score', 'Baseline', 'Change the prompt', 'Before and after', 'Judge'] as const
+
+/** Fields where a wrong reading that looks right is dangerous: allergies, medicines, the blood thinner, the birth date, pregnancy. */
+export const DANGEROUS = new Set(['allergies', 'no_known_allergies', 'medications', 'no_medications', 'blood_thinner', 'date_of_birth', 'pregnancy'])
+const dangerous = (field: string) => DANGEROUS.has(field)
+
+type Miss = ScanMiss & { patient: string }
+type Props = {
+  saved: SavedScores
+  version: ReadVersionKey
+  setVersion: (v: ReadVersionKey) => void
+  running: boolean
+  progress: Progress | null
+  run: (version: ReadVersionKey) => void
+  noKey?: boolean
+  versions: VersionText[] | null
+  onOpenMiss?: (patient: string, field: string) => void
+}
+
+/** The run shown for a set: the last one with the full total. */
+const best = (s: ScanScores) => s.runs.reduce((b, r) => (r.fields >= b.fields ? r : b), s.runs[0])
+const pct = (part: number, total: number) => (total ? `${((100 * part) / total).toFixed(1)}%` : '')
+const key = (m: Miss) => `${m.patient}|${m.field}`
+const box = (field: string) => field.replaceAll('_', ' ')
+
+/** The last saved run of yours under each version's name. A file from before the list is read from its two saved runs. */
+function latestByVersion(own: Scores): Record<string, ScanScores> {
+  const fromRuns = Object.fromEntries([own.previousScans, own.scans].filter((s): s is ScanScores => !!s).map((s) => [readVersionName(s.version), s]))
+  return { ...fromRuns, ...own.byVersion }
+}
+
+export function StepsView({ saved, version, setVersion, running, progress, run, noKey, versions, onOpenMiss }: Props) {
+  const [step, setStep] = useState(0)
+  const own = latestByVersion(saved.own)
+  const course = saved.course.scans
+  const baseline = own.Original ?? course
+  const baselineWho = own.Original ? 'Your Original run' : "The course's Original run"
+  const chosenName = readVersionName(version)
+  const chosen = own[chosenName]
+  const points: RunPoint[] = saved.own.history ?? [saved.own.previousScans, saved.own.scans].filter((s): s is ScanScores => !!s).map((s) => ({ at: s.at, version: s.version, matched: best(s).matched, fields: best(s).fields }))
+  return (
+    <div className="steps">
+      <nav className="step-tabs" aria-label="Steps">
+        {STEPS.map((name, i) => (
+          <button key={name} type="button" className={i === step ? 'step-tab current' : 'step-tab'} onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}>
+            <span className="step-no">{i + 1}</span>{name}
+          </button>
+        ))}
+      </nav>
+      {step === 0 && <WhatWeScore course={course} baseline={baseline} runs={points.length} />}
+      {step === 1 && <Baseline run={baseline} who={baselineWho} yours={!!own.Original} running={running} noKey={noKey} onRun={() => run('original')} />}
+      {step === 2 && <ChangePrompt version={version} setVersion={setVersion} versions={versions} running={running} progress={progress} noKey={noKey} onRun={() => run(version)} />}
+      {step === 3 && <BeforeAfter baseline={baseline} baselineWho={baselineWho} chosen={chosen} chosenName={chosenName} points={points} course={course} onOpenMiss={onOpenMiss} />}
+      {step === 4 && <Judge course={saved.course} own={saved.own} />}
+      <p className="step-nav">
+        {step > 0 && <button type="button" className="link dark" onClick={() => setStep(step - 1)}>← {STEPS[step - 1]}</button>}
+        {step < STEPS.length - 1 && <button type="button" className="link dark" onClick={() => setStep(step + 1)}>{STEPS[step + 1]} →</button>}
+      </p>
+    </div>
+  )
+}
+
+/** The plain words at the top of every step. */
+function Explain({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="step-explain">
+      <strong>{title}</strong>
+      <p>{children}</p>
+    </div>
+  )
+}
+
+function Metric({ value, label, tone }: { value: string | number; label: string; tone?: 'up' | 'down' | 'danger' }) {
+  return (
+    <div className={tone ? `metric ${tone}` : 'metric'}>
+      <strong>{value}</strong>
+      <span>{label}</span>
+    </div>
+  )
+}
+
+// ── Step 1 ───────────────────────────────────────────────────────────────────────────────────────
+function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline?: ScanScores; runs: number }) {
+  const r = course && best(course)
+  const paper = baseline?.misses.filter((m) => m.whose === 'paper').length ?? 0
+  return (
+    <section className="step">
+      <Explain title="What we score">
+        Twelve scanned paper forms, from patients whose typed records the clinic already has. The app's AI reads each form into
+        46 boxes, and code checks every box against the typed record, the answer key. No person grades anything here, and no
+        box of a real patient is involved: the twelve are the sample patients. A few boxes no reader can get from the paper,
+        because the paper is cut off, blank, or written beside the box; those count against the paper, not the AI.
+      </Explain>
+      {r ? (
+        <div className="metric-cards">
+          <Metric value={r.forms} label="scanned forms" />
+          <Metric value={Math.round(r.fields / r.forms)} label="boxes a form" />
+          <Metric value={r.fields} label="boxes checked, each against the typed record" />
+          <Metric value={paper} label="boxes the paper itself hides" />
+          <Metric value={runs} label={runs === 1 ? 'run you have saved' : 'runs you have saved'} />
+        </div>
+      ) : <p className="notice">No saved results yet.</p>}
+    </section>
+  )
+}
+
+// ── Step 2 ───────────────────────────────────────────────────────────────────────────────────────
+function Baseline({ run, who, yours, running, noKey, onRun }: { run?: ScanScores; who: string; yours: boolean; running: boolean; noKey?: boolean; onRun: () => void }) {
+  const r = run && best(run)
+  return (
+    <section className="step">
+      <Explain title="Baseline: the Original instructions">
+        The instructions the app uses today, run on the twelve forms. Every change is compared with this run. The bars show
+        which boxes were wrong and how often; the fields in red are the dangerous ones, where a wrong reading that looks right
+        reaches the nurse's screen: allergies, medicines, the blood thinner, the birth date, pregnancy.
+      </Explain>
+      {r && run ? (
+        <>
+          <p className="muted step-who">{who}{!yours && ' is shown until you run the Original yourself.'}</p>
+          <div className="metric-cards">
+            <Metric value={r.matched} label={`boxes right, of ${r.fields}`} />
+            <Metric value={pct(r.matched, r.fields)} label="of the boxes" />
+            <Metric value={r.fields - r.matched} label={`boxes wrong: ${r.paper} the paper's, ${r.model} the AI's`} />
+          </div>
+          <MissesByField series={[{ label: `${who} · wrong boxes per field`, misses: run.misses, tone: 'this' }]} danger={dangerous} dangerBars />
+        </>
+      ) : <p className="notice">No Original run saved yet.</p>}
+      <p className="step-actions">
+        <button type="button" className="primary small" disabled={running || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
+          {running ? 'Scoring…' : yours ? 'Run the Original again' : 'Run the Original yourself'}
+        </button>
+        <span className="muted">12 calls with your key, about two minutes.</span>
+      </p>
+    </section>
+  )
+}
+
+// ── Step 3 ───────────────────────────────────────────────────────────────────────────────────────
+function ChangePrompt({ version, setVersion, versions, running, progress, noKey, onRun }: { version: ReadVersionKey; setVersion: (v: ReadVersionKey) => void; versions: VersionText[] | null; running: boolean; progress: Progress | null; noKey?: boolean; onRun: () => void }) {
+  const choices = READ_VERSIONS.filter((v) => v.key !== 'original')
+  const picked = versions?.find((v) => v.key === version)
+  const original = new Set((versions?.find((v) => v.key === 'original')?.prompt ?? '').split(/\r?\n/).map((l) => l.trim()))
+  const lines = picked?.prompt.split(/\r?\n/) ?? []
+  const done = progress?.done ?? 0
+  const total = progress?.total || 12
+  return (
+    <section className="step">
+      <Explain title="Change the prompt">
+        Pick a version of the reading instructions. The lines in green are what it adds to the Original; nothing else changes:
+        the same model, the same answer shape, the same checks. Run reads all twelve forms again with your key, 12 calls, about
+        two minutes, and the bar moves one step a form. The nurse's own Read the scan button keeps the Original.
+      </Explain>
+      <div className="scores-run-row">
+        <label className="scores-version">
+          Version
+          <select value={version} disabled={running} onChange={(e) => setVersion(e.target.value as ReadVersionKey)}>
+            {choices.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+          </select>
+        </label>
+        <button type="button" className="primary small" disabled={running || noKey || version === 'original'} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
+          {running ? 'Scoring…' : `Run all 12 forms with ${readVersionName(version)}`}
+        </button>
+      </div>
+      {picked && <p className="scores-version-about"><strong>{picked.name}</strong>: {picked.about}</p>}
+      {noKey && <p className="muted">Run needs a Gemini key. Add one in Settings first.</p>}
+      {running && (
+        <div className="run-progress">
+          <progress value={done} max={total} />
+          <span>{done === 0 ? 'Starting…' : `Form ${done} of ${total} read`}{progress?.version && progress.version !== version ? ` (${readVersionName(progress.version)})` : ''}</span>
+        </div>
+      )}
+      {versions ? (
+        <pre className="prompt-text" aria-label="The reading instructions, additions in green">
+          {lines.map((l, i) => (original.has(l.trim()) || l.trim() === '' ? `${l}\n` : <mark key={i} className="added">{l}{'\n'}</mark>))}
+        </pre>
+      ) : <p className="muted">Loading the instructions…</p>}
+    </section>
+  )
+}
+
+// ── Step 4 ───────────────────────────────────────────────────────────────────────────────────────
+function BeforeAfter({ baseline, baselineWho, chosen, chosenName, points, course, onOpenMiss }: { baseline?: ScanScores; baselineWho: string; chosen?: ScanScores; chosenName: string; points: RunPoint[]; course?: ScanScores; onOpenMiss?: (patient: string, field: string) => void }) {
+  const b = baseline && best(baseline)
+  const c = chosen && best(chosen)
+  const delta = b && c ? c.matched - b.matched : 0
+  const before = new Map((baseline?.misses ?? []).map((m) => [key(m), m]))
+  const after = new Map((chosen?.misses ?? []).map((m) => [key(m), m]))
+  const fixed = [...before.values()].filter((m) => !after.has(key(m)))
+  const broke = [...after.values()].filter((m) => !before.has(key(m)))
+  const cr = course && best(course)
+  return (
+    <section className="step">
+      <Explain title="Before and after">
+        The Original beside the version you picked in step 3, on the same twelve forms. Green is better, red is worse. The
+        bars show the wrong boxes per field for both; the line is every run you have saved; the lists at the bottom are the
+        boxes the change fixed and the boxes it broke. A number that did not move can still hide a change in which boxes
+        were wrong.
+      </Explain>
+      {b && baseline ? (
+        <>
+          <div className="score-cards">
+            <div className="score-card">
+              <span className="scores-label">{baselineWho}</span>
+              <strong>{b.matched} <span className="of">of {b.fields}</span></strong>
+              <span className="unit">boxes right · {pct(b.matched, b.fields)}</span>
+            </div>
+            <div className="score-card">
+              <span className="scores-label">Your run · {chosenName}</span>
+              {c ? (
+                <>
+                  <strong>{c.matched} <span className="of">of {c.fields}</span></strong>
+                  <span className="unit">boxes right · {pct(c.matched, c.fields)}</span>
+                  <span className={delta > 0 ? 'delta up' : delta < 0 ? 'delta down' : 'delta flat'}>{delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : 'no change'}{delta !== 0 && ` boxes`}</span>
+                </>
+              ) : <span className="unit">Not run yet. Go to step 3 and press Run.</span>}
+            </div>
+          </div>
+          {chosen && (
+            <MissesByField
+              series={[{ label: `${baselineWho}`, misses: baseline.misses, tone: 'previous' }, { label: `Your run · ${chosenName}`, misses: chosen.misses, tone: 'this' }]}
+              danger={dangerous}
+            />
+          )}
+          {points.length > 0 && (
+            <>
+              <p className="scores-graph-title">Boxes right, every run you have saved; the dotted line is the course's Original.</p>
+              <RunHistory points={points} course={cr && { part: cr.matched, total: cr.fields }} />
+            </>
+          )}
+          {chosen && (
+            <div className="miss-lists">
+              <MissList title={`Fixed by ${chosenName}`} tone="fixed" misses={fixed} column="The Original read" read={(m) => m.read} onOpenMiss={onOpenMiss} />
+              <MissList title={`Broken by ${chosenName}`} tone="broke" misses={broke} column={`${chosenName} read`} read={(m) => m.read} onOpenMiss={onOpenMiss} />
+            </div>
+          )}
+        </>
+      ) : <p className="notice">No Original run saved yet.</p>}
+    </section>
+  )
+}
+
+function MissList({ title, tone, misses, column, read, onOpenMiss }: { title: string; tone: 'fixed' | 'broke'; misses: Miss[]; column: string; read: (m: Miss) => string; onOpenMiss?: (patient: string, field: string) => void }) {
+  return (
+    <div className={`miss-list ${tone}`}>
+      <h4>{title} ({misses.length})</h4>
+      {misses.length === 0 ? <p className="muted">None.</p> : (
+        <div className="usage-scroll step-list">
+          <table className="usage-table">
+            <thead><tr><th>Patient</th><th>Box</th><th>The record says</th><th>{column}</th></tr></thead>
+            <tbody>
+              {misses.map((m) => (
+                <tr key={key(m)}>
+                  <td>{onOpenMiss ? <button type="button" className="link" onClick={() => onOpenMiss(m.patient, m.field)}>{m.patient}</button> : m.patient}</td>
+                  <td className={dangerous(m.field) ? 'danger-box' : undefined}>{box(m.field)}</td>
+                  <td className="wrap">{m.record}</td><td className="wrap">{read(m)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Step 5 ───────────────────────────────────────────────────────────────────────────────────────
+function Judge({ course, own }: { course: Scores; own: Scores }) {
+  const sets: [string, SummaryScores | undefined, JudgeScores | undefined][] = [['The course', course.summaries, course.judge], ['You', own.summaries, own.judge]]
+  const shown = sets.filter(([, s, j]) => s || j)
+  const lastRun = <T,>(runs: T[]) => runs[runs.length - 1]
+  return (
+    <section className="step">
+      <Explain title="Judge">
+        The app writes a four-line summary of each intake form. A second AI, the judge, reads each summary beside its form and
+        answers three yes-or-no questions. Then the judge itself is checked two ways: with mistakes we planted in real
+        summaries by hand, and, once you have scored summaries yourself, by how often the judge agrees with you.
+      </Explain>
+      {shown.length === 0 && <p className="notice">No summary or judge results saved yet. The commands are npm run score-summaries and npm run check-judge.</p>}
+      {shown.map(([who, s, j]) => {
+        const sr = s && lastRun(s.runs)
+        const jr = j && lastRun(j.runs)
+        return (
+          <div key={who} className="judge-set">
+            <h4>{who}</h4>
+            <div className="metric-cards">
+              {sr && <Metric value={`${sr.answers.supported.yes} of ${sr.summaries}`} label="summaries that say only what the form says" />}
+              {sr && <Metric value={`${sr.answers.complete.yes} of ${sr.summaries}`} label="summaries that leave out nothing important" />}
+              {sr && <Metric value={`${sr.answers.no_advice.yes} of ${sr.summaries}`} label="summaries with no advice or diagnosis" />}
+              {jr && <Metric value={`${jr.caught} of ${jr.planted}`} label="planted mistakes the judge caught" />}
+              {jr && (jr.compared > 0
+                ? <Metric value={`${jr.same} of ${jr.compared}`} label="answers where the judge agreed with the person" />
+                : <Metric value="—" label="agreement with your own scores: not scored by you yet" />)}
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
