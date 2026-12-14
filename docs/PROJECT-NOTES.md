@@ -439,7 +439,18 @@ to `true` brings the full panel back unchanged. The panel is narrower in the sim
 Nothing else changed: no command, no server file, no prompt, no test (155 pass), and the demo notes'
 seven steps still describe the full view (steps 1 and 3 need `DETAILS` on).
 
-Husam may still decide that Week 8 should not be about scoring at all, so this change was kept small and
+Later the same day Husam looked at the simple view and still could not tell what he was looking at: he
+asked for more description of what had happened and what the numbers are about. A second commit adds
+it, still inside the simple view: an intro that calls the panel a report card for the app's AI, run on
+twelve patients whose right answers are known, and under each headline two short paragraphs, *What we
+did* and *What the number means*, in plain words (no "rubric", "runs" or "fixed choice" unexplained),
+with the numbers computed from the saved results: how many misses a nurse would still have to check and
+how many of them are the paper's; how many more boxes the changed version got right and why the app keeps
+the first way; how many summaries said something the form does not say; that the judge is an AI too,
+what the planted mistakes were, and that it is not yet compared with a person. `DETAILS` still brings the
+full panel back; the sentences describe the course's numbers, a student's own stand beside them.
+
+Husam may still decide that Week 8 should not be about scoring at all, so both changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the
 tag and release.

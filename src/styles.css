@@ -359,5 +359,8 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-headline { display: flex; flex-direction: column; gap: 2px; }
 .scores-headline strong { font-size: 32px; line-height: 1.1; letter-spacing: -0.01em; }
 .scores-headline .of { font-size: 16px; font-weight: 500; color: var(--muted); }
+.scores-explain { display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.45; }
+.scores-explain p { margin: 0; }
+.scores-explain strong { color: var(--ink); }
 .scores-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 /* ── end Week 8 ── */

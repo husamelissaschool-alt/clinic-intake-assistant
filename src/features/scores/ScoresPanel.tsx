@@ -59,9 +59,17 @@ export function ScoresPanel({ onClose }: Props) {
             <button type="button" className="link dark" onClick={onClose}>Close</button>
           </span>
         </div>
-        <p className="muted">
-          For the class, not for the nurse. These numbers come from commands you run. This panel makes no model call.
-        </p>
+        {DETAILS ? (
+          <p className="muted">
+            For the class, not for the nurse. These numbers come from commands you run. This panel makes no model call.
+          </p>
+        ) : (
+          <p className="muted">
+            A report card for the app's AI, for the class, not for the nurse. We ran the app's features on twelve
+            patients whose right answers we already know, and counted how often the AI got it right. The numbers
+            come from commands you run; this panel makes no model call.
+          </p>
+        )}
         {error && <p className="notice error">{error}</p>}
 
         {/* ── Week 8, December 14: the simple view. One number and one sentence a part. ── */}
@@ -150,28 +158,59 @@ export function ScoresPanel({ onClose }: Props) {
 
 type Scored<K extends keyof Scores> = [string, NonNullable<Scores[K]>][]
 
-/** The simple view: for each part, one headline number and one plain sentence. */
+/** The simple view: for each part, one headline number and a few plain sentences on what was done and what it means. */
 function Simple({ scans, comparisons, summaries, judges }: { scans: Scored<'scans'>; comparisons: Scored<'comparison'>; summaries: Scored<'summaries'>; judges: Scored<'judge'> }) {
-  const matched = (s: ScanScores) => fullRun(s.runs.map((r) => ({ part: r.matched, total: r.fields })))
-  const judge = judges[judges.length - 1]?.[1]
+  const matched = (s: ScanScores) => fullRun(s.runs.map((r) => ({ part: r.matched, total: r.fields, paper: r.paper, model: r.model })))
+  // The sentences describe the course's numbers, the first entry; a student's own stand beside them in the headline.
+  const scan = scans[0] && matched(scans[0][1])
+  const pair = comparisons[0] && { change: comparisons[0][1].change, before: matched(comparisons[0][1].before), after: matched(comparisons[0][1].after) }
+  const summary = summaries[0] && fullRun(summaries[0][1].runs.map((r) => ({ part: r.answers.supported.yes, total: r.summaries })))
+  const judge = judges[0]?.[1]
+  const caught = judge && fullRun(judge.runs.map((r) => ({ part: r.caught, total: r.planted })))
   const compared = judge && judge.runs.every((r) => r.compared > 0) ? fullRun(judge.runs.map((r) => ({ part: r.same, total: r.compared }))) : null
+  const severity = pair?.change === 'severity as a fixed choice'
+  const gained = pair ? pair.after.part - pair.before.part : 0
   return (
     <>
-      <Plain title="Read the scan" empty={scans.length === 0} sentence="Boxes on the twelve scanned forms that the app read exactly as the typed record has them.">
+      <Plain title="Read the scan" empty={!scan} explain={scan && (
+        <>
+          <p><strong>What we did.</strong> The app's AI read each of the twelve scanned paper forms, and code compared every box it filled in with the typed record, 46 boxes a form.</p>
+          <p><strong>What the number means.</strong> {scan.part} boxes came out exactly as the record has them. The other {scan.total - scan.part} are what a nurse would still have to check: {scan.paper} because the paper itself is cut off or left blank, {scan.model} because the AI misread it.</p>
+        </>
+      )}>
         <Headlines items={scans.map(([who, s]) => ({ label: who, ...matched(s) }))} />
       </Plain>
-      <Plain title="Two versions, one thing changed" empty={comparisons.length === 0} sentence={`The same twelve scans read twice: by the app as it is, and with ${comparisons[0]?.[1].change ?? 'one thing changed'}.`}>
+      <Plain title="Two versions, one thing changed" empty={!pair} explain={pair && (
+        <>
+          <p><strong>What we did.</strong> We changed one thing in how the AI reads the form and ran the same twelve scans again. {severity
+            ? 'As the app is, the AI copies how bad an allergy is in the words on the paper; in the changed version it must pick one of three words, mild, moderate or severe.'
+            : `The changed version: ${pair.change}.`}</p>
+          <p><strong>What the numbers mean.</strong> {gained > 0 ? `The changed version got ${gained} more boxes right.` : gained < 0 ? `The changed version got ${-gained} fewer boxes right.` : 'Both versions got the same number of boxes right.'}{severity && ' The app keeps the first way, because the fixed list hides it when a word on the paper is cut off, and the nurse should see that.'}</p>
+        </>
+      )}>
         <Headlines items={comparisons.flatMap(([who, c]) => [
           { label: comparisons.length > 1 ? `${who}: as it is` : 'As it is', ...matched(c.before) },
           { label: comparisons.length > 1 ? `${who}: ${c.change}` : capital(c.change), ...matched(c.after) },
         ])} />
       </Plain>
-      <Plain title="Summarize intake" empty={summaries.length === 0} sentence="Summaries, of the twelve, that the judge said say only what the form says.">
+      <Plain title="Summarize intake" empty={!summary} explain={summary && (
+        <>
+          <p><strong>What we did.</strong> The app wrote a four-line summary of each of the twelve intake forms, as it does for the nurse. A second AI, the judge, read each summary beside its form and answered one yes or no question: does the summary say only what the form says?</p>
+          <p><strong>What the number means.</strong> {summary.part} of the {summary.total} summaries got a yes. {summary.total - summary.part === 0
+            ? 'None of them said anything the form does not say.'
+            : `The other ${summary.total - summary.part} said something the form does not say, which is the mistake a nurse would least expect a summary to make.`}</p>
+        </>
+      )}>
         <Headlines items={summaries.map(([who, s]) => ({ label: who, ...fullRun(s.runs.map((r) => ({ part: r.answers.supported.yes, total: r.summaries }))) }))} />
       </Plain>
-      <Plain title="Can you trust the judge?" empty={judges.length === 0} sentence={compared
-        ? `Mistakes planted in summaries by hand that the judge caught; it gave the same answer as a person ${compared.part} times of ${compared.total}.`
-        : 'Mistakes planted in summaries by hand that the judge caught; it is not yet checked against a person.'}>
+      <Plain title="Can you trust the judge?" empty={!caught} explain={caught && (
+        <>
+          <p><strong>What we did.</strong> The judge is an AI too, so we tested it. We took real summaries, put {caught.total} mistakes into them by hand, such as an allergy taken out, a dose of 5 mg turned into 50 and a piece of advice added, and asked the judge to check them.</p>
+          <p><strong>What the number means.</strong> It caught {caught.part} of the {caught.total}. {compared
+            ? `It also gave the same answer as a person on ${compared.part} of ${compared.total} answers.`
+            : 'It has not yet been compared with a person\'s answers on real summaries, so take the number as a first sign, not proof.'}</p>
+        </>
+      )}>
         <Headlines items={judges.map(([who, s]) => ({ label: who, ...fullRun(s.runs.map((r) => ({ part: r.caught, total: r.planted }))) }))} />
       </Plain>
     </>
@@ -179,7 +218,7 @@ function Simple({ scans, comparisons, summaries, judges }: { scans: Scored<'scan
 }
 
 /** The run shown as the headline: the last one in which no call failed, so its total is the full one. */
-function fullRun(runs: { part: number; total: number }[]): { part: number; total: number } {
+function fullRun<R extends { total: number }>(runs: R[]): R {
   const total = Math.max(...runs.map((r) => r.total))
   const full = runs.filter((r) => r.total === total)
   return full[full.length - 1]
@@ -187,13 +226,13 @@ function fullRun(runs: { part: number; total: number }[]): { part: number; total
 
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
-/** One part of the simple view: the title, the number, the sentence. */
-function Plain({ title, sentence, empty, children }: { title: string; sentence: string; empty: boolean; children: ReactNode }) {
+/** One part of the simple view: the title, the number, then what was done and what the number means. */
+function Plain({ title, explain, empty, children }: { title: string; explain: ReactNode; empty: boolean; children: ReactNode }) {
   return (
     <div className="scores-part">
       <h3>{title}</h3>
       {empty ? <p className="notice">No results yet.</p> : children}
-      <p className="muted">{sentence}</p>
+      <div className="scores-explain muted">{explain}</div>
     </div>
   )
 }
