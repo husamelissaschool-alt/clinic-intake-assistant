@@ -177,18 +177,18 @@ function Simple({ scans, comparisons, summaries, judges, onOpenMiss }: { scans: 
     <>
       <Plain title="Read the scan" empty={!scan} explain={scan && (
         <>
-          <p><strong>What we did.</strong> The app's AI read each of the twelve scanned paper forms, and code compared every box it filled in with the typed record, 46 boxes a form.</p>
-          <p><strong>What the number means.</strong> {scan.part} boxes came out exactly as the record has them. The other {scan.total - scan.part} are what a nurse would still have to check: {scan.paper} because the paper itself is cut off or left blank, {scan.model} because the AI misread it.</p>
+          <p><strong>What we did</strong>The app's AI read each of the twelve scanned paper forms, and code compared every box it filled in with the typed record, 46 boxes a form.</p>
+          <p><strong>What the number means</strong>{scan.part} boxes came out exactly as the record has them. The other {scan.total - scan.part} are what a nurse would still have to check: {scan.paper} because the paper itself is cut off or left blank, {scan.model} because the AI misread it.</p>
         </>
       )}>
         <Headlines items={scans.map(([who, s]) => ({ label: who, ...matched(s) }))} />
       </Plain>
       <Plain title="Two versions, one thing changed" empty={!pair} explain={pair && (
         <>
-          <p><strong>What we did.</strong> We changed one thing in how the AI reads the form and ran the same twelve scans again. {severity
+          <p><strong>What we did</strong>We changed one thing in how the AI reads the form and ran the same twelve scans again. {severity
             ? 'As the app is, the AI copies how bad an allergy is in the words on the paper; in the changed version it must pick one of three words, mild, moderate or severe.'
             : `The changed version: ${pair.change}.`}</p>
-          <p><strong>What the numbers mean.</strong> {gained > 0 ? `The changed version got ${gained} more boxes right.` : gained < 0 ? `The changed version got ${-gained} fewer boxes right.` : 'Both versions got the same number of boxes right.'}{severity && ' The app keeps the first way, because the fixed list hides it when a word on the paper is cut off, and the nurse should see that.'}</p>
+          <p><strong>What the numbers mean</strong>{gained > 0 ? `The changed version got ${gained} more boxes right.` : gained < 0 ? `The changed version got ${-gained} fewer boxes right.` : 'Both versions got the same number of boxes right.'}{severity && ' The app keeps the first way, because the fixed list hides it when a word on the paper is cut off, and the nurse should see that.'}</p>
         </>
       )}>
         <Headlines items={comparisons.flatMap(([who, c]) => [
@@ -198,8 +198,8 @@ function Simple({ scans, comparisons, summaries, judges, onOpenMiss }: { scans: 
       </Plain>
       <Plain title="Summarize intake" empty={!summary} explain={summary && (
         <>
-          <p><strong>What we did.</strong> The app wrote a four-line summary of each of the twelve intake forms, as it does for the nurse. A second AI, the judge, read each summary beside its form and answered one yes or no question: does the summary say only what the form says?</p>
-          <p><strong>What the number means.</strong> {summary.part} of the {summary.total} summaries got a yes. {summary.total - summary.part === 0
+          <p><strong>What we did</strong>The app wrote a four-line summary of each of the twelve intake forms, as it does for the nurse. A second AI, the judge, read each summary beside its form and answered one yes or no question: does the summary say only what the form says?</p>
+          <p><strong>What the number means</strong>{summary.part} of the {summary.total} summaries got a yes. {summary.total - summary.part === 0
             ? 'None of them said anything the form does not say.'
             : `The other ${summary.total - summary.part} said something the form does not say, which is the mistake a nurse would least expect a summary to make.`}</p>
         </>
@@ -208,8 +208,8 @@ function Simple({ scans, comparisons, summaries, judges, onOpenMiss }: { scans: 
       </Plain>
       <Plain title="Can you trust the judge?" empty={!caught} explain={caught && (
         <>
-          <p><strong>What we did.</strong> The judge is an AI too, so we tested it. We took real summaries, put {caught.total} mistakes into them by hand, such as an allergy taken out, a dose of 5 mg turned into 50 and a piece of advice added, and asked the judge to check them.</p>
-          <p><strong>What the number means.</strong> It caught {caught.part} of the {caught.total}. {compared
+          <p><strong>What we did</strong>The judge is an AI too, so we tested it. We took real summaries, put {caught.total} mistakes into them by hand, such as an allergy taken out, a dose of 5 mg turned into 50 and a piece of advice added, and asked the judge to check them.</p>
+          <p><strong>What the number means</strong>It caught {caught.part} of the {caught.total}. {compared
             ? `It also gave the same answer as a person on ${compared.part} of ${compared.total} answers.`
             : 'It has not yet been compared with a person\'s answers on real summaries, so take the number as a first sign, not proof.'}</p>
         </>
@@ -250,7 +250,7 @@ function fullRun<R extends { total: number }>(runs: R[]): R {
 
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
 
-/** One part of the simple view: the title, the number, then what was done and what the number means. */
+/** One part of the simple view: the title, the number, then two boxes: what was done, and what the number means. */
 function Plain({ title, explain, empty, children }: { title: string; explain: ReactNode; empty: boolean; children: ReactNode }) {
   return (
     <div className="scores-part">

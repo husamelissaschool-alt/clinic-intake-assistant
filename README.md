@@ -45,8 +45,8 @@ What Week 8 adds:
 - **The Scores panel.** It shows the course's numbers, and yours beside them once you have run a
   command. It starts nothing itself. Since December 14 it is the simple view, 920 px wide with a
   corner handle to drag it wider or narrower: one number a part, in blue,
-  from the last run in which no call failed, and under it, in plain words, what was done and what
-  the number means; at the bottom, closed until opened, *Which boxes were wrong*, the misses of the
+  from the last run in which no call failed, and under it two small boxes in plain words, *What we did* and *What the number
+  means*; at the bottom, closed until opened, *Which boxes were wrong*, the misses of the
   last run in a list you can drag taller or shorter; a patient's name in it opens their form at that
   row, lit for a moment (`src/features/scores/missTarget.ts` maps a reading field to a form row). The full tables, with the model, the
   runs, the date, the paper's and the model's misses and every miss of the last run, are still in

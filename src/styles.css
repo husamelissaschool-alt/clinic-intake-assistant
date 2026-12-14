@@ -362,9 +362,11 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-headline { display: flex; flex-direction: column; gap: 2px; }
 .scores-headline strong { font-size: 34px; line-height: 1.1; letter-spacing: -0.01em; color: var(--blue); }
 .scores-headline .of { font-size: 16px; font-weight: 500; color: var(--muted); }
-.scores-explain { display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; padding: 10px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line-soft); }
-.scores-explain p { margin: 0; }
-.scores-explain strong { color: var(--blue-dark); }
+/* Two boxes under each number, side by side when there is room: What we did, What the number means. */
+.scores-explain { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px; line-height: 1.5; }
+.scores-explain p { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line-soft); }
+.scores-explain strong { display: block; margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--blue-dark); }
+@media (max-width: 720px) { .scores-explain { grid-template-columns: 1fr; } }
 .scores-misses summary { cursor: pointer; font-weight: 600; color: var(--blue-dark); padding: 4px 0; }
 .scores-misses > p { margin: 6px 0 8px; font-size: 14px; line-height: 1.5; }
 .scores-misses-list { height: 240px; min-height: 80px; max-height: 70vh; overflow: auto; resize: vertical; border: 1px solid var(--line); border-radius: 8px; }

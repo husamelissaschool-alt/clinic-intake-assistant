@@ -464,8 +464,9 @@ scanned), opens the Intake form tab, scrolls to the row and lights it yellow for
 in `src/App.tsx`, `.lit` in the CSS). A name not on today's list gives a notice instead. Last, Husam found the window small and everything
 black: the simple view is now 920 px wide with a CSS `resize: horizontal` handle at its bottom-right corner
 (the intro says so), the big numbers are the app's blue, the *What we did* and *What the number means*
-lead-ins the darker blue, and each explanation sits in a soft grey box under its number with a little
-more space between the parts. All of it is CSS in the Week 8 block of `src/styles.css`.
+lead-ins the darker blue, and each explanation sits under its number as two soft grey boxes side by side, *What we did* and
+*What the number means*, each with its own small heading (Husam asked for two bubbles, not one), with a
+little more space between the parts. All of it is CSS in the Week 8 block of `src/styles.css`.
 
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
