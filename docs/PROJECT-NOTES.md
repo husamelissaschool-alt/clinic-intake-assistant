@@ -495,7 +495,9 @@ whichever way either was run, so the panel shows *This run · Say unclear* besid
 in the headline and two labeled miss lists side by side. The prompt files are read for every call now, not
 once and kept, so an edit counts on the next run without a restart. Five tests in
 `server/tests/readScanVersions.test.ts`, one of them checking the example the way a reading is checked
-(it must fit the schema and leave no marks). 163 tests in all.
+(it must fit the schema and leave no marks). 163 tests in all. Then, at Husam's request, a plain one-line
+description of each version (`about` in `src/lib/readVersions.ts`) shows under the panel's intro, all three at
+once with the picked one in blue, so students can tell what each changes without opening the files.
 
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`

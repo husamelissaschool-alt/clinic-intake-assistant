@@ -96,6 +96,11 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
+        <p className="scores-versions muted">
+          {READ_VERSIONS.map((v) => (
+            <span key={v.key} className={v.key === version ? 'picked' : undefined}><strong>{v.name}</strong>: {v.about}</span>
+          ))}
+        </p>
         {running && <p className="notice">Scoring… the app is reading the twelve scans again with the {readVersionName(version)} instructions and your key, 12 calls to Google, about two minutes. The numbers below are the last saved ones until it finishes.</p>}
         {noKey && !running && <p className="muted">Run scoring again needs a Gemini key. Add one in Settings first.</p>}
 

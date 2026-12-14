@@ -4,9 +4,9 @@
 // page and the server share this list, so the dropdown and the route name the same three things.
 // The instructions themselves are text files in server/prompts/ (see server/readScanVersions.ts).
 export const READ_VERSIONS = [
-  { key: 'original', name: 'Original' },
-  { key: 'example', name: 'With an example form' },
-  { key: 'unclear', name: 'Say unclear' },
+  { key: 'original', name: 'Original', about: 'the instructions the app uses today.' },
+  { key: 'example', name: 'With an example form', about: 'adds one filled-in form and its correct answers, so Gemini sees what good output looks like.' },
+  { key: 'unclear', name: 'Say unclear', about: 'tells Gemini to write unclear in a box it cannot read, instead of guessing.' },
 ] as const
 
 export type ReadVersionKey = (typeof READ_VERSIONS)[number]['key']

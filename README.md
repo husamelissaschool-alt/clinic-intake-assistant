@@ -50,7 +50,7 @@ What Week 8 adds:
   which version of the reading instructions the run uses: *Original* (the prompt the app uses,
   `server/prompts/read-scan.txt`), *With an example form* (the same plus one filled-in sample form, the
   walk-in Omar Haddad, and its correct copy, `read-scan-example.txt`) or *Say unclear* (the same plus:
-  write unclear instead of guessing, `read-scan-unclear.txt`). The model stays the same. Each run is
+  write unclear instead of guessing, `read-scan-unclear.txt`). A line under the intro describes all three in plain words, the picked one in blue. The model stays the same. Each run is
   saved with its version, and the panel shows this run beside the previous one, numbers and miss lists
   both, each labeled. The nurse's own Read the scan button always uses the original. The prompt files
   are read again for every call, so an edit to one counts on the next run without restarting the server. Since December 14 it is the simple view, 920 px wide with a

@@ -21,6 +21,7 @@ const lines = (text: string) => text.replaceAll('\r\n', '\n')
 
 test('the three versions are the original instructions plus one addition each', () => {
   assert.deepEqual(READ_VERSIONS.map((v) => v.key), ['original', 'example', 'unclear'])
+  for (const v of READ_VERSIONS) assert.ok(v.about.length > 20 && v.about.endsWith('.'), `${v.name} has a plain description for the panel`)
   assert.equal(readVersion('original').prompt, original)
   for (const key of ['example', 'unclear'] as const) {
     const v = readVersion(key)
