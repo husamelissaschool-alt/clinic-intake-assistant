@@ -362,6 +362,9 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-headline { display: flex; flex-direction: column; gap: 2px; }
 .scores-headline strong { font-size: 34px; line-height: 1.1; letter-spacing: -0.01em; color: var(--blue); }
 .scores-headline .of { font-size: 16px; font-weight: 500; color: var(--muted); }
+.scores-headline .unit { font-size: 12px; color: var(--muted); }
+.scores-headlines.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.scores-headlines.columns .scores-headline { padding: 10px 14px; border: 1px solid var(--line-soft); border-radius: 10px; }
 /* Two boxes under each number, side by side when there is room: What we did, What the number means. */
 .scores-explain { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px; line-height: 1.5; }
 .scores-explain p { margin: 0; padding: 10px 14px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line-soft); }

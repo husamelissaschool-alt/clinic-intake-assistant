@@ -222,9 +222,11 @@ function Simple({ scans, comparisons, summaries, judges, previous, onOpenMiss }:
           <p><strong>What the number means</strong>{scan.part} boxes came out exactly as the record has them. The other {scan.total - scan.part} are what a nurse would still have to check: {scan.paper} because the paper itself is cut off or left blank, {scan.model} because the AI misread it.</p>
         </>
       )}>
-        <Headlines items={[
-          ...scans.map(([who, s]) => ({ label: who === 'You' ? `${previous ? 'This run' : 'You'} · ${readVersionName(s.version)}` : who, ...matched(s) })),
+        {/* One labelled column a run, this run first, so the class can compare at a glance. */}
+        <Headlines columns unit="boxes filled in correctly" items={[
+          ...(yours && last ? [{ label: `This run · ${readVersionName(last[1].version)}`, ...matched(last[1]) }] : []),
           ...(yours && previous ? [{ label: `Previous run · ${readVersionName(previous.version)}`, ...matched(previous) }] : []),
+          ...scans.filter(([who]) => who !== 'You').map(([who, s]) => ({ label: `${who} · ${readVersionName(s.version)}`, ...matched(s) })),
         ]} />
       </Plain>
       <Plain title="Two versions, one thing changed" empty={!pair} explain={pair && (
@@ -313,13 +315,14 @@ function Plain({ title, explain, empty, children }: { title: string; explain: Re
 }
 
 /** The headline numbers of one part: one for the course, and one for you once you have run the command. */
-function Headlines({ items }: { items: { label: string; part: number; total: number }[] }) {
+function Headlines({ items, unit, columns }: { items: { label: string; part: number; total: number }[]; unit?: string; columns?: boolean }) {
   return (
-    <div className="scores-headlines">
+    <div className={columns ? 'scores-headlines columns' : 'scores-headlines'}>
       {items.map((i) => (
         <div key={i.label} className="scores-headline">
-          {items.length > 1 && <span className="scores-label">{i.label}</span>}
+          {(columns || items.length > 1) && <span className="scores-label">{i.label}</span>}
           <strong>{i.part} <span className="of">of {i.total}</span></strong>
+          {unit && <span className="unit">{unit}</span>}
         </div>
       ))}
     </div>
