@@ -80,6 +80,48 @@ export async function runScans(patients: Patient[], deps: RunDeps): Promise<{ ru
 
 const quote = (text: string) => (text === 'empty' ? 'nothing' : `"${text}"`)
 
+// ── Week 8, December 14 ── the panel's "Run scoring again" button runs the same scoring, once.
+type Db = Parameters<typeof recordCall>[0]
+
+/** The Read the scan call for one patient's fixture scan: the saved key, the model, and for a comparison one thing changed. */
+function readerFor(apiKey: string, db: Db, { limits: changed, model }: { limits?: Partial<CallLimits>; model: string }) {
+  return (patient: Patient) => {
+    const file = patient.intake.scan_file!
+    return readScan({ type: scanContentType(file), data: readFileSync(scanPath(file)).toString('base64') }, {
+      apiKey, model, record: (row) => recordCall(db, row),
+      generate: (key, m, system, input, limits) => generate(key, m, system, input, { ...limits, ...changed }),
+    })
+  }
+}
+
+/** What one run from the button needs from outside; the tests hand in stand-ins for the model, the pause and the file. */
+export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: { scans: ScanScores }) => void }
+
+/**
+ * One run of the twelve scans, exactly as `npm run score-scans` does it, for the panel's button: read,
+ * score, save, and hand back the result. When no form could be scored (a wrong key, or Google busy for
+ * every call) nothing is saved and the last call's message comes back instead, so the panel keeps the
+ * old numbers and says why.
+ */
+export async function scoreScansOnce(apiKey: string, db: Db, print: (line: string) => void, deps: OnceDeps = {}): Promise<{ ok: true; scans: ScanScores } | { ok: false; message: string }> {
+  const model = getGeminiModel()
+  const patients = samplePatients()
+  const readOne = deps.read ?? readerFor(apiKey, db, { model })
+  let failure = ''
+  const read = async (patient: Patient) => {
+    const result = await readOne(patient)
+    if (result.status !== 200) failure = String(result.body.error)
+    return result
+  }
+  print(`Read the scan, ${model}, from the Scores panel`)
+  const { run, misses } = await runScans(patients, { read, wait: deps.wait ?? pause, print })
+  if (run.forms === 0) return { ok: false, message: failure || 'No form could be scored.' }
+  const scans: ScanScores = { at: new Date().toISOString(), model, runs: [run], misses }
+  ;(deps.save ?? saveScores)({ scans })
+  return { ok: true, scans }
+}
+// ── end Week 8, December 14
+
 async function main() {
   const apiKey = keyOrExit()
   const runs = runsAsked()
@@ -94,13 +136,7 @@ async function main() {
 
   /** The same forms, the same code as the button, `runs` times. A change is laid over the limits of each call. */
   const score = async (label: string, { limits: changed, model = getGeminiModel() }: Omit<Change, 'label'> = {}): Promise<ScanScores> => {
-    const read = (patient: Patient) => {
-      const file = patient.intake.scan_file!
-      return readScan({ type: scanContentType(file), data: readFileSync(scanPath(file)).toString('base64') }, {
-        apiKey, model, record: (row) => recordCall(db, row),
-        generate: (key, m, system, input, limits) => generate(key, m, system, input, { ...limits, ...changed }),
-      })
-    }
+    const read = readerFor(apiKey, db, { limits: changed, model })
     const done: ScanRun[] = []
     let misses: ScanScores['misses'] = []
     for (let i = 1; i <= runs; i++) {

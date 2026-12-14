@@ -1,0 +1,41 @@
+// NEW IN WEEK 8 (December 14). This file did not exist before.
+//
+// Run with:  npm test
+// The Scores panel's "Run scoring again" button calls scoreScansOnce. No key and no network: the model
+// is a stand-in, and the file it would save to is a list in memory.
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import type { Patient, ScanReading, ScanScores } from '../../src/lib/types.ts'
+import { openDatabase } from '../db.ts'
+import { answerKey } from '../scoreReading.ts'
+import { scoreScansOnce } from '../scoreScans.ts'
+import type { Result } from '../summarize.ts'
+
+/** A reading with nothing wrong in it: the typed record itself. */
+const perfect = (p: Patient): ScanReading => ({ ...answerKey(p, p.intake), no_insurance: p.insurance === null })
+const answered = (reading: ScanReading): Result => ({ status: 200, body: { reading, marks: [], usage: { inputTokens: 1200, outputTokens: 800, totalTokens: 2000 }, seconds: 3, attempts: 1 } })
+const busy: Result = { status: 503, body: { error: 'Google is busy right now. Wait a minute and try again.' } }
+const quiet = { wait: async () => {}, print: () => {} }
+
+test('when every call fails, nothing is saved and the plain message comes back', async () => {
+  const saved: unknown[] = []
+  const outcome = await scoreScansOnce('key', openDatabase(':memory:'), quiet.print, { read: async () => busy, wait: quiet.wait, save: (p) => saved.push(p) })
+  assert.equal(outcome.ok, false)
+  if (!outcome.ok) assert.match(outcome.message, /Google is busy/)
+  assert.equal(saved.length, 0)
+})
+
+test('a run with answers is scored, saved as one run, and handed back; a failed form is left out', async () => {
+  const saved: { scans: ScanScores }[] = []
+  let calls = 0
+  const read = async (p: Patient) => (++calls === 1 ? busy : answered(perfect(p)))
+  const outcome = await scoreScansOnce('key', openDatabase(':memory:'), quiet.print, { read, wait: quiet.wait, save: (p) => saved.push(p) })
+  assert.equal(outcome.ok, true)
+  assert.equal(saved.length, 1)
+  const run = saved[0].scans.runs
+  assert.equal(run.length, 1)
+  assert.equal(run[0].forms, 11)
+  assert.equal(run[0].matched, run[0].fields)
+  assert.equal(run[0].cost.failed, 1)
+  if (outcome.ok) assert.equal(outcome.scans, saved[0].scans)
+})

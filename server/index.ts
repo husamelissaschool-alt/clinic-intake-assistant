@@ -58,6 +58,7 @@ import { readScan } from './readScan.ts'
 // ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
 import { readScores } from './scores.ts'
+import { scoreScansOnce } from './scoreScans.ts'
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
@@ -394,6 +395,36 @@ app.post('/api/read-scan', async (req, res) => {
  */
 app.get('/api/scores', (_req, res) => {
   res.json(readScores())
+})
+
+/**
+ * Run scoring again (December 14): the panel's button. The same code as `npm run score-scans`, one
+ * run of the twelve scans with the saved key, here on the server, so the browser never holds the key.
+ * It answers when the run is done, about two minutes later, with the saved results. One run at a time;
+ * when no form could be scored, nothing is saved and the call's plain message comes back.
+ */
+let scoringNow = false
+app.post('/api/score-scans', async (_req, res) => {
+  const apiKey = getGeminiKey()
+  if (!apiKey) {
+    res.status(400).json({ error: 'No Gemini key is saved. Add one in Settings first.' })
+    return
+  }
+  if (scoringNow) {
+    res.status(409).json({ error: 'A scoring run is already going. Wait for it to finish.' })
+    return
+  }
+  scoringNow = true
+  try {
+    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line))
+    if (!outcome.ok) {
+      res.status(503).json({ error: outcome.message })
+      return
+    }
+    res.json(readScores())
+  } finally {
+    scoringNow = false
+  }
 })
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 

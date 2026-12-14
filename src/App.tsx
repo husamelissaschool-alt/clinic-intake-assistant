@@ -518,7 +518,7 @@ export default function App() {
       {usageOpen && <UsagePanel onClose={() => setUsageOpen(false)} />}
       {/* ── end Week 3 */}
       {/* ── Week 8: the Scores panel, shown over the page when open. It loads the saved results and calls no model. */}
-      {scoresOpen && <ScoresPanel onClose={() => setScoresOpen(false)} onOpenMiss={openMiss} />}
+      {scoresOpen && <ScoresPanel onClose={() => setScoresOpen(false)} onOpenMiss={openMiss} noKey={noKey} />}
       {/* ── end Week 8 */}
     </div>
   )

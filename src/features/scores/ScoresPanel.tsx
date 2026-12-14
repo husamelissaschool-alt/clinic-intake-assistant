@@ -1,13 +1,13 @@
 // NEW IN WEEK 8. This file did not exist before.
 //
 // The Scores panel: how good are the answers? It is for the class, not for the nurse, and it says so.
-// It shows what the three scoring commands saved and starts nothing itself, because a run takes
-// minutes and many calls. One rule holds for every row: a number stands beside the model it came from,
+// It shows what the three scoring commands saved. Since December 14 one button, Run scoring again, runs
+// the scan scoring once on the server (12 calls, about two minutes); the rest stays in the commands. One rule holds for every row: a number stands beside the model it came from,
 // the number of runs and the date. Without those three, nobody can repeat it.
 import { useEffect, useState, type ReactNode } from 'react'
 import type { JudgeQuestion, Scores, ScanScores } from '../../lib/types'
 import { range, rangeOf } from '../../lib/ranges'
-import { loadScores, type SavedScores } from './scores'
+import { loadScores, runScoring, type SavedScores } from './scores'
 
 // ── Week 8, December 14 ── the simple view. Husam opened the panel on his work computer, saw four
 // tables, and could not tell what he was looking at. So each part now shows one number and one
@@ -17,7 +17,7 @@ import { loadScores, type SavedScores } from './scores'
 const DETAILS: boolean = false
 
 /** `onOpenMiss` (December 14): the page opens that patient's form at the box of the miss. */
-type Props = { onClose: () => void; onOpenMiss?: (patient: string, field: string) => void }
+type Props = { onClose: () => void; onOpenMiss?: (patient: string, field: string) => void; noKey?: boolean }
 
 /** The rubric, in the words of the commands (QUESTIONS in server/judge.ts). */
 const RUBRIC: [JudgeQuestion, string][] = [
@@ -28,9 +28,20 @@ const RUBRIC: [JudgeQuestion, string][] = [
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
-export function ScoresPanel({ onClose, onOpenMiss }: Props) {
+export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
   const [saved, setSaved] = useState<SavedScores | null>(null)
   const [error, setError] = useState('')
+  // ── Week 8, December 14: Run scoring again. While it runs the old numbers stay; a failure keeps them too.
+  const [running, setRunning] = useState(false)
+  function runAgain() {
+    setError('')
+    setRunning(true)
+    runScoring()
+      .then(setSaved)
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setRunning(false))
+  }
+  // ── end Week 8, December 14
 
   function refresh() {
     setError('')
@@ -56,7 +67,9 @@ export function ScoresPanel({ onClose, onOpenMiss }: Props) {
         <div className="card-head">
           <h2>Score the answers</h2>
           <span className="usage-actions">
-            <button type="button" className="link dark" onClick={refresh}>Refresh</button>
+            <button type="button" className="link dark" disabled={running || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={runAgain}>
+              {running ? 'Scoring…' : 'Run scoring again'}
+            </button>
             <button type="button" className="link dark" onClick={onClose}>Close</button>
           </span>
         </div>
@@ -68,11 +81,14 @@ export function ScoresPanel({ onClose, onOpenMiss }: Props) {
           <p className="muted">
             A report card for the app's AI, for the class, not for the nurse. We ran the app's features on twelve
             patients whose right answers we already know, and counted how often the AI got it right. The numbers
-            come from commands you run; this panel makes no model call. Drag the corner at the bottom right to make
-            this window wider or narrower.
+            come from commands you run, or from Run scoring again above, which reads the twelve scans once more with
+            your key. Opening this window makes no model call. Drag the corner at the bottom right to make it wider or
+            narrower.
           </p>
         )}
         {error && <p className="notice error">{error}</p>}
+        {running && <p className="notice">Scoring… the app is reading the twelve scans again with your key, 12 calls to Google, about two minutes. The numbers below are the last saved ones until it finishes.</p>}
+        {noKey && !running && <p className="muted">Run scoring again needs a Gemini key. Add one in Settings first.</p>}
 
         {/* ── Week 8, December 14: the simple view. One number and one sentence a part. ── */}
         {saved && !DETAILS && <Simple scans={scans} comparisons={comparisons} summaries={summaries} judges={judges} onOpenMiss={onOpenMiss} />}

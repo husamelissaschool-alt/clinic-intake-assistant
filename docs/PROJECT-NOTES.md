@@ -468,6 +468,17 @@ lead-ins the darker blue, and each explanation sits under its number as two soft
 *What the number means*, each with its own small heading (Husam asked for two bubbles, not one), with a
 little more space between the parts. All of it is CSS in the Week 8 block of `src/styles.css`.
 
+Then Husam asked for the Refresh button to become **Run scoring again**. `scoreScansOnce` in
+`server/scoreScans.ts` is one run of the twelve scans as the command does it (the command's own reader
+was lifted into `readerFor` and both use it); `POST /api/score-scans` in `server/index.ts` calls it with
+the saved key and answers with the saved results when done, about two minutes later, one run at a time
+(400 without a key, 409 while a run is going, 503 with the call's plain message when no form could be
+scored, and then nothing is saved, so the old numbers stay). In the panel the button is disabled while a
+run is going or when no key is saved (with the reason), a *Scoring…* notice says what is happening and
+that the numbers below are the last saved ones, and an error shows above the unchanged numbers. Opening
+the panel still only reads the two files. Two tests in `server/tests/scoreScansOnce.test.ts` (157 in
+all). The AI work stays on the server; the browser never holds the key.
+
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the

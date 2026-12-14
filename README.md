@@ -43,7 +43,10 @@ What Week 8 adds:
   `--compare model` do the same for the thinking level and the model. The change lasts for the run;
   Read the scan itself stays as it is.
 - **The Scores panel.** It shows the course's numbers, and yours beside them once you have run a
-  command. It starts nothing itself. Since December 14 it is the simple view, 920 px wide with a
+  command. Opening it starts nothing. Since December 14 its one button, **Run scoring again**, runs the
+  scan scoring once on the server, the same code as `npm run score-scans` (12 calls with your key, about
+  two minutes, `POST /api/score-scans`); the old numbers stay until it finishes, and stay if Google is
+  busy. The other two commands are still commands. Since December 14 it is the simple view, 920 px wide with a
   corner handle to drag it wider or narrower: one number a part, in blue,
   from the last run in which no call failed, and under it two small boxes in plain words, *What we did* and *What the number
   means*; at the bottom, closed until opened, *Which boxes were wrong*, the misses of the
@@ -615,6 +618,7 @@ The server has eighteen routes:
 | `POST /api/scans/:formId` | Week 6. Attaches a scan to a visit that exists: `{ type, data }`, the file as base64. Answers the stored name, or `400` with one sentence |
 | `POST /api/read-scan` | Week 7. Takes `{ type, data }`, the scan as base64. Answers `{ reading, marks, usage, seconds, attempts }`: `reading` is the patient's part of the form, `marks` names each box a person has to look at and says why. Saves nothing. Otherwise a plain sentence: `400` for a file that is not a scan or does not open, `502` when the answer had the wrong shape, and the same statuses as Summarize |
 | `GET /api/scores` | Week 8. The last saved results: `{ course, own }`, the numbers that came with the app and the ones from your own runs. No model call and no key |
+| `POST /api/score-scans` | Week 8 (December 14). The panel's Run scoring again: one run of the twelve scans with the saved key, the same code as `npm run score-scans`, saved the same way; answers with `{ course, own }` when done, about two minutes. 400 without a key, 409 while a run is going, 503 with the call's message when no form could be scored (nothing saved then) |
 
 ## Test it
 

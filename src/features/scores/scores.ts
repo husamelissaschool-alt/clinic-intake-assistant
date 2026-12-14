@@ -18,3 +18,20 @@ export async function loadScores(): Promise<SavedScores> {
   if (!response.ok) throw new Error('Could not load the scores.')
   return (await response.json()) as SavedScores
 }
+
+// ── Week 8, December 14 ── the "Run scoring again" button.
+/** Asks the server to score the twelve scans once more with your key (12 calls, about two minutes) and returns the saved results. */
+export async function runScoring(): Promise<SavedScores> {
+  let response: Response
+  try {
+    response = await fetch('/api/score-scans', { method: 'POST' })
+  } catch {
+    throw new Error('Could not reach the server. Is npm run dev still running?')
+  }
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { error?: string }
+    throw new Error(body.error ?? 'The scoring run failed.')
+  }
+  return (await response.json()) as SavedScores
+}
+// ── end Week 8, December 14
