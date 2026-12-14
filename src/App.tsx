@@ -55,6 +55,7 @@ import { uploadScan } from './features/scan/scan'
 // ── end Week 6 ─────────────────────────────────────────────────────────────────────────────────
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
 import { ScoresPanel } from './features/scores/ScoresPanel'
+import { missAnchor } from './features/scores/missTarget'
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
@@ -96,6 +97,27 @@ export default function App() {
   // ── Week 8 ────────────────────────────────────────────────────────────────────────────────────
   // Whether the Scores panel is open.
   const [scoresOpen, setScoresOpen] = useState(false)
+  // ── Week 8 (December 14): a miss in the Scores panel opens that patient's form at the box that was
+  // wrong. The row's id is set here and lit once the form is on the page.
+  const [litField, setLitField] = useState<string | null>(null)
+  function openMiss(name: string, field: string) {
+    const patient = patients.find((p) => p.fullName === name)
+    if (!patient) { setNotice(`${name} is not on today's list.`); return }
+    setScoresOpen(false)
+    select(patient.id)
+    setTab('form')
+    setLitField(missAnchor(field) ?? 'field-name')
+  }
+  useEffect(() => {
+    if (!litField) return
+    const row = document.getElementById(litField)
+    if (!row) return
+    row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    row.classList.add('lit')
+    const timer = setTimeout(() => { row.classList.remove('lit'); setLitField(null) }, 3000)
+    return () => clearTimeout(timer)
+  }, [litField, selectedId, tab])
+  // ── end Week 8 (December 14)
   // ── end Week 8 ───────────────────────────────────────────────────────────────────────────────
 
   // The New patient form: whether it is open, and the scan the nurse picked for it. The browser
@@ -496,7 +518,7 @@ export default function App() {
       {usageOpen && <UsagePanel onClose={() => setUsageOpen(false)} />}
       {/* ── end Week 3 */}
       {/* ── Week 8: the Scores panel, shown over the page when open. It loads the saved results and calls no model. */}
-      {scoresOpen && <ScoresPanel onClose={() => setScoresOpen(false)} />}
+      {scoresOpen && <ScoresPanel onClose={() => setScoresOpen(false)} onOpenMiss={openMiss} />}
       {/* ── end Week 8 */}
     </div>
   )

@@ -46,7 +46,8 @@ What Week 8 adds:
   command. It starts nothing itself. Since December 14 it is the simple view: one number a part,
   from the last run in which no call failed, and under it, in plain words, what was done and what
   the number means; at the bottom, closed until opened, *Which boxes were wrong*, the misses of the
-  last run in a list you can drag taller or shorter. The full tables, with the model, the
+  last run in a list you can drag taller or shorter; a patient's name in it opens their form at that
+  row, lit for a moment (`src/features/scores/missTarget.ts` maps a reading field to a form row). The full tables, with the model, the
   runs, the date, the paper's and the model's misses and every miss of the last run, are still in
   `src/features/scores/ScoresPanel.tsx` behind `DETAILS`; set it to `true` to see them.
 - **A failed call is not a wrong answer.** It is named, and left out of the score and of the total.

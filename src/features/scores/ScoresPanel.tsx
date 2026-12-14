@@ -16,7 +16,8 @@ import { loadScores, type SavedScores } from './scores'
 // simple view leaves them out on purpose.
 const DETAILS: boolean = false
 
-type Props = { onClose: () => void }
+/** `onOpenMiss` (December 14): the page opens that patient's form at the box of the miss. */
+type Props = { onClose: () => void; onOpenMiss?: (patient: string, field: string) => void }
 
 /** The rubric, in the words of the commands (QUESTIONS in server/judge.ts). */
 const RUBRIC: [JudgeQuestion, string][] = [
@@ -27,7 +28,7 @@ const RUBRIC: [JudgeQuestion, string][] = [
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 
-export function ScoresPanel({ onClose }: Props) {
+export function ScoresPanel({ onClose, onOpenMiss }: Props) {
   const [saved, setSaved] = useState<SavedScores | null>(null)
   const [error, setError] = useState('')
 
@@ -73,7 +74,7 @@ export function ScoresPanel({ onClose }: Props) {
         {error && <p className="notice error">{error}</p>}
 
         {/* ── Week 8, December 14: the simple view. One number and one sentence a part. ── */}
-        {saved && !DETAILS && <Simple scans={scans} comparisons={comparisons} summaries={summaries} judges={judges} />}
+        {saved && !DETAILS && <Simple scans={scans} comparisons={comparisons} summaries={summaries} judges={judges} onOpenMiss={onOpenMiss} />}
 
         {saved && DETAILS && (
           <>
@@ -159,7 +160,7 @@ export function ScoresPanel({ onClose }: Props) {
 type Scored<K extends keyof Scores> = [string, NonNullable<Scores[K]>][]
 
 /** The simple view: for each part, one headline number and a few plain sentences on what was done and what it means. */
-function Simple({ scans, comparisons, summaries, judges }: { scans: Scored<'scans'>; comparisons: Scored<'comparison'>; summaries: Scored<'summaries'>; judges: Scored<'judge'> }) {
+function Simple({ scans, comparisons, summaries, judges, onOpenMiss }: { scans: Scored<'scans'>; comparisons: Scored<'comparison'>; summaries: Scored<'summaries'>; judges: Scored<'judge'>; onOpenMiss?: (patient: string, field: string) => void }) {
   const matched = (s: ScanScores) => fullRun(s.runs.map((r) => ({ part: r.matched, total: r.fields, paper: r.paper, model: r.model })))
   // The sentences describe the course's numbers, the first entry; a student's own stand beside them in the headline.
   const scan = scans[0] && matched(scans[0][1])
@@ -220,12 +221,13 @@ function Simple({ scans, comparisons, summaries, judges }: { scans: Scored<'scan
         <div className="scores-part">
           <details className="scores-misses">
             <summary>Which boxes were wrong ({misses.length})</summary>
-            <p className="muted">Every box from the last run of Read the scan that did not match the typed record: the patient, the box, what the record says, what the AI read, and whose miss it is. Drag the bottom edge to make the list taller or shorter.</p>
+            <p className="muted">Every box from the last run of Read the scan that did not match the typed record: the patient, the box, what the record says, what the AI read, and whose miss it is. {onOpenMiss && 'Click a name to open that box on the form. '}Drag the bottom edge to make the list taller or shorter.</p>
             <div className="scores-misses-list">
               <Table head={['Patient', 'Box', 'The record says', 'Read as', 'Whose miss']}>
                 {misses.map((m) => (
                   <tr key={m.patient + m.field}>
-                    <td>{m.patient}</td><td>{m.field.replaceAll('_', ' ')}</td><td className="wrap">{m.record}</td><td className="wrap">{m.read}</td>
+                    <td>{onOpenMiss ? <button type="button" className="link" onClick={() => onOpenMiss(m.patient, m.field)}>{m.patient}</button> : m.patient}</td>
+                    <td>{m.field.replaceAll('_', ' ')}</td><td className="wrap">{m.record}</td><td className="wrap">{m.read}</td>
                     <td>{m.whose === 'paper' ? 'The paper' : 'The AI'}</td>
                   </tr>
                 ))}

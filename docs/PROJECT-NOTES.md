@@ -455,7 +455,13 @@ resize so it takes little room. A third commit adds **Which boxes were wrong (20
 simple view: a `<details>` closed by default, a plain sentence, and the miss table of the last run (yours
 if you have run it, else the course's) in a box 240 px tall with a drag handle (CSS `resize: vertical`,
 scrolling, a sticky header). The *Whose miss* column says *The paper* or *The AI*. The other `DETAILS`
-tables stay hidden.
+tables stay hidden. Then Husam asked whether a miss could be a link to that box on the patient's record.
+It could, in about sixty lines: every form row now carries an id made from its label (`fieldAnchor` in
+`src/components/IntakeForm.tsx`, the sign-off line too), `src/features/scores/missTarget.ts` maps each
+reading field to its row (first_name, middle_initial and last_name are all *Name*), and the patient's name
+in the miss list is a button: the page closes the panel, selects the patient (today's visit, the one that was
+scanned), opens the Intake form tab, scrolls to the row and lights it yellow for three seconds (`openMiss`
+in `src/App.tsx`, `.lit` in the CSS). A name not on today's list gives a notice instead.
 
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`

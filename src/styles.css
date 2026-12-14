@@ -371,4 +371,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .scores-misses-list th, .scores-misses-list td { white-space: normal; vertical-align: top; overflow-wrap: anywhere; }
 .scores-misses-list th:last-child, .scores-misses-list td:last-child { white-space: nowrap; }
 .scores-label { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+/* A form row opened from a miss (December 14): lit for a moment, then back to normal. */
+@keyframes lit { 0%, 40% { background: #fff3bf; box-shadow: 0 0 0 6px #fff3bf; } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+.lit { animation: lit 3s ease-out; border-radius: 6px; }
 /* ── end Week 8 ── */

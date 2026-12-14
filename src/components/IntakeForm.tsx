@@ -6,10 +6,16 @@ import type { ReactNode } from 'react'
 import { clock, longDate } from '../lib/format'
 import type { IntakeFormRow, Patient } from '../lib/types'
 
+// ── Week 8 (December 14) ── every row has an id made from its label, so a miss in the Scores panel can
+// open the form at that row: "Blood thinner" is #field-blood-thinner. See src/features/scores/missTarget.ts.
+/** The id of a form row, from its label. */
+export const fieldAnchor = (label: string) => 'field-' + label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+// ── end Week 8
+
 /** One label and value pair in the form. */
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="field">
+    <div className="field" id={fieldAnchor(label)}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -155,7 +161,7 @@ export function IntakeForm({ patient, visit, inTab }: { patient: Patient; visit:
         <Field label="Nurse's note"><Text value={f.nurse_note} blank="None" /></Field>
       </Section>
 
-      <p className="muted signed">
+      <p className="muted signed" id={fieldAnchor('Signed')}>
         Signed by {f.signed_by.charAt(0).toLowerCase()}{f.signed_by.slice(1)}{f.signed_at && ` at ${clock(f.signed_at)}`} on {longDate(f.visit_date)}
       </p>
     </div>
