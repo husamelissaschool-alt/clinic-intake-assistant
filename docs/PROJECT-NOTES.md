@@ -659,6 +659,16 @@ diagnosis"; planted mistakes "summaries with one mistake written in on purpose, 
 checked "planted mistakes the judge spotted; a judge worth trusting finds them all". Numbers, layout and
 highlighting unchanged.
 
+**The class demo copy (December 15).** Husam chose to demo Week 8 from a clean copy, so the class sees what a
+fresh download looks like, and his own `server/data/scores.json` stays as it is. The copy is a Git clone of this
+folder beside it, `..\clinic-intake-assistant-class-demo`, sharing this folder's `node_modules` through a
+junction. Two files there are not in Git (listed in its `.git/info/exclude`): `vite.fresh.config.ts`, which points
+the page at port 8791, and `Start class demo.cmd`. Double-clicking that file pulls the latest commits from this
+folder, starts the page on 5180 and the server on 8791 (no watch), and opens http://localhost:5180 after a few
+seconds; closing its window stops both. It runs beside the everyday app on 5173 and 8787. Checked: it shows the
+latest labels and 0 scoring runs. It has no Gemini key until one is typed into its Settings, and once a run is
+made there it is no longer fresh.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.
