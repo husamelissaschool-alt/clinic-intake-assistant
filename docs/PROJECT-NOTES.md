@@ -682,6 +682,12 @@ run's name in the new header: "The Original run is a scoring run made with the O
 app uses today, before any change in step 3." Then, for the course's run, "This one was made for the course and comes
 with the app, so this step has numbers before anyone presses Run"; for your own, "This one you made on this computer."
 
+**Step 2 under the big numbers, tidied (December 15, later).** Husam still found it busy. The sentence on what the
+Original run is moved up into the line over the big numbers ("Your Original run: a scoring run made with the Original
+prompt, ..."), so the bars' header is just "Wrong boxes per field" and the two colour labels. The grey note under the bars
+is shorter, same facts. "What the bars say" reads "Allergies: 7 wrong boxes, on 7 of the 12 forms; all the paper's.",
+and "Whose miss" is small grey text under the list instead of a bullet. Big numbers, bars and table unchanged.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

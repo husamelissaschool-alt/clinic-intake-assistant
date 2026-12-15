@@ -258,18 +258,23 @@ function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?
       </Explain>
       {r && run ? (
         <>
-          <p className="muted step-who">{who}{!yours && ' is shown until you run the Original yourself.'}</p>
+          <p className="muted step-who">
+            <strong>{who}</strong>: a scoring run made with the Original prompt, the instructions the app uses today, before any
+            change in step 3.{' '}
+            {yours
+              ? 'You made it on this computer.'
+              : 'It comes with the app, so this step has numbers before anyone presses Run, and it is shown until you run the Original yourself.'}
+          </p>
           <div className="metric-cards">
             <Metric value={r.matched} label={`boxes right, of ${r.fields}`} />
             <Metric value={pct(r.matched, r.fields)} label="of the boxes" />
             <Metric value={r.fields - r.matched} label={`boxes wrong: ${r.paper} the paper's, ${r.model} the AI's`} />
           </div>
-          <FieldKey who={who} yours={yours} />
+          <FieldKey />
           <MissesByField series={[{ label: `${who} · wrong boxes per field`, misses: run.misses, tone: 'this' }]} danger={dangerous} dangerBars noLegend />
           <p className="muted bar-key-note">
-            Red fields are the dangerous ones: a wrong reading there that looks right can hurt someone. Blue fields count too, but are
-            not critical. Which fields count as dangerous is a choice we made for this course, not something the AI detected. The
-            list, from the code: {[...DANGEROUS].map(box).join(', ')}.
+            Red: a wrong reading that looks right can hurt someone. Blue: counts too, but not critical. Which fields are dangerous
+            is a choice made for this course, not something the AI detected: {[...DANGEROUS].map(box).join(', ')}.
           </p>
           <WrongBoxes misses={run.misses} forms={r.forms} onOpenMiss={onOpenMiss} />
         </>
@@ -286,22 +291,13 @@ function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?
 
 /**
  * The header over the baseline's bars (December 15, from a call with Husam: the key was cluttered): the chart's title
- * and run on the left, the two colours on the right. What the colours mean, and the dangerous list, sit under the bars.
+ * on the left, the two colours on the right. Which run it is, and what the Original run is, sit over the big numbers;
+ * what the colours mean, and the dangerous list, under the bars.
  */
-function FieldKey({ who, yours }: { who: string; yours: boolean }) {
+function FieldKey() {
   return (
     <div className="bar-key">
-      <div className="bar-key-title">
-        <strong>Wrong boxes per field</strong>
-        <span className="muted">{who}</span>
-        <span className="bar-key-what">
-          The Original run is a scoring run made with the Original prompt: the instructions the app uses today, before any
-          change in step 3.{' '}
-          {yours
-            ? 'This one you made on this computer.'
-            : "This one was made for the course and comes with the app, so this step has numbers before anyone presses Run."}
-        </span>
-      </div>
+      <strong className="bar-key-title">Wrong boxes per field</strong>
       <div className="bar-key-chips">
         <span><i className="swatch swatch-danger" />Dangerous fields</span>
         <span><i className="swatch swatch-other" />Other fields</span>
@@ -321,8 +317,8 @@ function WrongBoxes({ misses, forms, onOpenMiss }: { misses: Miss[]; forms: numb
   const whose = (rows: Miss[]) => {
     const paper = rows.filter((m) => m.whose === 'paper').length
     const ai = rows.length - paper
-    if (paper && ai) return `${paper} ${paper === 1 ? 'is' : 'are'} the paper's and ${ai} the AI's`
-    return paper ? `${paper === 1 ? 'it is' : 'all are'} the paper's` : `${ai === 1 ? 'it is' : 'all are'} the AI's`
+    if (paper && ai) return `${paper} the paper's, ${ai} the AI's`
+    return paper ? "all the paper's" : "all the AI's"
   }
   const name = (field: string) => <strong className={dangerous(field) ? 'danger-box' : undefined}>{capital(box(field))}</strong>
   if (misses.length === 0) return <p className="muted">Every box matched the typed record.</p>
@@ -332,8 +328,7 @@ function WrongBoxes({ misses, forms, onOpenMiss }: { misses: Miss[]; forms: numb
       <ul className="step-bullets">
         {several.map((g) => (
           <li key={g.field}>
-            {name(g.field)}: {g.rows.length} wrong boxes. On {new Set(g.rows.map((m) => m.patient)).size} of the {forms} forms, what the AI read
-            did not match the answer key; {whose(g.rows)}.
+            {name(g.field)}: {g.rows.length} wrong boxes, on {new Set(g.rows.map((m) => m.patient)).size} of the {forms} forms; {whose(g.rows)}.
           </li>
         ))}
         {single.length > 0 && (
@@ -341,11 +336,11 @@ function WrongBoxes({ misses, forms, onOpenMiss }: { misses: Miss[]; forms: numb
             {single.length === 1 ? 'One more field had' : `${single.length} more fields had`} one wrong box each: {single.map((g) => box(g.field)).join(', ')}.
           </li>
         )}
-        <li>
-          <strong>Whose miss.</strong> The paper's: no reader could get the box from the scan, because it is cut off, blank or written beside the
-          box. The AI's: the box was legible and the AI still read it wrong. Only the second kind can a better prompt fix.
-        </li>
       </ul>
+      <p className="muted whose-note">
+        <strong>Whose miss.</strong> The paper's: no reader could get the box from the scan (cut off, blank or written beside it).
+        The AI's: the box was legible and the AI still read it wrong. Only the AI's misses can a better prompt fix.
+      </p>
       <h4>Every wrong box, grouped like the bars</h4>
       <p className="muted">{onOpenMiss ? 'Click a name to open that patient\'s form at the box, lit for a moment.' : 'One row a wrong box.'}</p>
       <div className="usage-scroll step-list tall">
