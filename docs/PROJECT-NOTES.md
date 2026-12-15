@@ -696,6 +696,16 @@ caught 6 of 6). At the bottom, "No Run button here", with `npm run score-summari
 minutes) and `npm run check-judge` (18 calls, about four minutes). The explanation box says the step shows saved
 results. Numbers unchanged.
 
+**Step 5 runs from the window (December 15, later).** Husam wanted step 5 to work like step 3, with buttons instead of
+terminal commands. Under the explanations, "Run it yourself" has two buttons: **Write and judge the 12 summaries** (24
+calls, about three minutes, the same as `npm run score-summaries`) and **Check the judge on the planted mistakes** (18
+calls, about four minutes, the same as `npm run check-judge`). Each states its cost, is off without a key or while any
+run goes, and shows a progress bar like step 3's; when it finishes, your numbers appear under "You" beside the course's.
+Server: `scoreSummariesOnce` and `checkJudgeOnce` (in the two command files, the commands' own code with a progress
+hook), routes `POST /api/score-summaries` and `POST /api/check-judge`, sharing the scan run's progress state (now with a
+`kind`) and its one-run-at-a-time rule. Four new tests with stand-in models (171 in all). The paragraph above about "No
+Run button here" no longer holds.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

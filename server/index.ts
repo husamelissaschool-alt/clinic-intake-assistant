@@ -58,6 +58,8 @@ import { readScan } from './readScan.ts'
 // ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
 import { readScores } from './scores.ts'
+import { scoreSummariesOnce } from './scoreSummaries.ts' // Week 8, December 15: step 5's buttons
+import { checkJudgeOnce } from './checkJudge.ts'
 import { scoreScansOnce } from './scoreScans.ts'
 import { isReadVersionKey, READ_VERSIONS } from '../src/lib/readVersions.ts'
 import { readVersion } from './readScanVersions.ts'
@@ -392,8 +394,8 @@ app.post('/api/read-scan', async (req, res) => {
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
 /**
  * Scores: the last saved results, the course's and your own. It reads two files and calls no model.
- * The runs themselves are commands (npm run score-scans and its two neighbors), because one click on
- * a button should not cost two dozen calls.
+ * The runs are commands (npm run score-scans and its two neighbors); since December 14 and 15 the panel's
+ * buttons run the same code too, each button saying how many calls it costs.
  */
 app.get('/api/scores', (_req, res) => {
   res.json(readScores())
@@ -407,8 +409,11 @@ app.get('/api/scores', (_req, res) => {
  * may name one of the three versions of the instructions (src/lib/readVersions.ts); the original is
  * the default, and the nurse's own Read the scan above never uses another.
  */
-/** Where the run stands, for the panel's progress bar: the form being read, out of twelve. */
-const scoring = { running: false, done: 0, total: 0, version: '' }
+/**
+ * Where the run stands, for the panel's progress bar: the form being read, out of twelve. Since December 15 one
+ * state for all three of the panel's runs, so only one runs at a time; `kind` says which.
+ */
+const scoring = { running: false, done: 0, total: 0, version: '', kind: '' as '' | 'scans' | 'summaries' | 'judge' }
 app.get('/api/score-scans/progress', (_req, res) => {
   res.json(scoring)
 })
@@ -433,7 +438,7 @@ app.post('/api/score-scans', async (req, res) => {
     res.status(409).json({ error: 'A scoring run is already going. Wait for it to finish.' })
     return
   }
-  Object.assign(scoring, { running: true, done: 0, total: 12, version })
+  Object.assign(scoring, { running: true, done: 0, total: 12, version, kind: 'scans' })
   try {
     const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line), { version, progress: (done, total) => Object.assign(scoring, { done, total }) })
     if (!outcome.ok) {
@@ -445,6 +450,40 @@ app.post('/api/score-scans', async (req, res) => {
     scoring.running = false
   }
 })
+
+/**
+ * December 15: step 5's two buttons, the same code as `npm run score-summaries` (24 calls) and `npm run
+ * check-judge` (18 calls), one run each with the saved key, here on the server. Like Run scoring again, they
+ * answer when the run is done, with the saved results, and share its progress and its one-at-a-time rule.
+ */
+async function judgeRoute(res: express.Response, kind: 'summaries' | 'judge', total: number, run: (apiKey: string, progress: (done: number, total: number) => void) => Promise<{ ok: true } | { ok: false; message: string }>) {
+  const apiKey = getGeminiKey()
+  if (!apiKey) {
+    res.status(400).json({ error: 'No Gemini key is saved. Add one in Settings first.' })
+    return
+  }
+  if (scoring.running) {
+    res.status(409).json({ error: 'A scoring run is already going. Wait for it to finish.' })
+    return
+  }
+  Object.assign(scoring, { running: true, done: 0, total, version: '', kind })
+  try {
+    const outcome = await run(apiKey, (done, all) => Object.assign(scoring, { done, total: all }))
+    if (!outcome.ok) {
+      res.status(503).json({ error: outcome.message })
+      return
+    }
+    res.json(readScores())
+  } finally {
+    scoring.running = false
+  }
+}
+
+app.post('/api/score-summaries', (_req, res) =>
+  judgeRoute(res, 'summaries', 12, (apiKey, progress) => scoreSummariesOnce(apiKey, db, (line) => console.log(line), { progress })))
+
+app.post('/api/check-judge', (_req, res) =>
+  judgeRoute(res, 'judge', 18, (apiKey, progress) => checkJudgeOnce(apiKey, db, (line) => console.log(line), { progress })))
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so

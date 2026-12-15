@@ -8,7 +8,7 @@ import { Fragment, useState } from 'react'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 import type { JudgeRun, JudgeScores, RunPoint, ScanMiss, ScanScores, Scores, SummaryRun, SummaryScores } from '../../lib/types'
 import { MissesByField, RunHistory, fieldsByCount } from './ScanGraphs'
-import type { Progress, SavedScores, VersionText } from './scores'
+import type { JudgeRunKind, Progress, RunKind, SavedScores, VersionText } from './scores'
 
 export const STEPS = ['What we score', 'Baseline', 'Change the prompt', 'Before and after', 'Judge'] as const
 
@@ -22,8 +22,11 @@ type Props = {
   version: ReadVersionKey
   setVersion: (v: ReadVersionKey) => void
   running: boolean
+  /** December 15: which of the panel's runs is going, if any. Any run turns every Run button off. */
+  runKind: RunKind | null
   progress: Progress | null
   run: (version: ReadVersionKey) => void
+  runJudge: (kind: JudgeRunKind) => void
   noKey?: boolean
   versions: VersionText[] | null
   onOpenMiss?: (patient: string, field: string) => void
@@ -42,7 +45,8 @@ function latestByVersion(own: Scores): Record<string, ScanScores> {
   return { ...fromRuns, ...own.byVersion }
 }
 
-export function StepsView({ saved, version, setVersion, running, progress, run, noKey, versions, onOpenMiss }: Props) {
+export function StepsView({ saved, version, setVersion, running, runKind, progress, run, runJudge, noKey, versions, onOpenMiss }: Props) {
+  const busy = runKind !== null
   const [step, setStep] = useState(0)
   const own = latestByVersion(saved.own)
   const course = saved.course.scans
@@ -61,10 +65,10 @@ export function StepsView({ saved, version, setVersion, running, progress, run, 
         ))}
       </nav>
       {step === 0 && <WhatWeScore course={course} baseline={baseline} runs={points.length} />}
-      {step === 1 && <Baseline run={baseline} who={baselineWho} yours={!!own.Original} running={running} noKey={noKey} onRun={() => run('original')} onOpenMiss={onOpenMiss} />}
-      {step === 2 && <ChangePrompt version={version} setVersion={setVersion} versions={versions} running={running} progress={progress} noKey={noKey} onRun={() => run(version)} />}
+      {step === 1 && <Baseline run={baseline} who={baselineWho} yours={!!own.Original} running={running} busy={busy} noKey={noKey} onRun={() => run('original')} onOpenMiss={onOpenMiss} />}
+      {step === 2 && <ChangePrompt version={version} setVersion={setVersion} versions={versions} running={running} busy={busy} progress={progress} noKey={noKey} onRun={() => run(version)} />}
       {step === 3 && <BeforeAfter baseline={baseline} baselineWho={baselineWho} chosen={chosen} chosenName={chosenName} points={points} course={course} onOpenMiss={onOpenMiss} />}
-      {step === 4 && <Judge course={saved.course} own={saved.own} />}
+      {step === 4 && <Judge course={saved.course} own={saved.own} runKind={runKind} progress={progress} noKey={noKey} onRun={runJudge} />}
       <p className="step-nav">
         {step > 0 && <button type="button" className="link dark" onClick={() => setStep(step - 1)}>← {STEPS[step - 1]}</button>}
         {step < STEPS.length - 1 && <button type="button" className="link dark" onClick={() => setStep(step + 1)}>{STEPS[step + 1]} →</button>}
@@ -210,6 +214,45 @@ function Explain({ title, children }: { title: string; children: React.ReactNode
 }
 
 /**
+ * Step 5's two buttons (December 15, Husam: "work through the UI like step 3"): the same runs as npm run
+ * score-summaries and npm run check-judge, each saying its cost, off without a key or while any run goes.
+ */
+const JUDGE_RUNS: { kind: JudgeRunKind; label: string; cost: string; command: string; step: (done: number, total: number) => string }[] = [
+  { kind: 'summaries', label: 'Write and judge the 12 summaries', cost: '24 calls with your key (12 to write, 12 to judge), about three minutes', command: 'npm run score-summaries', step: (d, t) => `Summary ${d} of ${t} written and judged` },
+  { kind: 'judge', label: 'Check the judge on the planted mistakes', cost: '18 calls with your key, about four minutes', command: 'npm run check-judge', step: (d, t) => `Summary ${d} of ${t} judged` },
+]
+
+function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind) => void }) {
+  return (
+    <div className="judge-runs">
+      <h4>Run it yourself</h4>
+      {JUDGE_RUNS.map((r) => {
+        const going = runKind === r.kind
+        const done = going && progress?.running && progress.kind === r.kind ? progress.done : 0
+        const total = going && progress?.total ? progress.total : r.kind === 'summaries' ? 12 : 18
+        return (
+          <div key={r.kind}>
+            <p className="step-actions">
+              <button type="button" className="primary small" disabled={runKind !== null || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => onRun(r.kind)}>
+                {going ? 'Running…' : r.label}
+              </button>
+              <span className="muted">{r.cost}. The same as <code>{r.command}</code>.</span>
+            </p>
+            {going && (
+              <div className="run-progress">
+                <progress value={done} max={total} />
+                <span>{done === 0 ? 'Starting…' : r.step(done, total)}</span>
+              </div>
+            )}
+          </div>
+        )
+      })}
+      {noKey && <p className="muted">These buttons need a Gemini key. Add one in Settings first.</p>}
+    </div>
+  )
+}
+
+/**
  * What the judge's numbers say, in plain lines under the cards (December 15, from a call with Husam: the step showed only
  * numbers). Every count is from the saved run.
  */
@@ -290,7 +333,7 @@ function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline
 }
 
 // ── Step 2 ───────────────────────────────────────────────────────────────────────────────────────
-function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?: ScanScores; who: string; yours: boolean; running: boolean; noKey?: boolean; onRun: () => void; onOpenMiss?: (patient: string, field: string) => void }) {
+function Baseline({ run, who, yours, running, busy, noKey, onRun, onOpenMiss }: { run?: ScanScores; who: string; yours: boolean; running: boolean; busy: boolean; noKey?: boolean; onRun: () => void; onOpenMiss?: (patient: string, field: string) => void }) {
   const r = run && best(run)
   return (
     <section className="step">
@@ -324,7 +367,7 @@ function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?
         </>
       ) : <p className="notice">No Original run saved yet.</p>}
       <p className="step-actions">
-        <button type="button" className="primary small" disabled={running || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
+        <button type="button" className="primary small" disabled={busy || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
           {running ? 'Scoring…' : yours ? 'Run the Original again' : 'Run the Original yourself'}
         </button>
         <span className="muted">12 calls with your key, about two minutes.</span>
@@ -413,7 +456,7 @@ function WrongBoxes({ misses, forms, onOpenMiss }: { misses: Miss[]; forms: numb
 }
 
 // ── Step 3 ───────────────────────────────────────────────────────────────────────────────────────
-function ChangePrompt({ version, setVersion, versions, running, progress, noKey, onRun }: { version: ReadVersionKey; setVersion: (v: ReadVersionKey) => void; versions: VersionText[] | null; running: boolean; progress: Progress | null; noKey?: boolean; onRun: () => void }) {
+function ChangePrompt({ version, setVersion, versions, running, busy, progress, noKey, onRun }: { version: ReadVersionKey; setVersion: (v: ReadVersionKey) => void; versions: VersionText[] | null; running: boolean; busy: boolean; progress: Progress | null; noKey?: boolean; onRun: () => void }) {
   const choices = READ_VERSIONS.filter((v) => v.key !== 'original')
   const picked = versions?.find((v) => v.key === version)
   const original = new Set((versions?.find((v) => v.key === 'original')?.prompt ?? '').split(/\r?\n/).map((l) => l.trim()))
@@ -430,11 +473,11 @@ function ChangePrompt({ version, setVersion, versions, running, progress, noKey,
       <div className="scores-run-row">
         <label className="scores-version">
           Version
-          <select value={version} disabled={running} onChange={(e) => setVersion(e.target.value as ReadVersionKey)}>
+          <select value={version} disabled={busy} onChange={(e) => setVersion(e.target.value as ReadVersionKey)}>
             {choices.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
           </select>
         </label>
-        <button type="button" className="primary small" disabled={running || noKey || version === 'original'} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
+        <button type="button" className="primary small" disabled={busy || noKey || version === 'original'} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
           {running ? 'Scoring…' : `Run all 12 forms with ${readVersionName(version)}`}
         </button>
       </div>
@@ -541,7 +584,7 @@ function MissList({ title, tone, misses, column, read, onOpenMiss }: { title: st
 }
 
 // ── Step 5 ───────────────────────────────────────────────────────────────────────────────────────
-function Judge({ course, own }: { course: Scores; own: Scores }) {
+function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Scores; own: Scores; runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind) => void }) {
   const sets: [string, SummaryScores | undefined, JudgeScores | undefined][] = [['The course', course.summaries, course.judge], ['You', own.summaries, own.judge]]
   const shown = sets.filter(([, s, j]) => s || j)
   const lastRun = <T,>(runs: T[]) => runs[runs.length - 1]
@@ -550,8 +593,8 @@ function Judge({ course, own }: { course: Scores; own: Scores }) {
       <Explain title="Judge">
         The app writes a four-line summary of each intake form. A second AI, the judge, reads each summary beside its form and
         answers three yes-or-no questions about it. Then the judge itself is checked with mistakes we planted in real summaries
-        by hand: a judge worth trusting finds them. This step shows saved results, so there is nothing to click here; the
-        commands that make new numbers are at the bottom.
+        by hand: a judge worth trusting finds them. The course's saved numbers show first; the two buttons at the bottom
+        make your own, which then show under "You".
       </Explain>
       {shown.length === 0 && <p className="notice">No summary or judge results saved yet.</p>}
       {shown.map(([who, s, j]) => {
@@ -570,12 +613,7 @@ function Judge({ course, own }: { course: Scores; own: Scores }) {
           </div>
         )
       })}
-      <p className="muted whose-note">
-        <strong>No Run button here.</strong> Writing and judging summaries runs from a terminal in the project folder, not
-        from this window. <code>npm run score-summaries</code> writes the twelve summaries and judges them: 24 Gemini calls
-        (12 to write, 12 to judge), about three minutes. <code>npm run check-judge</code> gives the judge the summaries with
-        planted mistakes: 18 calls, about four minutes. Your numbers then show here under "You", beside the course's.
-      </p>
+      <JudgeRuns runKind={runKind} progress={progress} noKey={noKey} onRun={onRun} />
     </section>
   )
 }

@@ -7,10 +7,10 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { JudgeQuestion } from '../../src/lib/types.ts'
-import { readSample, runCheck, sampleForm, type SampleItem } from '../checkJudge.ts'
+import { checkJudgeOnce, readSample, runCheck, sampleForm, type SampleItem } from '../checkJudge.ts'
 import { ProviderError } from '../gemini.ts'
 import { checkJudged, fourLines, judgeInput, judgePrompt, judgeSummary, JUDGE_SCHEMA, parseJudge, QUESTIONS, type Judged, type JudgeResult } from '../judge.ts'
-import { runSummaries } from '../scoreSummaries.ts'
+import { runSummaries, scoreSummariesOnce } from '../scoreSummaries.ts'
 import { samplePatients } from '../scores.ts'
 import type { UsageRecord } from '../usage.ts'
 
@@ -143,4 +143,54 @@ test('the saved sample is twelve real summaries and six planted mistakes', () =>
   assert.equal(new Set(reals.map((i) => i.recordNo)).size, 12)
   const questions = sample.flatMap((i) => (i.planted ? [i.planted.question] : []))
   assert.deepEqual(questions.sort(), ['complete', 'complete', 'no_advice', 'no_advice', 'supported', 'supported'])
+})
+
+// ── Step 5's buttons (December 15) ───────────────────────────────────────────────────────────────
+
+// Rule: the panel's runs are the commands' runs: twelve forms written and judged, or the eighteen saved summaries
+// judged, the bar moving once each, and saved only when something could be scored. No model is called here.
+const noDb = null as never
+test('Write and judge the summaries moves the bar once a form and saves the run', async () => {
+  const steps: number[] = []
+  const saved: unknown[] = []
+  const outcome = await scoreSummariesOnce('a stand-in key', noDb, () => {}, {
+    write: async () => ({ status: 200, body: { summary, usage, seconds: 2 } }),
+    judge: async () => judged(), wait: async () => {},
+    progress: (done, total) => steps.push(done * 100 + total), save: (part) => saved.push(part),
+  })
+  assert.ok(outcome.ok)
+  assert.equal(outcome.summaries.runs[0].summaries, 12)
+  assert.deepEqual(steps, Array.from({ length: 12 }, (_, i) => (i + 1) * 100 + 12))
+  assert.equal(saved.length, 1)
+})
+
+test('when no summary can be written, nothing is saved and the plain message comes back', async () => {
+  const saved: unknown[] = []
+  const outcome = await scoreSummariesOnce('a stand-in key', noDb, () => {}, {
+    write: async () => ({ status: 503, body: { error: 'Google is busy right now.' } }),
+    judge: async () => judged(), wait: async () => {}, save: (part) => saved.push(part),
+  })
+  assert.deepEqual(outcome, { ok: false, message: 'Google is busy right now.' })
+  assert.equal(saved.length, 0)
+})
+
+test('Check the judge judges the eighteen saved summaries, once a step, and saves the run', async () => {
+  const steps: number[] = []
+  const saved: unknown[] = []
+  const outcome = await checkJudgeOnce('a stand-in key', noDb, () => {}, {
+    judge: async () => judged(), wait: async () => {}, progress: (done) => steps.push(done), save: (part) => saved.push(part),
+  })
+  assert.ok(outcome.ok)
+  assert.equal(outcome.judge.runs[0].planted, 6)
+  assert.equal(steps.length, 18)
+  assert.equal(saved.length, 1)
+})
+
+test('when every judge call fails, nothing is saved and the plain message comes back', async () => {
+  const saved: unknown[] = []
+  const outcome = await checkJudgeOnce('a stand-in key', noDb, () => {}, {
+    judge: async () => ({ ok: false, error: 'Google is busy right now.' }) as JudgeResult, wait: async () => {}, save: (part) => saved.push(part),
+  })
+  assert.deepEqual(outcome, { ok: false, message: 'Google is busy right now.' })
+  assert.equal(saved.length, 0)
 })

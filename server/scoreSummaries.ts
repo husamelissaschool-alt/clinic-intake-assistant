@@ -10,7 +10,7 @@
 // One run is 24 calls, 12 to write and 12 to judge, and takes about three minutes. The larger set is
 // 25 visits of the same twelve people. It is more forms, not more patients.
 import { rangeOf } from '../src/lib/ranges.ts'
-import type { JudgeQuestion, SummaryRun, Tally } from '../src/lib/types.ts'
+import type { JudgeQuestion, SummaryRun, SummaryScores, Tally } from '../src/lib/types.ts'
 import { openDatabase, recordCall } from './db.ts'
 import { formText } from './formText.ts'
 import { fourLines, JUDGE_MODEL, judgeSummary, QUESTIONS, type JudgeResult } from './judge.ts'
@@ -27,17 +27,21 @@ export type SummaryDeps = {
   judge: (form: string, summary: string) => Promise<JudgeResult>
   wait: () => Promise<void>
   print: (line: string) => void
+  /** December 15: the Scores panel's progress bar, called once a visit, written and judged or left out. */
+  progress?: (done: number, total: number) => void
 }
 
 /** One run: each visit summarized, counted, judged and printed. A visit whose call failed is named and left out. */
 export async function runSummaries(visits: Visit[], deps: SummaryDeps): Promise<SummaryRun> {
   const run: SummaryRun = { summaries: 0, fourLines: 0, answers: { supported: tally(), complete: tally(), no_advice: tally() }, writing: noCost(), judging: noCost() }
+  let done = 0
   for (const v of visits) {
     const name = `${v.patient.fullName}, ${v.visit.visit_date}`.padEnd(30)
     const written = await deps.write(v)
     addCall(run.writing, written.status === 200 ? written.body : null)
     if (written.status !== 200) {
       deps.print(`  ${name} NOT SCORED: ${written.body.error}`)
+      deps.progress?.(++done, visits.length)
       await deps.wait()
       continue
     }
@@ -61,6 +65,7 @@ export async function runSummaries(visits: Visit[], deps: SummaryDeps): Promise<
       // The judge can be wrong, so the text it judged stands under its answer.
       if (not.length > 0 || !four) for (const line of summary.split('\n').filter((l) => l.trim())) deps.print(`          | ${line}`)
     }
+    deps.progress?.(++done, visits.length)
     await deps.wait()
   }
   if (run.summaries < visits.length) deps.print(`  ${run.summaries} of ${visits.length} summaries scored. ${visits.length - run.summaries} left out, because a call failed.`)
@@ -73,6 +78,35 @@ export async function runSummaries(visits: Visit[], deps: SummaryDeps): Promise<
   deps.print(`  Cost of judging: ${costLine(run.judging)}.\n`)
   return run
 }
+
+// ── Week 8, December 15: the same run from the Scores panel's step 5 button ─────────────────────────
+type Db = Parameters<typeof recordCall>[0]
+export type SummariesOnceDeps = Partial<Pick<SummaryDeps, 'write' | 'judge' | 'wait' | 'progress'>> & { save?: (part: { summaries: SummaryScores }) => void }
+
+/**
+ * One run of npm run score-summaries for the panel's button: the twelve intake forms, each written and judged,
+ * 24 calls with the saved key, here on the server. Saved like the command; when no summary could be scored,
+ * nothing is saved and the call's plain message comes back. The tests hand it stand-ins for both models.
+ */
+export async function scoreSummariesOnce(apiKey: string, db: Db, print: (line: string) => void, deps: SummariesOnceDeps = {}): Promise<{ ok: true; summaries: SummaryScores } | { ok: false; message: string }> {
+  const model = getGeminiModel()
+  const record = (row: Parameters<typeof recordCall>[1]) => recordCall(db, row)
+  const visits: Visit[] = samplePatients().map((patient) => ({ patient, visit: patient.intake }))
+  const write = deps.write ?? ((v: Visit) => summarize({ formId: v.visit.id }, { findVisit: () => v, apiKey, model, generate, record }))
+  const judge = deps.judge ?? ((form: string, summary: string) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record }))
+  let failure = ''
+  print(`Write and judge the summaries, ${model} and ${JUDGE_MODEL}, from the Scores panel`)
+  const run = await runSummaries(visits, {
+    write: async (v) => { const r = await write(v); if (r.status !== 200) failure = String(r.body.error); return r },
+    judge: async (form, summary) => { const j = await judge(form, summary); if (!j.ok) failure = j.error; return j },
+    wait: deps.wait ?? pause, print, progress: deps.progress,
+  })
+  if (run.summaries === 0) return { ok: false, message: failure || 'No summary could be scored.' }
+  const summaries: SummaryScores = { at: new Date().toISOString(), model, judge: JUDGE_MODEL, runs: [run] }
+  ;(deps.save ?? saveScores)({ summaries })
+  return { ok: true, summaries }
+}
+// ── end Week 8, December 15
 
 async function main() {
   const apiKey = keyOrExit()

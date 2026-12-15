@@ -16,7 +16,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rangeOf } from '../src/lib/ranges.ts'
-import type { JudgeQuestion, JudgeRun, Patient } from '../src/lib/types.ts'
+import type { JudgeQuestion, JudgeRun, JudgeScores, Patient } from '../src/lib/types.ts'
 import { openDatabase, recordCall } from './db.ts'
 import { formText } from './formText.ts'
 import { JUDGE_MODEL, judgeSummary, QUESTIONS, type JudgeResult } from './judge.ts'
@@ -81,6 +81,41 @@ export async function runCheck(sample: SampleItem[], patients: Patient[], deps: 
   deps.print(`  Unusable answers: ${run.unusable}. Cost: ${costLine(run.cost)}.\n`)
   return { run }
 }
+
+// ── Week 8, December 15: the same run from the Scores panel's step 5 button ─────────────────────────
+type Db = Parameters<typeof recordCall>[0]
+export type CheckOnceDeps = Partial<Pick<CheckDeps, 'judge' | 'wait'>> & {
+  /** The Scores panel's progress bar, called once a summary judged. */
+  progress?: (done: number, total: number) => void
+  save?: (part: { judge: JudgeScores }) => void
+}
+
+/**
+ * One run of npm run check-judge for the panel's button: the judge on the saved sample, 18 calls with the saved
+ * key, here on the server. Saved like the command; when every call failed, nothing is saved and the plain
+ * message comes back. The tests hand it a stand-in judge.
+ */
+export async function checkJudgeOnce(apiKey: string, db: Db, print: (line: string) => void, deps: CheckOnceDeps = {}): Promise<{ ok: true; judge: JudgeScores } | { ok: false; message: string }> {
+  const sample = readSample()
+  const judgeOne = deps.judge ?? ((form: string, summary: string) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record: (row) => recordCall(db, row) }))
+  let failure = ''
+  let done = 0
+  print(`Check the judge, ${JUDGE_MODEL}, on ${sample.length} saved summaries, from the Scores panel`)
+  const { run } = await runCheck(sample, samplePatients(), {
+    judge: async (form, summary) => {
+      const j = await judgeOne(form, summary)
+      if (!j.ok) failure = j.error
+      deps.progress?.(++done, sample.length)
+      return j
+    },
+    wait: deps.wait ?? pause, print,
+  })
+  if (run.cost.calls === run.cost.failed) return { ok: false, message: failure || 'The judge could not be checked.' }
+  const judge: JudgeScores = { at: new Date().toISOString(), judge: JUDGE_MODEL, runs: [run] }
+  ;(deps.save ?? saveScores)({ judge })
+  return { ok: true, judge }
+}
+// ── end Week 8, December 15
 
 async function main() {
   const apiKey = keyOrExit()

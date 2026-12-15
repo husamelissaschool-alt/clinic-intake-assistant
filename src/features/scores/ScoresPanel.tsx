@@ -7,7 +7,7 @@
 import { useRef, useEffect, useState, type ReactNode } from 'react'
 import type { JudgeQuestion, Scores, ScanScores } from '../../lib/types'
 import { range, rangeOf } from '../../lib/ranges'
-import { loadProgress, loadScores, loadVersions, runScoring, type Progress, type SavedScores, type VersionText } from './scores'
+import { loadProgress, loadScores, loadVersions, runJudgeStep, runScoring, type JudgeRunKind, type Progress, type RunKind, type SavedScores, type VersionText } from './scores'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 import { StepsView } from './StepsView'
 
@@ -37,7 +37,9 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
   const [saved, setSaved] = useState<SavedScores | null>(null)
   const [error, setError] = useState('')
   // ── Week 8, December 14: Run scoring again. While it runs the old numbers stay; a failure keeps them too.
-  const [running, setRunning] = useState(false)
+  // December 15: which run is going, if any; step 5's two runs share the one-at-a-time rule and the progress bar.
+  const [runKind, setRunKind] = useState<RunKind | null>(null)
+  const running = runKind === 'scans'
   const [version, setVersion] = useState<ReadVersionKey>('unclear') // step 3's dropdown; a version other than the original
   const picked = READ_VERSIONS.find((v) => v.key === version) ?? READ_VERSIONS[0]
   // ── Week 8, December 14 (night): the five-step view needs the prompt texts once, and the run's progress while it runs.
@@ -47,13 +49,13 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
     loadVersions().then(setVersions).catch(() => setVersions([]))
   }, [])
   useEffect(() => {
-    if (!running) return
+    if (!runKind) return
     setProgress(null)
     const poll = () => loadProgress().then(setProgress).catch(() => {})
     poll()
     const timer = setInterval(poll, 2500)
     return () => clearInterval(timer)
-  }, [running])
+  }, [runKind])
   // ── Week 8, December 14: the width you drag the window to is kept in this browser, and used the next time it opens.
   const panel = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -70,11 +72,20 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
   // ── end Week 8, December 14
   function runAgain(which: ReadVersionKey = version) {
     setError('')
-    setRunning(true)
+    setRunKind('scans')
     runScoring(which)
       .then(setSaved)
       .catch((e: Error) => setError(e.message))
-      .finally(() => setRunning(false))
+      .finally(() => setRunKind(null))
+  }
+  /** December 15: step 5's buttons, Write and judge the summaries, and Check the judge. */
+  function runJudge(kind: JudgeRunKind) {
+    setError('')
+    setRunKind(kind)
+    runJudgeStep(kind)
+      .then(setSaved)
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setRunKind(null))
   }
   // ── end Week 8, December 14
 
@@ -107,7 +118,7 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
         {/* ── Week 8, December 14 (night): five steps for the class, one at a time. The old intro and the run section stay for DETAILS. */}
         {!DETAILS && error && <p className="notice error">{error}</p>}
         {!DETAILS && saved && (
-          <StepsView saved={saved} version={version} setVersion={setVersion} running={running} progress={progress} run={runAgain} noKey={noKey} versions={versions} onOpenMiss={onOpenMiss} />
+          <StepsView saved={saved} version={version} setVersion={setVersion} running={running} runKind={runKind} progress={progress} run={runAgain} runJudge={runJudge} noKey={noKey} versions={versions} onOpenMiss={onOpenMiss} />
         )}
         {DETAILS && (
           <>
@@ -134,11 +145,11 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
               <div className="scores-run-row">
                 <label className="scores-version">
                   Instructions
-                  <select value={version} disabled={running || noKey} onChange={(e) => setVersion(e.target.value as ReadVersionKey)}>
+                  <select value={version} disabled={!!runKind || noKey} onChange={(e) => setVersion(e.target.value as ReadVersionKey)}>
                     {READ_VERSIONS.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
                   </select>
                 </label>
-                <button type="button" className="primary small" disabled={running || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => runAgain()}>
+                <button type="button" className="primary small" disabled={!!runKind || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => runAgain()}>
                   {running ? 'Scoring…' : 'Run scoring again'}
                 </button>
               </div>
