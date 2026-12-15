@@ -456,10 +456,13 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .step-bullets li + li { margin-top: 4px; }
 .step-bullets strong.danger-box { color: #b3261e; }
 .step-list.tall { max-height: 440px; }
-.field-key { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.5; }
-.field-key p { margin: 0; }
-.field-key p:first-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 6px; }
-.field-key strong + .swatch, .field-key p:first-child .swatch:not(:first-child) { margin-left: 14px; }
+/* December 15: the baseline bars' header, title and run on the left, the two colours on the right; the meaning sits under the bars. */
+.bar-key { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.bar-key-title { display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
+.bar-key-title .muted { font-size: 12px; }
+.bar-key-chips { display: flex; gap: 14px; font-size: 12.5px; }
+.bar-key-chips span { display: inline-flex; align-items: center; white-space: nowrap; }
+.bar-key-note { margin: 2px 0 0; font-size: 12px; line-height: 1.5; }
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
 .swatch-danger { background: #d64545; }
 .swatch-other { background: var(--blue); }

@@ -264,8 +264,13 @@ function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?
             <Metric value={pct(r.matched, r.fields)} label="of the boxes" />
             <Metric value={r.fields - r.matched} label={`boxes wrong: ${r.paper} the paper's, ${r.model} the AI's`} />
           </div>
-          <FieldKey />
-          <MissesByField series={[{ label: `${who} · wrong boxes per field`, misses: run.misses, tone: 'this' }]} danger={dangerous} dangerBars />
+          <FieldKey who={who} />
+          <MissesByField series={[{ label: `${who} · wrong boxes per field`, misses: run.misses, tone: 'this' }]} danger={dangerous} dangerBars noLegend />
+          <p className="muted bar-key-note">
+            Red fields are the dangerous ones: a wrong reading there that looks right can hurt someone. Blue fields count too, but are
+            not critical. Which fields count as dangerous is a choice we made for this course, not something the AI detected. The
+            list, from the code: {[...DANGEROUS].map(box).join(', ')}.
+          </p>
           <WrongBoxes misses={run.misses} forms={r.forms} onOpenMiss={onOpenMiss} />
         </>
       ) : <p className="notice">No Original run saved yet.</p>}
@@ -279,18 +284,21 @@ function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?
   )
 }
 
-/** The key to the colours of the bars and the table groups, and the plain fact that the dangerous list is our choice. */
-function FieldKey() {
+/**
+ * The header over the baseline's bars (December 15, from a call with Husam: the key was cluttered): the chart's title
+ * and run on the left, the two colours on the right. What the colours mean, and the dangerous list, sit under the bars.
+ */
+function FieldKey({ who }: { who: string }) {
   return (
-    <div className="field-key">
-      <p>
-        <span className="swatch swatch-danger" /> <strong>Red: dangerous fields</strong>, where a wrong reading that looks right can hurt someone.
-        <span className="swatch swatch-other" /> <strong>Blue: other form fields</strong>, wrong boxes that count but are not critical.
-      </p>
-      <p className="muted">
-        Which fields count as dangerous is a choice we made for this course, not something the AI detected. The list, from the code:{' '}
-        {[...DANGEROUS].map(box).join(', ')}.
-      </p>
+    <div className="bar-key">
+      <div className="bar-key-title">
+        <strong>Wrong boxes per field</strong>
+        <span className="muted">{who}</span>
+      </div>
+      <div className="bar-key-chips">
+        <span><i className="swatch swatch-danger" />Dangerous fields</span>
+        <span><i className="swatch swatch-other" />Other fields</span>
+      </div>
     </div>
   )
 }

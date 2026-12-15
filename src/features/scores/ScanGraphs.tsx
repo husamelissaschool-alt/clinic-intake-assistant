@@ -61,9 +61,9 @@ export function fieldsByCount(misses: { field: string }[], by?: Map<string, numb
 /** Wrong boxes per field: one row a field, one bar a run. Fields are sorted by the first run, the most wrong first. */
 /**
  * `danger` names the fields where a wrong reading that looks right is dangerous; their labels are red, and with
- * `dangerBars` their bars too (for a single run).
+ * `dangerBars` their bars too (for a single run). `noLegend` leaves out the run labels when the page draws its own key.
  */
-export function MissesByField({ series, danger, dangerBars }: { series: MissSeries[]; danger?: (field: string) => boolean; dangerBars?: boolean }) {
+export function MissesByField({ series, danger, dangerBars, noLegend }: { series: MissSeries[]; danger?: (field: string) => boolean; dangerBars?: boolean; noLegend?: boolean }) {
   const counts = series.map((s) => {
     const c = new Map<string, number>()
     for (const m of s.misses) c.set(m.field, (c.get(m.field) ?? 0) + 1)
@@ -72,13 +72,13 @@ export function MissesByField({ series, danger, dangerBars }: { series: MissSeri
   const fields = fieldsByCount(series.flatMap((s) => s.misses), counts[0])
   if (fields.length === 0) return null
   const max = Math.max(1, ...counts.flatMap((c) => [...c.values()]))
-  const left = 150, right = 30, bar = 9, gap = 2, rowGap = 8, legend = 24
+  const left = 150, right = 30, bar = 9, gap = 2, rowGap = 8, legend = noLegend ? 4 : 24
   const rowH = series.length * (bar + gap) + rowGap
   const H = legend + fields.length * rowH
   const w = (v: number) => ((W - left - right) * v) / max
   return (
     <svg className="scores-graph" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Wrong boxes per field, one bar a run">
-      {series.map((s, k) => (
+      {!noLegend && series.map((s, k) => (
         <g key={s.label} transform={`translate(${k * 215}, 0)`}>
           <rect width={10} height={10} y={2} className={`bar ${s.tone}`} />
           <text x={14} y={11} className="tick">{s.label}</text>

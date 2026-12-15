@@ -669,6 +669,14 @@ seconds; closing its window stops both. It runs beside the everyday app on 5173 
 latest labels and 0 scoring runs. It has no Gemini key until one is typed into its Settings, and once a run is
 made there it is no longer fresh.
 
+**Step 2's bar key, tidied (December 15).** Husam found the key over the baseline's bars cluttered: two long sentences
+about red and blue, then a blue-dot label inside the chart repeating the run's name. Now one header row sits over the
+bars: "Wrong boxes per field" with the run under it on the left, and two small colour labels on the right (Dangerous
+fields, Other fields). The chart's own run label is left out there (`MissesByField` takes `noLegend`; step 4's
+before-and-after chart keeps its labels). Everything the key said moved under the bars in small grey text: what red
+and blue mean, that the dangerous list is the course's choice, and the list from the code. Bars, numbers and the
+wrong-box table unchanged.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.
