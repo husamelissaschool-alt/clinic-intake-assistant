@@ -643,6 +643,22 @@ for a key, step 4 says not run yet, and the diagram shows the course's numbers. 
 show that in class on this computer, his own `server/data/scores.json` would have to be moved aside and back;
 that waits for his answer.
 
+Then Husam asked for more context on every label of the four diagram stages. Each box's small line now says
+what the number or name is. Reading: paper forms are "scanned intake forms, one for each patient"; the prompt
+is "the instructions that tell Gemini how to read a form"; Gemini is "the AI model (gemini-…) reads each scan";
+filled boxes are "what Gemini read, 46 boxes on each form". Checking: filled boxes "what Gemini read, from stage
+1"; Code "the app's own code, no AI: is each box the same as the answer key?"; Score "boxes that match the answer
+key"; wrong boxes "12 the paper's fault, 9 the AI's mistakes". Changing the prompt: new prompt "the version picked
+in step 3"; same forms "the same scans as stage 1"; Gemini "reads every form again, now with the new prompt";
+Before and After "boxes right with the Original prompt" and "boxes right with Say unclear"; fixed and broke
+"fixed: wrong before, right after; broke: right before, wrong after". Judging: summaries "four-line summaries
+the app wrote, one for each form"; rubric "yes-or-no questions the judge answers about each summary"; the judge
+"another AI model (gemini-…) grades each summary against its form"; the answers box is now titled "Summaries
+the judge said yes to" with "say only what the form says", "leave out nothing important", "give no advice or
+diagnosis"; planted mistakes "summaries with one mistake written in on purpose, to test the judge"; the judge,
+checked "planted mistakes the judge spotted; a judge worth trusting finds them all". Numbers, layout and
+highlighting unchanged.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

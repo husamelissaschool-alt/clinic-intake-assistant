@@ -136,63 +136,63 @@ function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { st
       <div className="flow-stages">
         <FlowStage no={1} name="Reading" steps="Step 1" line="The forms and the prompt go into Gemini; the filled boxes come out." current={stage === 0} feeds>
           <div className="flow-pair">
-            <FlowNode kind="data" title="Paper forms" value={b ? b.forms : '—'} note="scanned, one a patient" />
-            <FlowNode kind="data" title="Prompt" value="Original" note="the reading instructions" />
+            <FlowNode kind="data" title="Paper forms" value={b ? b.forms : '—'} note="scanned intake forms, one for each patient" />
+            <FlowNode kind="data" title="Prompt" value="Original" note="the instructions that tell Gemini how to read a form" />
           </div>
           <Merge />
-          <FlowNode kind="work" title="Gemini" note={baseline?.model ?? 'reads each form'} />
+          <FlowNode kind="work" title="Gemini" note={baseline?.model ? `the AI model (${baseline.model}) reads each scan` : 'the AI model reads each scan'} />
           <Down />
-          <FlowNode kind="result" title="Filled boxes" value={b ? b.fields : '—'} note={b && b.forms ? `${Math.round(b.fields / b.forms)} a form` : undefined} />
+          <FlowNode kind="result" title="Filled boxes" value={b ? b.fields : '—'} note={b && b.forms ? `what Gemini read, ${Math.round(b.fields / b.forms)} boxes on each form` : 'what Gemini read'} />
         </FlowStage>
         <FlowStage no={2} name="Checking" steps="Step 2" line="Code compares each box with the answer key." current={stage === 1} feeds>
           <div className="flow-pair">
-            <FlowNode kind="data" title="Filled boxes" value={b ? b.fields : '—'} note="from Gemini" />
+            <FlowNode kind="data" title="Filled boxes" value={b ? b.fields : '—'} note="what Gemini read, from stage 1" />
             <FlowNode kind="data" title="Answer key" value={b ? b.forms : '—'} note="typed records: the intake forms already in the app" />
           </div>
           <Merge />
-          <FlowNode kind="work" title="Code" note="compares box by box" />
+          <FlowNode kind="work" title="Code" note="the app's own code, no AI: is each box the same as the answer key?" />
           <Fork />
           <div className="flow-pair">
-            <FlowNode kind="result" title="Score" value={b ? `${b.matched} of ${b.fields}` : '—'} note={b ? `boxes right · ${pct(b.matched, b.fields)}` : 'no run yet'} />
-            <FlowNode kind="result" title="Wrong boxes" value={b ? b.fields - b.matched : '—'} note={b ? `${b.paper} the paper's · ${b.model} the AI's` : undefined} />
+            <FlowNode kind="result" title="Score" value={b ? `${b.matched} of ${b.fields}` : '—'} note={b ? `boxes that match the answer key · ${pct(b.matched, b.fields)}` : 'no run yet'} />
+            <FlowNode kind="result" title="Wrong boxes" value={b ? b.fields - b.matched : '—'} note={b ? `${b.paper} the paper's fault, ${b.model} the AI's mistakes` : undefined} />
           </div>
         </FlowStage>
         <FlowStage no={3} name="Changing the prompt" steps="Steps 3 and 4" line="A new prompt reads the same forms; the two runs are compared." current={stage === 2}>
           <div className="flow-pair">
-            <FlowNode kind="data" title="New prompt" value={chosenName} lit={step === 2} />
-            <FlowNode kind="data" title="Same forms" value={b ? b.forms : '—'} lit={step === 2} />
+            <FlowNode kind="data" title="New prompt" value={chosenName} note="the version picked in step 3" lit={step === 2} />
+            <FlowNode kind="data" title="Same forms" value={b ? b.forms : '—'} note="the same scans as stage 1" lit={step === 2} />
           </div>
           <Merge />
-          <FlowNode kind="work" title="Gemini" note="reads them again" lit={step === 2} />
+          <FlowNode kind="work" title="Gemini" note="reads every form again, now with the new prompt" lit={step === 2} />
           <Down />
           <div className="flow-pair">
-            <FlowNode kind="result" title="Before" value={b ? b.matched : '—'} note="Original" lit={step === 3} />
-            <FlowNode kind="result" title="After" value={c ? c.matched : '—'} note={c ? chosenName : 'not run yet'} lit={step === 2 || step === 3} />
+            <FlowNode kind="result" title="Before" value={b ? b.matched : '—'} note="boxes right with the Original prompt" lit={step === 3} />
+            <FlowNode kind="result" title="After" value={c ? c.matched : '—'} note={c ? `boxes right with ${chosenName}` : 'not run yet'} lit={step === 2 || step === 3} />
           </div>
           <Merge />
           <FlowNode kind="result" title="Fixed and broke" lit={step === 3}
             value={chosen ? <><span className="fixed">{fixed} fixed</span> · <span className="broke">{broke} broke</span></> : '—'}
-            note={chosen ? (delta === 0 ? 'the score did not move' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} boxes right`) : 'run a version in step 3'} />
+            note={chosen ? `fixed: wrong before, right after; broke: right before, wrong after · ${delta === 0 ? 'the score did not move' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} boxes right`}` : 'run a version in step 3'} />
         </FlowStage>
         <FlowStage no={4} name="Judging" steps="Step 5" line="A second AI grades the summaries; planted mistakes check the judge." current={stage === 3}>
           <div className="flow-pair">
-            <FlowNode kind="data" title="Summaries" value={sr ? sr.summaries : '—'} note="four lines each" />
-            <FlowNode kind="data" title="Rubric" value="3" note="yes-or-no questions" />
+            <FlowNode kind="data" title="Summaries" value={sr ? sr.summaries : '—'} note="four-line summaries the app wrote, one for each form" />
+            <FlowNode kind="data" title="Rubric" value="3" note="yes-or-no questions the judge answers about each summary" />
           </div>
           <Merge />
-          <FlowNode kind="work" title="Second AI, the judge" note={summaries?.judge ?? judge?.judge ?? 'reads each summary'} />
+          <FlowNode kind="work" title="Second AI, the judge" note={summaries?.judge ?? judge?.judge ? `another AI model (${summaries?.judge ?? judge?.judge}) grades each summary against its form` : 'another AI model grades each summary against its form'} />
           <Down />
-          <FlowNode kind="result" title="The judge's yes answers" wide>
+          <FlowNode kind="result" title="Summaries the judge said yes to" wide>
             <ul className="flow-yes">
-              <li><b>{yes('supported')}</b> only what the form says</li>
-              <li><b>{yes('complete')}</b> nothing important left out</li>
-              <li><b>{yes('no_advice')}</b> no advice</li>
+              <li><b>{yes('supported')}</b> say only what the form says</li>
+              <li><b>{yes('complete')}</b> leave out nothing important</li>
+              <li><b>{yes('no_advice')}</b> give no advice or diagnosis</li>
             </ul>
           </FlowNode>
           <Down />
-          <FlowNode kind="data" title="Planted mistakes" value={jr ? jr.planted : '—'} note="put into real summaries by hand" />
+          <FlowNode kind="data" title="Planted mistakes" value={jr ? jr.planted : '—'} note="summaries with one mistake written in on purpose, to test the judge" />
           <Down />
-          <FlowNode kind="result" title="The judge, checked" value={jr ? `${jr.caught} of ${jr.planted} caught` : '—'} note="planted mistakes the judge found" />
+          <FlowNode kind="result" title="The judge, checked" value={jr ? `${jr.caught} of ${jr.planted} caught` : '—'} note="planted mistakes the judge spotted; a judge worth trusting finds them all" />
         </FlowStage>
       </div>
     </figure>
