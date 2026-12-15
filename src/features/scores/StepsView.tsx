@@ -69,7 +69,39 @@ export function StepsView({ saved, version, setVersion, running, progress, run, 
         {step > 0 && <button type="button" className="link dark" onClick={() => setStep(step - 1)}>← {STEPS[step - 1]}</button>}
         {step < STEPS.length - 1 && <button type="button" className="link dark" onClick={() => setStep(step + 1)}>{STEPS[step + 1]} →</button>}
       </p>
+      <Pipeline step={step} setStep={setStep} />
     </div>
+  )
+}
+
+/** One plain line per step for the pipeline at the bottom, in the order of STEPS. */
+export const PIPELINE_LINES: Record<(typeof STEPS)[number], string> = {
+  'What we score': 'The AI reads 12 paper forms; code checks every box against the answer key.',
+  Baseline: 'The Original instructions read all 12 forms; that score is the one to beat.',
+  'Change the prompt': 'Pick a new version of the instructions and read the 12 forms again.',
+  'Before and after': 'The two runs side by side: which boxes the change fixed, which it broke.',
+  Judge: 'A second AI grades the summaries, and we check the judge itself.',
+}
+
+/** December 15: the five steps as a pipeline along the bottom. The step you are on lights up; a box opens its step. */
+function Pipeline({ step, setStep }: { step: number; setStep: (i: number) => void }) {
+  return (
+    <section className="pipeline" aria-label="The scoring pipeline">
+      <p className="pipeline-title">
+        <span className="scores-label">The scoring pipeline</span>
+        <span className="muted">You are on step {step + 1} of {STEPS.length}: {STEPS[step]}</span>
+      </p>
+      <ol className="pipeline-steps">
+        {STEPS.map((name, i) => (
+          <li key={name} className={i === step ? 'current' : i < step ? 'before' : undefined}>
+            <button type="button" className="pipeline-box" onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}>
+              <span className="pipeline-head"><span className="pipeline-no">{i + 1}</span>{name}</span>
+              <span className="pipeline-line">{PIPELINE_LINES[name]}</span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 

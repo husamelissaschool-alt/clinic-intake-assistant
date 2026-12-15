@@ -469,4 +469,30 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .step-nav button:only-child { margin-left: auto; }
 .scores-graph .label.danger { fill: #b3261e; font-weight: 600; }
 .scores-graph .bar.danger { fill: #d64545; }
+/* December 15: the scoring pipeline along the bottom of the steps; the step you are on lights up. */
+.pipeline { container-type: inline-size; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pipeline-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0 0 10px; font-size: 13px; }
+.pipeline-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 26px; }
+.pipeline-steps li { position: relative; display: flex; }
+.pipeline-steps li + li::before { content: ''; position: absolute; left: -21px; top: 50%; width: 15px; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--tint-line); }
+.pipeline-steps li + li::after { content: ''; position: absolute; left: -13px; top: 50%; width: 7px; height: 7px; margin-top: -4.5px; border-top: 2px solid var(--tint-line); border-right: 2px solid var(--tint-line); transform: rotate(45deg); }
+.pipeline-steps li.before + li::before { background: var(--blue); }
+.pipeline-steps li.before + li::after { border-color: var(--blue); }
+.pipeline-box { flex: 1; display: flex; flex-direction: column; gap: 5px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s; }
+.pipeline-box:hover { border-color: var(--tint-line); background: var(--bg); }
+.pipeline-box:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.pipeline-head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; line-height: 1.25; }
+.pipeline-no { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); color: var(--muted); font-size: 12px; }
+.pipeline-line { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.pipeline-steps li.before .pipeline-no { background: var(--tint); color: var(--blue); }
+.pipeline-steps li.current .pipeline-box { border-color: var(--blue); background: var(--tint); box-shadow: 0 0 0 1px var(--blue), 0 6px 16px rgba(31, 90, 232, 0.16); }
+.pipeline-steps li.current .pipeline-head { color: var(--blue-dark); }
+.pipeline-steps li.current .pipeline-no { background: var(--blue); color: #fff; }
+.pipeline-steps li.current .pipeline-line { color: var(--ink); }
+@container (max-width: 760px) {
+  .pipeline-steps { grid-template-columns: 1fr; gap: 22px; }
+  .pipeline-steps li + li::before { left: 50%; top: -19px; width: 2px; height: 14px; margin: 0 0 0 -1px; }
+  .pipeline-steps li + li::after { left: 50%; top: -12px; margin: 0 0 0 -4.5px; transform: rotate(135deg); }
+}
+@media (prefers-reduced-motion: reduce) { .pipeline-box { transition: none; } }
 /* ── end Week 8 ── */

@@ -560,6 +560,15 @@ read inside the hour did not restart the server). Three changes: `dev:api` runs 
 run…" with the cure, and a non-JSON reply into "The server hit an error…", keeping the route's own reasons;
 and `npm run class` starts the page and the server without watch mode, for live demos. 168 tests.
 
+On December 15 Husam asked for a workflow diagram along the bottom of the five steps, changing nothing else
+in the window. `Pipeline` in StepsView.tsx draws the five steps as boxes joined by arrows, each with its name
+and one plain line (`PIPELINE_LINES`): the AI reads the forms and code checks the boxes; the Original's score
+is the one to beat; pick a new version and read the forms again; the two runs side by side; a second AI
+grades the summaries. The box of the step you are on lights up (blue border and tint), the arrows up to it
+turn blue, a line above says "You are on step N of 5", and clicking a box opens its step. Below 760 pixels of
+panel width the boxes stack with down arrows (a container query). Added only: the steps, their layout and
+their words are unchanged. 168 tests.
+
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the
