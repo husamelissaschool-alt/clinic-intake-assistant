@@ -69,39 +69,137 @@ export function StepsView({ saved, version, setVersion, running, progress, run, 
         {step > 0 && <button type="button" className="link dark" onClick={() => setStep(step - 1)}>← {STEPS[step - 1]}</button>}
         {step < STEPS.length - 1 && <button type="button" className="link dark" onClick={() => setStep(step + 1)}>{STEPS[step + 1]} →</button>}
       </p>
-      <Pipeline step={step} setStep={setStep} />
+      <DataFlow step={step} baseline={baseline} chosen={chosen} chosenName={chosenName} summaries={saved.own.summaries ?? saved.course.summaries} judge={saved.own.judge ?? saved.course.judge} />
     </div>
   )
 }
 
-/** One plain line per step for the pipeline at the bottom, in the order of STEPS. */
-export const PIPELINE_LINES: Record<(typeof STEPS)[number], string> = {
-  'What we score': 'The AI reads 12 paper forms; code checks every box against the answer key.',
-  Baseline: 'The Original instructions read all 12 forms; that score is the one to beat.',
-  'Change the prompt': 'Pick a new version of the instructions and read the 12 forms again.',
-  'Before and after': 'The two runs side by side: which boxes the change fixed, which it broke.',
-  Judge: 'A second AI grades the summaries, and we check the judge itself.',
+/**
+ * December 15 (second version): how the data moves through scoring, along the bottom of the steps. A diagram, not
+ * buttons: four stages (reading, checking, changing the prompt, judging), each with what goes in, what works on it
+ * and what comes out, and the latest saved numbers at every stage, yours where you have a run, the course's
+ * otherwise. The stage of the step you are on is lit; in the third stage, the boxes of that step are lit too.
+ */
+const STAGE_OF_STEP = [0, 1, 2, 2, 3]
+
+function FlowNode({ kind, title, value, note, lit, wide, children }: { kind: 'data' | 'work' | 'result'; title: string; value?: React.ReactNode; note?: React.ReactNode; lit?: boolean; wide?: boolean; children?: React.ReactNode }) {
+  return (
+    <div className={`flow-node ${kind}${lit ? ' flow-lit' : ''}${wide ? ' wide' : ''}`}>
+      <span className="flow-node-title">{title}</span>
+      {value !== undefined && <strong className="flow-node-value">{value}</strong>}
+      {note && <span className="flow-node-note">{note}</span>}
+      {children}
+    </div>
+  )
+}
+const Merge = () => <div className="flow-merge" aria-hidden="true" />
+const Fork = () => <div className="flow-fork" aria-hidden="true" />
+const Down = () => <div className="flow-down" aria-hidden="true" />
+
+function FlowStage({ no, name, steps, line, current, feeds, children }: { no: number; name: string; steps: string; line: string; current: boolean; feeds?: boolean; children: React.ReactNode }) {
+  return (
+    <section className={`flow-stage${current ? ' current' : ''}${feeds ? ' feeds' : ''}`} aria-label={`Stage ${no}: ${name}`} aria-current={current ? 'step' : undefined}>
+      <header className="flow-stage-head">
+        <span className="flow-stage-no">{no}</span>
+        <span className="flow-stage-name">{name}</span>
+        <span className="flow-stage-steps">{current ? `${steps} · you are here` : steps}</span>
+      </header>
+      <p className="flow-stage-line">{line}</p>
+      <div className="flow-body">{children}</div>
+    </section>
+  )
 }
 
-/** December 15: the five steps as a pipeline along the bottom. The step you are on lights up; a box opens its step. */
-function Pipeline({ step, setStep }: { step: number; setStep: (i: number) => void }) {
+function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { step: number; baseline?: ScanScores; chosen?: ScanScores; chosenName: string; summaries?: SummaryScores; judge?: JudgeScores }) {
+  const stage = STAGE_OF_STEP[step]
+  const b = baseline && best(baseline)
+  const c = chosen && best(chosen)
+  const before = new Set((baseline?.misses ?? []).map(key))
+  const after = new Set((chosen?.misses ?? []).map(key))
+  const fixed = [...before].filter((k) => !after.has(k)).length
+  const broke = [...after].filter((k) => !before.has(k)).length
+  const delta = b && c ? c.matched - b.matched : 0
+  const sr = summaries?.runs[summaries.runs.length - 1]
+  const jr = judge?.runs[judge.runs.length - 1]
+  const yes = (q: 'supported' | 'complete' | 'no_advice') => (sr ? `${sr.answers[q].yes} of ${sr.summaries}` : '—')
   return (
-    <section className="pipeline" aria-label="The scoring pipeline">
-      <p className="pipeline-title">
-        <span className="scores-label">The scoring pipeline</span>
-        <span className="muted">You are on step {step + 1} of {STEPS.length}: {STEPS[step]}</span>
-      </p>
-      <ol className="pipeline-steps">
-        {STEPS.map((name, i) => (
-          <li key={name} className={i === step ? 'current' : i < step ? 'before' : undefined}>
-            <button type="button" className="pipeline-box" onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}>
-              <span className="pipeline-head"><span className="pipeline-no">{i + 1}</span>{name}</span>
-              <span className="pipeline-line">{PIPELINE_LINES[name]}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
-    </section>
+    <figure className="flow" aria-label="How the data moves through scoring">
+      <figcaption className="flow-title">
+        <span className="scores-label">How the data moves through scoring</span>
+        <span className="flow-key" aria-hidden="true">
+          <span><i className="flow-swatch data" />what goes in</span>
+          <span><i className="flow-swatch work" />what works on it</span>
+          <span><i className="flow-swatch result" />what comes out</span>
+        </span>
+        <span className="muted">Latest saved numbers: yours where you have a run, the course's otherwise.</span>
+      </figcaption>
+      <div className="flow-stages">
+        <FlowStage no={1} name="Reading" steps="Step 1" line="The forms and the prompt go into Gemini; the filled boxes come out." current={stage === 0} feeds>
+          <div className="flow-pair">
+            <FlowNode kind="data" title="Paper forms" value={b ? b.forms : '—'} note="scanned, one a patient" />
+            <FlowNode kind="data" title="Prompt" value="Original" note="the reading instructions" />
+          </div>
+          <Merge />
+          <FlowNode kind="work" title="Gemini" note={baseline?.model ?? 'reads each form'} />
+          <Down />
+          <FlowNode kind="result" title="Filled boxes" value={b ? b.fields : '—'} note={b && b.forms ? `${Math.round(b.fields / b.forms)} a form` : undefined} />
+        </FlowStage>
+        <FlowStage no={2} name="Checking" steps="Step 2" line="Code compares each box with the answer key." current={stage === 1} feeds>
+          <div className="flow-pair">
+            <FlowNode kind="data" title="Filled boxes" value={b ? b.fields : '—'} note="from Gemini" />
+            <FlowNode kind="data" title="Answer key" value={b ? b.forms : '—'} note="typed records" />
+          </div>
+          <Merge />
+          <FlowNode kind="work" title="Code" note="compares box by box" />
+          <Fork />
+          <div className="flow-pair">
+            <FlowNode kind="result" title="Score" value={b ? `${b.matched} of ${b.fields}` : '—'} note={b ? `boxes right · ${pct(b.matched, b.fields)}` : 'no run yet'} />
+            <FlowNode kind="result" title="Wrong boxes" value={b ? b.fields - b.matched : '—'} note={b ? `${b.paper} the paper's · ${b.model} the AI's` : undefined} />
+          </div>
+        </FlowStage>
+        <FlowStage no={3} name="Changing the prompt" steps="Steps 3 and 4" line="A new prompt reads the same forms; the two runs are compared." current={stage === 2}>
+          <div className="flow-pair">
+            <FlowNode kind="data" title="New prompt" value={chosenName} lit={step === 2} />
+            <FlowNode kind="data" title="Same forms" value={b ? b.forms : '—'} lit={step === 2} />
+          </div>
+          <Merge />
+          <FlowNode kind="work" title="Gemini" note="reads them again" lit={step === 2} />
+          <Down />
+          <div className="flow-pair">
+            <FlowNode kind="result" title="Before" value={b ? b.matched : '—'} note="Original" lit={step === 3} />
+            <FlowNode kind="result" title="After" value={c ? c.matched : '—'} note={c ? chosenName : 'not run yet'} lit={step === 2 || step === 3} />
+          </div>
+          <Merge />
+          <FlowNode kind="result" title="Fixed and broke" lit={step === 3}
+            value={chosen ? <><span className="fixed">{fixed} fixed</span> · <span className="broke">{broke} broke</span></> : '—'}
+            note={chosen ? (delta === 0 ? 'the score did not move' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} boxes right`) : 'run a version in step 3'} />
+        </FlowStage>
+        <FlowStage no={4} name="Judging" steps="Step 5" line="A second AI grades the summaries; hand scores check the judge." current={stage === 3}>
+          <div className="flow-pair">
+            <FlowNode kind="data" title="Summaries" value={sr ? sr.summaries : '—'} note="four lines each" />
+            <FlowNode kind="data" title="Rubric" value="3" note="yes-or-no questions" />
+          </div>
+          <Merge />
+          <FlowNode kind="work" title="Second AI, the judge" note={summaries?.judge ?? judge?.judge ?? 'reads each summary'} />
+          <Down />
+          <FlowNode kind="result" title="The judge's yes answers" wide>
+            <ul className="flow-yes">
+              <li><b>{yes('supported')}</b> only what the form says</li>
+              <li><b>{yes('complete')}</b> nothing important left out</li>
+              <li><b>{yes('no_advice')}</b> no advice</li>
+            </ul>
+          </FlowNode>
+          <Down />
+          <div className="flow-pair">
+            <FlowNode kind="data" title="Your hand scores" value={jr && jr.compared > 0 ? jr.compared : 'not yet'} note={jr && jr.compared > 0 ? 'answers scored' : 'score the twelve'} />
+            <FlowNode kind="data" title="Planted mistakes" value={jr ? jr.planted : '—'} note="written in by hand" />
+          </div>
+          <Merge />
+          <FlowNode kind="result" title="The judge, checked" value={jr ? `${jr.caught} of ${jr.planted} caught` : '—'}
+            note={jr && jr.compared > 0 ? `agrees with you on ${jr.same} of ${jr.compared}` : 'agreement with you: once you score'} />
+        </FlowStage>
+      </div>
+    </figure>
   )
 }
 

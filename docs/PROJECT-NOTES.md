@@ -569,6 +569,19 @@ turn blue, a line above says "You are on step N of 5", and clicking a box opens 
 panel width the boxes stack with down arrows (a container query). Added only: the steps, their layout and
 their words are unchanged. 168 tests.
 
+Later on December 15 Husam replaced that row: five clickable boxes repeated the step buttons and added nothing.
+`DataFlow` in StepsView.tsx is now a diagram, not buttons, of how the data moves, in four stages: **Reading**
+(paper forms and the prompt into Gemini, filled boxes out), **Checking** (code compares each box with the answer
+key: the score and the wrong boxes, the paper's and the AI's), **Changing the prompt** (a new version reads the
+same forms; the before and after runs meet in fixed and broke) and **Judging** (summaries and a three-question
+rubric into the second AI, its yes answers, then hand scores and planted mistakes check the judge). Each stage
+shows the latest saved numbers, yours where you have a run and the course's otherwise, and names the window step
+it belongs to. The stage of the current step is lit; in Changing the prompt, step 3 lights the new prompt, the
+reread and After, step 4 lights Before, After and fixed and broke. Boxes for what goes in, what works on it and
+what comes out are told apart by a small key. Four stages side by side in a wide panel, two by two below 1080
+pixels. The step buttons and the rest of the window are unchanged. The highlight class is `flow-lit`, because
+`.lit` is the yellow flash of a form row opened from a miss. 168 tests.
+
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the
