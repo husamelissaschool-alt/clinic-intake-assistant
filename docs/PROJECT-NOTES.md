@@ -688,6 +688,14 @@ prompt, ..."), so the bars' header is just "Wrong boxes per field" and the two c
 is shorter, same facts. "What the bars say" reads "Allergies: 7 wrong boxes, on 7 of the 12 forms; all the paper's.",
 and "Whose miss" is small grey text under the list instead of a bullet. Big numbers, bars and table unchanged.
 
+**Step 5, the Judge, explained (December 15).** Husam, demoing from the clean copy, found step 5 only numbers and
+nothing to click, and chose to keep it with more explanation. Under each set of cards, plain lines from the saved run
+(`JudgeSays`): what each of the three questions asks and how many summaries got a no, why there are 11 summaries and
+not 12 (one could not be written in that run), and the check on the judge (18 summaries, 6 with a planted mistake,
+caught 6 of 6). At the bottom, "No Run button here", with `npm run score-summaries` (24 Gemini calls, about three
+minutes) and `npm run check-judge` (18 calls, about four minutes). The explanation box says the step shows saved
+results. Numbers unchanged.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

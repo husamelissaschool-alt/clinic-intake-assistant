@@ -6,7 +6,7 @@
 // course's); the one control that calls the model is Run, in step 3 (and the Original's in step 2).
 import { Fragment, useState } from 'react'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
-import type { JudgeScores, RunPoint, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
+import type { JudgeRun, JudgeScores, RunPoint, ScanMiss, ScanScores, Scores, SummaryRun, SummaryScores } from '../../lib/types'
 import { MissesByField, RunHistory, fieldsByCount } from './ScanGraphs'
 import type { Progress, SavedScores, VersionText } from './scores'
 
@@ -206,6 +206,50 @@ function Explain({ title, children }: { title: string; children: React.ReactNode
       <strong>{title}</strong>
       <p>{children}</p>
     </div>
+  )
+}
+
+/**
+ * What the judge's numbers say, in plain lines under the cards (December 15, from a call with Husam: the step showed only
+ * numbers). Every count is from the saved run.
+ */
+function JudgeSays({ sr, jr }: { sr?: SummaryRun; jr?: JudgeRun }) {
+  const no = (q: 'supported' | 'complete' | 'no_advice') => (sr ? sr.answers[q].no : 0)
+  /** "In 5 summaries it found ...", or, when there are none, "In none of them it found ...". */
+  const inSome = (n: number) => (n === 0 ? 'In none of them' : n === 1 ? 'In one summary' : `In ${n} summaries`)
+  return (
+    <ul className="step-bullets">
+      {sr && (
+        <li>
+          <strong>Says only what the form says:</strong> the judge's first question. {inSome(no('supported'))} it found
+          something the form does not say.
+        </li>
+      )}
+      {sr && (
+        <li>
+          <strong>Leaves out nothing important:</strong> the second question. {inSome(no('complete'))} it found something
+          important missing.
+        </li>
+      )}
+      {sr && (
+        <li>
+          <strong>No advice or diagnosis:</strong> the third question. A summary for the nurse should report, not advise;{' '}
+          {no('no_advice') === 0 ? 'none gave advice.' : `${no('no_advice')} did.`}
+        </li>
+      )}
+      {sr && sr.writing.failed > 0 && (
+        <li>
+          <strong>Why {sr.summaries}, not {sr.writing.calls}:</strong> {sr.writing.failed === 1 ? 'one summary' : `${sr.writing.failed} summaries`} could
+          not be written in that run, so there was nothing to judge.
+        </li>
+      )}
+      {jr && (
+        <li>
+          <strong>Checking the judge:</strong> it was given {jr.cost.calls} summaries, {jr.planted} of them with one mistake written in on
+          purpose, and caught {jr.caught} of the {jr.planted}. If it missed planted mistakes, its yes answers above would mean less.
+        </li>
+      )}
+    </ul>
   )
 }
 
@@ -505,10 +549,11 @@ function Judge({ course, own }: { course: Scores; own: Scores }) {
     <section className="step">
       <Explain title="Judge">
         The app writes a four-line summary of each intake form. A second AI, the judge, reads each summary beside its form and
-        answers three yes-or-no questions. Then the judge itself is checked with mistakes we planted in real summaries by
-        hand: a judge worth trusting finds them.
+        answers three yes-or-no questions about it. Then the judge itself is checked with mistakes we planted in real summaries
+        by hand: a judge worth trusting finds them. This step shows saved results, so there is nothing to click here; the
+        commands that make new numbers are at the bottom.
       </Explain>
-      {shown.length === 0 && <p className="notice">No summary or judge results saved yet. The commands are npm run score-summaries and npm run check-judge.</p>}
+      {shown.length === 0 && <p className="notice">No summary or judge results saved yet.</p>}
       {shown.map(([who, s, j]) => {
         const sr = s && lastRun(s.runs)
         const jr = j && lastRun(j.runs)
@@ -521,9 +566,16 @@ function Judge({ course, own }: { course: Scores; own: Scores }) {
               {sr && <Metric value={`${sr.answers.no_advice.yes} of ${sr.summaries}`} label="summaries with no advice or diagnosis" />}
               {jr && <Metric value={`${jr.caught} of ${jr.planted}`} label="planted mistakes the judge caught" />}
             </div>
+            <JudgeSays sr={sr} jr={jr} />
           </div>
         )
       })}
+      <p className="muted whose-note">
+        <strong>No Run button here.</strong> Writing and judging summaries runs from a terminal in the project folder, not
+        from this window. <code>npm run score-summaries</code> writes the twelve summaries and judges them: 24 Gemini calls
+        (12 to write, 12 to judge), about three minutes. <code>npm run check-judge</code> gives the judge the summaries with
+        planted mistakes: 18 calls, about four minutes. Your numbers then show here under "You", beside the course's.
+      </p>
     </section>
   )
 }
