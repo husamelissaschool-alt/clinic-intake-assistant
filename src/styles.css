@@ -460,6 +460,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .bar-key { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 .bar-key-title { display: flex; flex-direction: column; gap: 1px; font-size: 14px; }
 .bar-key-title .muted { font-size: 12px; }
+.bar-key-what { font-size: 12px; line-height: 1.45; color: var(--muted); max-width: 52ch; margin-top: 2px; }
 .bar-key-chips { display: flex; gap: 14px; font-size: 12.5px; }
 .bar-key-chips span { display: inline-flex; align-items: center; white-space: nowrap; }
 .bar-key-note { margin: 2px 0 0; font-size: 12px; line-height: 1.5; }

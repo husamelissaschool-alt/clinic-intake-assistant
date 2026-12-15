@@ -677,6 +677,11 @@ before-and-after chart keeps its labels). Everything the key said moved under th
 and blue mean, that the dangerous list is the course's choice, and the list from the code. Bars, numbers and the
 wrong-box table unchanged.
 
+**What the Original run is, said in step 2 (December 15).** Husam asked that step 2 explain "the Original run". Under the
+run's name in the new header: "The Original run is a scoring run made with the Original prompt: the instructions the
+app uses today, before any change in step 3." Then, for the course's run, "This one was made for the course and comes
+with the app, so this step has numbers before anyone presses Run"; for your own, "This one you made on this computer."
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

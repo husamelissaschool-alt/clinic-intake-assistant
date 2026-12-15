@@ -264,7 +264,7 @@ function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?
             <Metric value={pct(r.matched, r.fields)} label="of the boxes" />
             <Metric value={r.fields - r.matched} label={`boxes wrong: ${r.paper} the paper's, ${r.model} the AI's`} />
           </div>
-          <FieldKey who={who} />
+          <FieldKey who={who} yours={yours} />
           <MissesByField series={[{ label: `${who} · wrong boxes per field`, misses: run.misses, tone: 'this' }]} danger={dangerous} dangerBars noLegend />
           <p className="muted bar-key-note">
             Red fields are the dangerous ones: a wrong reading there that looks right can hurt someone. Blue fields count too, but are
@@ -288,12 +288,19 @@ function Baseline({ run, who, yours, running, noKey, onRun, onOpenMiss }: { run?
  * The header over the baseline's bars (December 15, from a call with Husam: the key was cluttered): the chart's title
  * and run on the left, the two colours on the right. What the colours mean, and the dangerous list, sit under the bars.
  */
-function FieldKey({ who }: { who: string }) {
+function FieldKey({ who, yours }: { who: string; yours: boolean }) {
   return (
     <div className="bar-key">
       <div className="bar-key-title">
         <strong>Wrong boxes per field</strong>
         <span className="muted">{who}</span>
+        <span className="bar-key-what">
+          The Original run is a scoring run made with the Original prompt: the instructions the app uses today, before any
+          change in step 3.{' '}
+          {yours
+            ? 'This one you made on this computer.'
+            : "This one was made for the course and comes with the app, so this step has numbers before anyone presses Run."}
+        </span>
       </div>
       <div className="bar-key-chips">
         <span><i className="swatch swatch-danger" />Dangerous fields</span>
