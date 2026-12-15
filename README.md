@@ -62,8 +62,8 @@ What Week 8 adds:
   cards for the Original and the chosen version with the change in green or red, side-by-side bars per
   field, the run history line, and the lists of boxes the change fixed (green) and broke (red), a name in
   them opening that patient's form at the row. **5 Judge**: the summary scores (the three questions), the
-  planted mistakes the judge caught, and how often the judge agrees with a person's own scores, a
-  placeholder until you have scored them. The versions: *Original* (`server/prompts/read-scan.txt`),
+  planted mistakes the judge caught, the one check on the judge in Week 8 (scoring summaries by
+  hand was dropped on December 15). The versions: *Original* (`server/prompts/read-scan.txt`),
   *With an example form* (plus the walk-in Omar Haddad's form and its correct copy, `read-scan-example.txt`),
   *Say unclear* (plus: write unclear instead of guessing, `read-scan-unclear.txt`); the model stays the
   same, the nurse's own Read the scan button always uses the Original, and the prompt files are read on

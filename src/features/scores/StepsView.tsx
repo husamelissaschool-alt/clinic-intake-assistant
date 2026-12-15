@@ -174,7 +174,7 @@ function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { st
             value={chosen ? <><span className="fixed">{fixed} fixed</span> · <span className="broke">{broke} broke</span></> : '—'}
             note={chosen ? (delta === 0 ? 'the score did not move' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} boxes right`) : 'run a version in step 3'} />
         </FlowStage>
-        <FlowStage no={4} name="Judging" steps="Step 5" line="A second AI grades the summaries; hand scores check the judge." current={stage === 3}>
+        <FlowStage no={4} name="Judging" steps="Step 5" line="A second AI grades the summaries; planted mistakes check the judge." current={stage === 3}>
           <div className="flow-pair">
             <FlowNode kind="data" title="Summaries" value={sr ? sr.summaries : '—'} note="four lines each" />
             <FlowNode kind="data" title="Rubric" value="3" note="yes-or-no questions" />
@@ -190,13 +190,9 @@ function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { st
             </ul>
           </FlowNode>
           <Down />
-          <div className="flow-pair">
-            <FlowNode kind="data" title="Your hand scores" value={jr && jr.compared > 0 ? jr.compared : 'not yet'} note={jr && jr.compared > 0 ? 'answers scored' : 'score the twelve'} />
-            <FlowNode kind="data" title="Planted mistakes" value={jr ? jr.planted : '—'} note="written in by hand" />
-          </div>
-          <Merge />
-          <FlowNode kind="result" title="The judge, checked" value={jr ? `${jr.caught} of ${jr.planted} caught` : '—'}
-            note={jr && jr.compared > 0 ? `agrees with you on ${jr.same} of ${jr.compared}` : 'agreement with you: once you score'} />
+          <FlowNode kind="data" title="Planted mistakes" value={jr ? jr.planted : '—'} note="put into real summaries by hand" />
+          <Down />
+          <FlowNode kind="result" title="The judge, checked" value={jr ? `${jr.caught} of ${jr.planted} caught` : '—'} note="planted mistakes the judge found" />
         </FlowStage>
       </div>
     </figure>
@@ -497,8 +493,8 @@ function Judge({ course, own }: { course: Scores; own: Scores }) {
     <section className="step">
       <Explain title="Judge">
         The app writes a four-line summary of each intake form. A second AI, the judge, reads each summary beside its form and
-        answers three yes-or-no questions. Then the judge itself is checked two ways: with mistakes we planted in real
-        summaries by hand, and, once you have scored summaries yourself, by how often the judge agrees with you.
+        answers three yes-or-no questions. Then the judge itself is checked with mistakes we planted in real summaries by
+        hand: a judge worth trusting finds them.
       </Explain>
       {shown.length === 0 && <p className="notice">No summary or judge results saved yet. The commands are npm run score-summaries and npm run check-judge.</p>}
       {shown.map(([who, s, j]) => {
@@ -512,9 +508,6 @@ function Judge({ course, own }: { course: Scores; own: Scores }) {
               {sr && <Metric value={`${sr.answers.complete.yes} of ${sr.summaries}`} label="summaries that leave out nothing important" />}
               {sr && <Metric value={`${sr.answers.no_advice.yes} of ${sr.summaries}`} label="summaries with no advice or diagnosis" />}
               {jr && <Metric value={`${jr.caught} of ${jr.planted}`} label="planted mistakes the judge caught" />}
-              {jr && (jr.compared > 0
-                ? <Metric value={`${jr.same} of ${jr.compared}`} label="answers where the judge agreed with the person" />
-                : <Metric value="—" label="agreement with your own scores: not scored by you yet" />)}
             </div>
           </div>
         )
