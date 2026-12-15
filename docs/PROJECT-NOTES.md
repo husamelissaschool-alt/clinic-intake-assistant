@@ -623,6 +623,12 @@ by coincidence, not because there are 12 forms. The fifth is how many scoring ru
 computer, of any prompt version (the history in `server/data/scores.json`); it was "runs you have saved" and
 now reads "scoring runs saved on this computer, any prompt version". Only those two labels changed.
 
+Then Husam asked for the same on the first three numbers. 12: "paper intake forms, scanned, one for each
+patient on the clinic list; the AI reads every one" (was "scanned forms"). 46: "boxes the AI fills in on
+each form: name, birth date, allergies, medicines and the rest" (was "boxes a form"). 552: "boxes checked in
+all (12 forms × 46 boxes), each against the patient's typed record, the answer key" (was "boxes checked, each
+against the typed record"; the 12 and 46 in it come from the saved run). Only labels changed.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

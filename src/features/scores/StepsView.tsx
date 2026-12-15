@@ -232,9 +232,9 @@ function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline
       </Explain>
       {r ? (
         <div className="metric-cards">
-          <Metric value={r.forms} label="scanned forms" />
-          <Metric value={Math.round(r.fields / r.forms)} label="boxes a form" />
-          <Metric value={r.fields} label="boxes checked, each against the typed record" />
+          <Metric value={r.forms} label="paper intake forms, scanned, one for each patient on the clinic list; the AI reads every one" />
+          <Metric value={Math.round(r.fields / r.forms)} label="boxes the AI fills in on each form: name, birth date, allergies, medicines and the rest" />
+          <Metric value={r.fields} label={`boxes checked in all (${r.forms} forms × ${Math.round(r.fields / r.forms)} boxes), each against the patient's typed record, the answer key`} />
           <Metric value={paper} label="wrong boxes that are the paper's fault, not the AI's: cut off, blank, or written beside the box" />
           <Metric value={runs} label={runs === 1 ? 'scoring run saved on this computer, any prompt version' : 'scoring runs saved on this computer, any prompt version'} />
         </div>
