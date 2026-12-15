@@ -147,7 +147,7 @@ function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { st
         <FlowStage no={2} name="Checking" steps="Step 2" line="Code compares each box with the answer key." current={stage === 1} feeds>
           <div className="flow-pair">
             <FlowNode kind="data" title="Filled boxes" value={b ? b.fields : '—'} note="from Gemini" />
-            <FlowNode kind="data" title="Answer key" value={b ? b.forms : '—'} note="typed records" />
+            <FlowNode kind="data" title="Answer key" value={b ? b.forms : '—'} note="typed records: the intake forms already in the app" />
           </div>
           <Merge />
           <FlowNode kind="work" title="Code" note="compares box by box" />
@@ -225,8 +225,10 @@ function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline
   return (
     <section className="step">
       <Explain title="What we score">
-        Twelve scanned paper forms, from patients whose typed records the clinic already has. The app's AI reads each form into
-        46 boxes, and code checks every box against the typed record, the answer key. No person grades anything here. A few
+        Twelve scanned paper forms, from patients whose typed records the clinic already has. A typed record is the patient's
+        intake form as it is already typed into the app, the one on the Intake form tab at the front desk; it says what the
+        paper should say. The app's AI reads each form into 46 boxes, and code checks every box against the typed record,
+        the answer key. No person grades anything here. A few
         boxes no reader can get from the paper, because the paper is cut off, blank, or written beside the box; those count
         against the paper, not the AI.
       </Explain>
@@ -234,7 +236,7 @@ function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline
         <div className="metric-cards">
           <Metric value={r.forms} label="paper intake forms, scanned, one for each patient on the clinic list; the AI reads every one" />
           <Metric value={Math.round(r.fields / r.forms)} label="boxes the AI fills in on each form: name, birth date, allergies, medicines and the rest" />
-          <Metric value={r.fields} label={`boxes checked in all (${r.forms} forms × ${Math.round(r.fields / r.forms)} boxes), each against the patient's typed record, the answer key`} />
+          <Metric value={r.fields} label={`boxes checked in all (${r.forms} forms × ${Math.round(r.fields / r.forms)} boxes), each against the patient's typed record (the intake form already typed into the app), the answer key`} />
           <Metric value={paper} label="wrong boxes that are the paper's fault, not the AI's: cut off, blank, or written beside the box" />
           <Metric value={runs} label={runs === 1 ? 'scoring run saved on this computer, any prompt version' : 'scoring runs saved on this computer, any prompt version'} />
         </div>

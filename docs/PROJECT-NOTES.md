@@ -629,6 +629,20 @@ each form: name, birth date, allergies, medicines and the rest" (was "boxes a fo
 all (12 forms × 46 boxes), each against the patient's typed record, the answer key" (was "boxes checked, each
 against the typed record"; the 12 and 46 in it come from the saved run). Only labels changed.
 
+Then, also from the call: what is a "typed record"? It is the patient's intake form as already typed into the
+app, the one on the Intake form tab at the front desk; scoring builds the answer key from it (`answerKey(patient,
+patient.intake)` over the sample patients). Step 1's explanation now says so in one sentence ("A typed record is
+the patient's intake form as it is already typed into the app, the one on the Intake form tab at the front desk;
+it says what the paper should say."), the 552 label adds "(the intake form already typed into the app)", and the
+diagram's Answer key box reads "typed records: the intake forms already in the app". Nothing else changed.
+
+On the same call Husam asked how the demo looks on a student's computer. Checked with a fresh clone on spare
+ports: `server/data/` is Git-ignored, so a download has no saved runs of its own; step 1 says 0 scoring runs,
+step 2 shows the course's Original (532 of 552) with "shown until you run the Original yourself", step 3 asks
+for a key, step 4 says not run yet, and the diagram shows the course's numbers. No code change was needed. To
+show that in class on this computer, his own `server/data/scores.json` would have to be moved aside and back;
+that waits for his answer.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.
