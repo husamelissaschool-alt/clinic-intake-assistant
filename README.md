@@ -550,6 +550,9 @@ npm install
 npm run dev
 ```
 
+In class, start it with `npm run class` instead: the same two addresses, but the server does not restart
+when a file changes or is merely read, so a live scoring run cannot be cut short.
+
 Open <http://localhost:5173>. The first start creates `server/data/clinic.sqlite` with the twelve
 fictional patients and their twenty-five forms. If the folder already holds a database from an
 earlier version of the app, the server sets it aside as `clinic.sqlite.before-<date>` and creates
@@ -722,7 +725,8 @@ each disagreement with a person kept, and nothing compared while no person has s
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Start the page and the server, and restart them when files change |
+| `npm run dev` | Start the page and the server, and restart them when files change. A restart keeps the terminal's earlier output (December 14) |
+| `npm run class` | The same, but the server never restarts on its own: use it in class, so nothing can cut a scoring run short (December 14). Restart it by hand after changing server code |
 | `npm run dev:web` / `npm run dev:api` | Start only one of the two |
 | `npm test` | Run the server tests |
 | `npm run db:reset` | Delete the database file and create it again from the seed (stop the server first) |

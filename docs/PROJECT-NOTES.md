@@ -548,6 +548,18 @@ plain line that the dangerous list (`DANGEROUS` in StepsView.tsx: allergies, no 
 no medications, blood thinner, date of birth, pregnancy) is a choice we made for the course, not something the
 AI detected. Nothing hard-coded; still select and click only.
 
+Then Husam's With an example form run failed with only "The scoring run failed." It never reached Gemini:
+no call was logged, and the version works offline with a stand-in (12 requests of about 0.9 MB, a clean
+failure message). The reply was the Vite proxy's empty 500, which it sends when the API connection drops,
+and `node --watch` had cleared the terminal on its next restart, so the log was gone. Likely cause: on
+Windows, the watcher also fires when a watched file's last-access time changes, which happens the first
+time anything reads it after an hour (checked: `fsutil` reports last-access updates enabled, and a second
+read inside the hour did not restart the server). Three changes: `dev:api` runs with
+`--watch-preserve-output`, so a restart no longer wipes the log; `runFailure` in
+`src/features/scores/runFailure.ts` turns an empty reply into "The connection to the server dropped during the
+run…" with the cure, and a non-JSON reply into "The server hit an error…", keeping the route's own reasons;
+and `npm run class` starts the page and the server without watch mode, for live demos. 168 tests.
+
 Husam may still decide that Week 8 should not be about scoring at all, so all three changes were kept small and
 easy to undo, and the demo plan and the other Week 8 content were left as they were. **Still no `week-8`
 tag and no release.** What waits is unchanged: his test here, his twelve answers for the judge, then the

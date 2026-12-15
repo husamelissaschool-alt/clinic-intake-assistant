@@ -4,6 +4,7 @@
 // The results come from the three commands.
 import type { ReadVersionKey } from '../../lib/readVersions'
 import type { Scores } from '../../lib/types'
+import { runFailure } from './runFailure'
 
 /** The course's numbers, which came with the app, and your own, from the last commands you ran. */
 export type SavedScores = { course: Scores; own: Scores }
@@ -29,10 +30,7 @@ export async function runScoring(version: ReadVersionKey = 'original'): Promise<
   } catch {
     throw new Error('Could not reach the server. Is npm run dev still running?')
   }
-  if (!response.ok) {
-    const body = (await response.json().catch(() => ({}))) as { error?: string }
-    throw new Error(body.error ?? 'The scoring run failed.')
-  }
+  if (!response.ok) throw new Error(runFailure(await response.text().catch(() => '')))
   return (await response.json()) as SavedScores
 }
 // ── end Week 8, December 14

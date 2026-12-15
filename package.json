@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "concurrently -k -n web,api -c blue,green \"npm:dev:web\" \"npm:dev:api\"",
     "dev:web": "vite",
-    "dev:api": "node --watch server/index.ts",
+    "dev:api": "node --watch --watch-preserve-output server/index.ts",
+    "class": "concurrently -k -n web,api -c blue,green \"npm:dev:web\" \"npm:start\"",
     "build": "tsc --noEmit && tsc --noEmit -p server && vite build",
     "start": "node server/index.ts",
     "db:reset": "node server/reset.ts",
