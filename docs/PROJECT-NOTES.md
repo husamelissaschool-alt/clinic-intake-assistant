@@ -713,6 +713,9 @@ These came from Husam directly and apply to any chat working on this project.
 - **Never ask for a GitHub password or token in chat.** If sign-in is needed, let Git or the
   browser open the sign-in page and Husam signs in there.
 - **Never force-push. Never change or rewrite a commit.** New work is a new commit on `main`.
+- **Everything through the UI (December 15, 2026).** Husam: "make sure everything we do is through the ui, I don't want
+  to be doing terminal work if I don't have to." Anything he does in the app gets a button, saying its Gemini call count,
+  off without a key, with a progress bar where it takes a while. The npm commands can stay for students who want them.
   Moving a tag means deleting it and creating it again, never rewriting history. Deleting a tag
   on GitHub is a command Husam runs himself.
 - **If a repository already exists and is not empty, stop and ask** before pushing into it.
