@@ -608,6 +608,13 @@ nothing. 167 tests. Not touched: `Week08_Score_Twelve_Summaries.html` in the han
 artifact copy, now unused; an older student file may still hold `same`, `compared` or `disagreements`,
 which the app ignores.
 
+Last on December 15, from a voice call: Husam does not want the app reminding people about real patients.
+Everything uses fake records, and Week 1 already says so. The one place in the app's wording was step 1 of
+Scores, *What we score*, which said "no box of a real patient is involved: the twelve are the sample
+patients"; that clause is gone, and the paragraph now reads "No person grades anything here. A few boxes no
+reader can get…". The footer's Week 1 disclaimer, "A teaching example with fictional patients. Not a medical
+product.", stays: it is that Week 1 disclosure. Code comments and these notes were not changed. 167 tests.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

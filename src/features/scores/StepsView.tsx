@@ -226,9 +226,9 @@ function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline
     <section className="step">
       <Explain title="What we score">
         Twelve scanned paper forms, from patients whose typed records the clinic already has. The app's AI reads each form into
-        46 boxes, and code checks every box against the typed record, the answer key. No person grades anything here, and no
-        box of a real patient is involved: the twelve are the sample patients. A few boxes no reader can get from the paper,
-        because the paper is cut off, blank, or written beside the box; those count against the paper, not the AI.
+        46 boxes, and code checks every box against the typed record, the answer key. No person grades anything here. A few
+        boxes no reader can get from the paper, because the paper is cut off, blank, or written beside the box; those count
+        against the paper, not the AI.
       </Explain>
       {r ? (
         <div className="metric-cards">
