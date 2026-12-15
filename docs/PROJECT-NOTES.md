@@ -615,6 +615,14 @@ patients"; that clause is gone, and the paragraph now reads "No person grades an
 reader can get…". The footer's Week 1 disclaimer, "A teaching example with fictional patients. Not a medical
 product.", stays: it is that Week 1 disclosure. Code comments and these notes were not changed. 167 tests.
 
+Then, also from the voice call: in step 1 the fourth and fifth numbers (12 and 2) were not clear. The fourth
+is the number of the Original run's wrong boxes that are the paper's fault (the box is cut off, blank, or
+written beside it), so no reader could get them; it was labelled "boxes the paper itself hides" and now reads
+"wrong boxes that are the paper's fault, not the AI's: cut off, blank, or written beside the box". It is 12
+by coincidence, not because there are 12 forms. The fifth is how many scoring runs are saved on this
+computer, of any prompt version (the history in `server/data/scores.json`); it was "runs you have saved" and
+now reads "scoring runs saved on this computer, any prompt version". Only those two labels changed.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

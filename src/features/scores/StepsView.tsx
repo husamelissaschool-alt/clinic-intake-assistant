@@ -235,8 +235,8 @@ function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline
           <Metric value={r.forms} label="scanned forms" />
           <Metric value={Math.round(r.fields / r.forms)} label="boxes a form" />
           <Metric value={r.fields} label="boxes checked, each against the typed record" />
-          <Metric value={paper} label="boxes the paper itself hides" />
-          <Metric value={runs} label={runs === 1 ? 'run you have saved' : 'runs you have saved'} />
+          <Metric value={paper} label="wrong boxes that are the paper's fault, not the AI's: cut off, blank, or written beside the box" />
+          <Metric value={runs} label={runs === 1 ? 'scoring run saved on this computer, any prompt version' : 'scoring runs saved on this computer, any prompt version'} />
         </div>
       ) : <p className="notice">No saved results yet.</p>}
     </section>
