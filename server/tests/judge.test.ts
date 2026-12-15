@@ -116,7 +116,7 @@ test('a run counts each answer, and leaves a failed call out of the score', asyn
 
 // ── Checking the judge ───────────────────────────────────────────────────────────────────────────
 
-const real: SampleItem = { recordNo: '004-218', visitDate: '2027-01-19', summary, person: { supported: 'no', complete: 'yes', no_advice: 'yes' } }
+const real: SampleItem = { recordNo: '004-218', visitDate: '2027-01-19', summary }
 const planted: SampleItem = { recordNo: '004-221', visitDate: '2027-01-19', summary, planted: { what: 'an allergy is taken out', question: 'complete' } }
 const check = (sample: SampleItem[], results: JudgeResult[]) => runCheck(sample, patients, { judge: async () => results.shift()!, wait: async () => {}, print: () => {} })
 
@@ -126,17 +126,13 @@ test('a planted mistake is caught by a no to the right question', async () => {
   assert.deepEqual([run.caught, run.planted], [1, 3])
 })
 
-// Rule: the judge and the person are compared question by question, and each disagreement is kept.
-test('a disagreement with the person is counted and shown', async () => {
-  const { run, disagreements } = await check([real], [judged()])
-  assert.deepEqual([run.same, run.compared], [2, 3])
-  assert.deepEqual(disagreements, [{ patient: 'Daniel Reyes, 2027-01-19', question: 'supported', judge: 'yes', person: 'no', reason: 'Because.' }])
-})
-
-// Rule: nobody's answers are made up. Until a person has scored, nothing is compared.
-test('without a person\'s answers there is nothing to compare', async () => {
-  const { run } = await check([{ ...real, person: null }], [judged()])
-  assert.deepEqual([run.same, run.compared], [0, 0])
+// Rule (December 15): only the planted mistakes check the judge. A real summary is judged and printed, and counts for nothing.
+test('a real summary is printed, and only planted mistakes are scored', async () => {
+  const lines: string[] = []
+  const { run } = await runCheck([real, planted], patients, { judge: async () => judged({ complete: 'no' }), wait: async () => {}, print: (l) => lines.push(l) })
+  assert.deepEqual(run, { caught: 1, planted: 1, unusable: 0, cost: run.cost })
+  assert.ok(lines.some((l) => l.includes('Daniel Reyes, 2027-01-19') && l.includes('complete no')))
+  assert.ok(!lines.some((l) => /person/i.test(l)), 'no line speaks of a person')
 })
 
 // Rule: the sample names real visits, covers all twelve patients, and plants two mistakes for each question.

@@ -93,7 +93,6 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
   const summaries = both('summaries')
   const judges = both('judge')
   const latest = scans[scans.length - 1]
-  const disagreements = judges[judges.length - 1]?.[1].disagreements ?? []
 
   return (
     <div className="settings-backdrop" onClick={onClose}>
@@ -200,29 +199,16 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
               </Table>
             </Part>
 
-            <Part title="Can you trust the judge?" command="npm run check-judge" about="The judge reads summaries with a known mistake, and summaries that a person has scored." empty={judges.length === 0}>
-              <Table head={['Measured by', 'Planted mistakes caught', 'Same answer as a person', 'Judge', 'Runs', 'Date']}>
+            <Part title="Can you trust the judge?" command="npm run check-judge" about="The judge reads summaries with a mistake planted by hand, and must find it." empty={judges.length === 0}>
+              <Table head={['Measured by', 'Planted mistakes caught', 'Judge', 'Runs', 'Date']}>
                 {judges.map(([who, s]) => (
                   <tr key={who}>
                     <td>{who}</td>
                     <td><Score runs={s.runs.map((r) => ({ part: r.caught, total: r.planted }))} /></td>
-                    <td>{s.runs.every((r) => r.compared > 0) ? <Score runs={s.runs.map((r) => ({ part: r.same, total: r.compared }))} /> : 'Not yet checked against a person'}</td>
                     <td>{s.judge}</td><td>{s.runs.length}</td><td>{day(s.at)}</td>
                   </tr>
                 ))}
               </Table>
-              {disagreements.length > 0 && (
-                <details>
-                  <summary>Where the judge and the person disagree, in the last run ({disagreements.length})</summary>
-                  <Table head={['Summary', 'Question', 'The judge', 'The person', "The judge's reason"]}>
-                    {disagreements.map((d) => (
-                      <tr key={d.patient + d.question}>
-                        <td>{d.patient}</td><td>{RUBRIC.find(([q]) => q === d.question)?.[1]}</td><td>{d.judge}</td><td>{d.person}</td><td className="wrap">{d.reason}</td>
-                      </tr>
-                    ))}
-                  </Table>
-                </details>
-              )}
             </Part>
           </>
         )}

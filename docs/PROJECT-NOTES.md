@@ -411,7 +411,7 @@ notes, with every measured number, are `Week08_Demo_Notes_from_Claude_Code.md`. 
 **no tag and no release**, as he asked: he tests it on his work computer first, and the `week-8` tag
 and release come after that.
 
-**Waiting for Husam: his answers for the twelve real summaries.** The judge is not yet checked against
+**Cancelled December 15: no hand answers.** Husam dropped hand scores from Week 8, the `person` fields and the comparison are gone from the code, and the page below is no longer needed. What was written before: the judge is not yet checked against
 a person, and the panel says so. The page to do it on is `Week08_Score_Twelve_Summaries.html` in the
 handoff folder (private copy: <https://claude.ai/artifact/2dR6JAEu1g1woAgsGL1qdG>). His answers go into
 the `person` fields of `server/evaluation/judge-sample.json`; then run `npm run check-judge` again and
@@ -593,6 +593,20 @@ judge's yes answers to the planted mistakes to "The judge, checked: 6 of 6 caugh
 buttons and the rest of the window; `npm run check-judge`, which still has the twelve real summaries for a
 person and compares nothing while no one has scored them; the hidden DETAILS tables; and the README's Project 3
 table, which still suggests your own answers as a way to check a judge of your own. 168 tests.
+
+Then Husam asked for those to go too. `npm run check-judge` no longer compares anything with a person: the
+`person` fields are gone from `judge-sample.json`, `same`, `compared` and `disagreements` are gone from the
+saved results (`JudgeRun`, `JudgeScores` in types.ts, and `course-scores.json`, where they were 0, 0 and an
+empty list), and the run prints the planted mistakes caught and the unusable answers. The twelve real
+summaries stay in the sample, judged and printed but scored for nothing: they show that the judge does not
+simply say no to everything, which would also catch every planted mistake. The hidden DETAILS table lost its
+*Same answer as a person* column and its disagreement list. The README now says the judge is checked by the
+planted mistakes only, in the Week 8 section, its pattern line, the course's results table (the *judge
+against a person* row is gone), the Project 3 table (no more "your own answers to the real ones"), the test
+list and the commands table. The two person tests became one: a real summary is printed and scored for
+nothing. 167 tests. Not touched: `Week08_Score_Twelve_Summaries.html` in the handoff folder and its private
+artifact copy, now unused; an older student file may still hold `same`, `compared` or `disagreements`,
+which the app ignores.
 
 ## Rules and conventions every chat must follow
 

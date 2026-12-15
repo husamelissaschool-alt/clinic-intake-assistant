@@ -35,9 +35,9 @@ What Week 8 adds:
   quotes is really in the summary or on the form. If not, or if it says no and quotes nothing, the
   answer is *unusable*: shown, and in no score.
 - **Check the judge.** `npm run check-judge` runs the judge over a saved sample,
-  `server/evaluation/judge-sample.json`: six summaries with a mistake put in by hand, and twelve
-  real ones to compare with a person's answers. Until a person has scored them, the panel says *Not
-  yet checked against a person*.
+  `server/evaluation/judge-sample.json`: six summaries with a mistake put in by hand, which the judge
+  must find, and twelve real ones, judged and printed so you can see it does not simply say no to
+  everything. Only the planted mistakes are scored; nobody scores summaries by hand in Week 8.
 - **Two versions, one thing changed.** `npm run score-scans -- --compare severity` reads the same
   scans twice: as the app does it, and with *How bad* as a fixed choice. `--compare thinking` and
   `--compare model` do the same for the thinking level and the model. The change lasts for the run;
@@ -82,7 +82,7 @@ What Week 8 adds:
 ```
 There is a right answer:   scan ── the app's own code ──▶ a reading ── code compares with the typed record ──▶ 46 boxes: match, the paper's miss, the model's miss
 There is not:              form + summary ── the judge, one call ──▶ reason, evidence, yes or no ── code checks the evidence ──▶ yes, no, unusable
-Can you trust the judge?   a saved sample ── the judge ──▶ its answers ── compared with a known mistake, or with a person
+Can you trust the judge?   a saved sample ── the judge ──▶ its answers ── compared with a mistake planted by hand
 ```
 
 Three rules. **Score the code the app runs,** not a copy of it, or you measure something nobody
@@ -102,7 +102,6 @@ All on December 13, 2026. The app's model is `gemini-3.5-flash-lite`, the judge 
 | Summaries: leaves out nothing important | 3 | yes for 11 of 12, 11 of 12, 10 of 11 |
 | Summaries: gives no advice, and has four lines | 3 | yes for all 35 |
 | The judge: planted mistakes caught | 2 | 6 of 6 both times |
-| The judge against a person | | not yet checked |
 
 Read them with three warnings, because every evaluation needs some:
 
@@ -125,7 +124,7 @@ answer I can write down before the call?*
 | For example | fields read from a document, a label, a yes or no, which passage was found | a summary, an explanation, a message to a patient |
 | Copy | `server/scoreReading.ts` (the rules) and `server/scoreScans.ts` (the run) | `server/judge.ts` and `server/prompts/judge.txt` (the judge) and `server/scoreSummaries.ts` (the run) |
 | You write | the answer key, and the rules for a match | three or four yes or no questions, each one a person could answer |
-| Check it with | tests on the rules: `server/tests/scoreReading.test.ts` | `server/checkJudge.ts`, with a few mistakes you put in by hand and your own answers to the real ones |
+| Check it with | tests on the rules: `server/tests/scoreReading.test.ts` | `server/checkJudge.ts`, with a few mistakes you put in by hand |
 
 Then, for both:
 
@@ -719,7 +718,7 @@ Week 8 adds twenty-six, and they test the scoring, not the model. By code: each 
 twelve records scoring 46 of 46 against themselves, a miss given to the paper or to the model, and a
 failed call left out of the total. By the judge: the wrong shape refused, a quote that is not there
 or a no without a quote called unusable, a planted mistake caught only by a no to its own question,
-each disagreement with a person kept, and nothing compared while no person has scored.
+and a real summary printed but scored for nothing (December 15: no hand scores).
 
 ## Useful commands
 
@@ -737,7 +736,7 @@ each disagreement with a person kept, and nothing compared while no person has s
 | `npm run try-retrieval` | Week 6. Fifteen lines of the forms against the index: where the expected passage landed, with what score, and the four that would be sent. One embedding call |
 | `npm run score-scans` | Week 8. The twelve scans read and compared with the typed records. 12 calls, about two minutes. `-- --runs 3` repeats it; `-- --compare severity` (or `thinking`, or `model`) also reads them with one thing changed, 24 calls |
 | `npm run score-summaries` | Week 8. The twelve summaries written and judged. 24 calls, about three minutes. `-- --all` takes all 25 visits, 50 calls |
-| `npm run check-judge` | Week 8. The judge on the saved sample: the planted mistakes, and a person's answers. 18 calls, about four minutes |
+| `npm run check-judge` | Week 8. The judge on the saved sample: the six planted mistakes it must find, and twelve real summaries printed. 18 calls, about four minutes |
 
 ## Finding the Week N changes
 

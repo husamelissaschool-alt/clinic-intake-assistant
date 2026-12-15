@@ -10,7 +10,7 @@
 //
 // The judge is a model too, so its answer is checked like any other answer: the shape, and that every
 // passage it quotes is really in the summary or on the form. An answer that fails is "unusable". It is
-// shown, and it is in no score. And the judge itself is checked against a person (checkJudge.ts).
+// shown, and it is in no score. And the judge itself is checked with planted mistakes (checkJudge.ts).
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'

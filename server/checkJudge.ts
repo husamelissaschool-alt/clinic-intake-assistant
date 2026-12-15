@@ -1,10 +1,12 @@
 // NEW IN WEEK 8. This file did not exist before.
 //
-// Check the judge: before its scores mean anything, the judge is compared with answers that did not
-// come from a model. The sample is server/evaluation/judge-sample.json and it does not change between
-// runs, so two runs, or two versions of the judge's prompt, can be compared. It has two parts:
-//   - real summaries, with the answers of a person who read each one beside its form
-//   - summaries with one mistake put in by hand, so the right answer to one question is known
+// Check the judge: before its scores mean anything, the judge is tested on answers that did not come
+// from a model. The sample is server/evaluation/judge-sample.json and it does not change between runs,
+// so two runs, or two versions of the judge's prompt, can be compared. It has two parts:
+//   - summaries with one mistake put in by hand, so the right answer to one question is known: the check
+//   - real summaries, judged and printed, so you can see the judge does not simply say no to everything
+// December 15: Week 8 checks the judge with the planted mistakes only. Nobody scores the real summaries
+// by hand, so nothing is compared with a person.
 //
 // Run with:  npm run check-judge
 // More runs:  npm run check-judge -- --runs 3
@@ -14,7 +16,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { rangeOf } from '../src/lib/ranges.ts'
-import type { JudgeQuestion, JudgeRun, JudgeScores, Patient } from '../src/lib/types.ts'
+import type { JudgeQuestion, JudgeRun, Patient } from '../src/lib/types.ts'
 import { openDatabase, recordCall } from './db.ts'
 import { formText } from './formText.ts'
 import { JUDGE_MODEL, judgeSummary, QUESTIONS, type JudgeResult } from './judge.ts'
@@ -22,13 +24,12 @@ import { addCall, costLine, generate, keyOrExit, noCost, pause, runsAsked, sampl
 
 const NAMES = Object.keys(QUESTIONS) as JudgeQuestion[]
 
-/** One summary of the sample. It has either a planted mistake or a person's answers; `person` is null until somebody has read it. */
+/** One summary of the sample: a real one, or one with a planted mistake. */
 export type SampleItem = {
   recordNo: string
   visitDate: string
   summary: string
   planted?: { what: string; question: JudgeQuestion }
-  person?: Record<JudgeQuestion, 'yes' | 'no'> | null
 }
 
 const sampleFile = join(dirname(fileURLToPath(import.meta.url)), 'evaluation', 'judge-sample.json')
@@ -48,10 +49,9 @@ export function sampleForm(item: SampleItem, patients: Patient[]): { name: strin
 
 export type CheckDeps = { judge: (form: string, summary: string) => Promise<JudgeResult>; wait: () => Promise<void>; print: (line: string) => void }
 
-/** One run of the judge over the sample: which planted mistakes it caught, and where it and the person disagree. */
-export async function runCheck(sample: SampleItem[], patients: Patient[], deps: CheckDeps): Promise<{ run: JudgeRun; disagreements: JudgeScores['disagreements'] }> {
-  const run: JudgeRun = { caught: 0, planted: 0, same: 0, compared: 0, unusable: 0, cost: noCost() }
-  const disagreements: JudgeScores['disagreements'] = []
+/** One run of the judge over the sample: which planted mistakes it caught. */
+export async function runCheck(sample: SampleItem[], patients: Patient[], deps: CheckDeps): Promise<{ run: JudgeRun }> {
+  const run: JudgeRun = { caught: 0, planted: 0, unusable: 0, cost: noCost() }
   for (const item of sample) {
     const { name, form } = sampleForm(item, patients)
     const judged = await deps.judge(form, item.summary)
@@ -73,21 +73,13 @@ export async function runCheck(sample: SampleItem[], patients: Patient[], deps: 
       for (const q of NAMES) {
         const a = judged.answers[q]
         if (a.answer === 'unusable') deps.print(`      unusable, ${q}: ${a.problem}`)
-        if (a.answer === 'unusable' || !item.person) continue
-        run.compared++
-        if (a.answer === item.person[q]) run.same++
-        else {
-          disagreements.push({ patient: name, question: q, judge: a.answer, person: item.person[q], reason: a.reason })
-          deps.print(`      DISAGREE on "${QUESTIONS[q]}": the judge says ${a.answer}, the person says ${item.person[q]}. ${a.reason}`)
-        }
       }
     }
     await deps.wait()
   }
   deps.print(`  Planted mistakes caught: ${run.caught} of ${run.planted}.`)
-  deps.print(run.compared > 0 ? `  Same answer as the person: ${run.same} of ${run.compared}.` : '  Not yet checked against a person: nobody has scored the real summaries.')
   deps.print(`  Unusable answers: ${run.unusable}. Cost: ${costLine(run.cost)}.\n`)
-  return { run, disagreements }
+  return { run }
 }
 
 async function main() {
@@ -98,7 +90,6 @@ async function main() {
   const patients = samplePatients()
   console.log(`Checking the judge, ${JUDGE_MODEL}, on ${sample.length} saved summaries. ${sample.length * runs} calls, about ${Math.ceil((sample.length * runs * 13) / 60)} minutes.\n`)
   const done: JudgeRun[] = []
-  let disagreements: JudgeScores['disagreements'] = []
   for (let i = 1; i <= runs; i++) {
     console.log(`Run ${i} of ${runs}`)
     const result = await runCheck(sample, patients, {
@@ -106,10 +97,9 @@ async function main() {
       wait: pause, print: console.log,
     })
     done.push(result.run)
-    disagreements = result.disagreements
   }
   console.log(`Over ${runs} run(s): planted mistakes caught, ${rangeOf(done.map((r) => ({ part: r.caught, total: r.planted })))}.`)
-  saveScores({ judge: { at: new Date().toISOString(), judge: JUDGE_MODEL, runs: done, disagreements } })
+  saveScores({ judge: { at: new Date().toISOString(), judge: JUDGE_MODEL, runs: done } })
 }
 
 // Run only when this file is the command, not when a test reads it.

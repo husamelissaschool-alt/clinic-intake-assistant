@@ -176,10 +176,10 @@ export type SummaryRun = { summaries: number; fourLines: number; answers: Record
 
 export type SummaryScores = { at: string; model: string; judge: string; runs: SummaryRun[] }
 
-/** One run of the judge over the saved sample. `same` of `compared` answers agree with the person; 0 of 0 until a person has scored. */
-export type JudgeRun = { caught: number; planted: number; same: number; compared: number; unusable: number; cost: RunCost }
+/** One run of the judge over the saved sample: the planted mistakes it caught. (Since December 15 nothing is compared with a person.) */
+export type JudgeRun = { caught: number; planted: number; unusable: number; cost: RunCost }
 
-export type JudgeScores = { at: string; judge: string; runs: JudgeRun[]; disagreements: { patient: string; question: JudgeQuestion; judge: string; person: string; reason: string }[] }
+export type JudgeScores = { at: string; judge: string; runs: JudgeRun[] }
 
 /** Everything the Scores panel can show. A part that was never run is missing. */
 /** One saved scan run as a point on the panel's history line (December 14): when, with which instructions, and the score. */
