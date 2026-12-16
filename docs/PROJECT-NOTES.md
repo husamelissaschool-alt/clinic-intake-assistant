@@ -797,7 +797,10 @@ names were nowhere else. Older notes above that describe the bottom diagram are 
 
 **What we do, and why, at every Run button (December 16, later still).** Husam: the steps did not say why and what we are doing.
 `WhatAndWhy` puts two or three short lines at the place where you press Run: in step 3 above the version picker, and in step 5 on
-both judge runs. Text only.
+both judge runs. Then he asked to check everything in the window, so every part of all five steps now opens with the same two
+lines (*What this shows* where you only look), and step 5's path has two bullets on the judge and its three questions. The grades
+also say why a run has fewer than 12 summaries: a call failed and that summary was left out. The window's title is now "How well
+did the AI read the forms?"; the Scores button and the Week 8 name, Score the answers, stay. Text only.
 
 ## Rules and conventions every chat must follow
 

@@ -327,6 +327,12 @@ function PathStrip({ step }: { step: number }) {
           <li><b>Why we trust it:</b> we typed these records first and made the paper forms from them, so we knew the right answers before any AI read a form.</li>
         </ul>
       )}
+      {!loop && (
+        <ul className="path-notes">
+          <li><b>The judge:</b> a second AI model. It reads the typed form and the summary, and answers three questions with yes or no.</li>
+          <li><b>The three questions:</b> does the summary say only what is on the form? Does it keep the important facts, such as the medicines and allergies? Is it free of advice and diagnosis?</li>
+        </ul>
+      )}
     </figure>
     </Part>
   )
@@ -338,11 +344,14 @@ const JUDGE_RUNS: { kind: JudgeRunKind; label: string; what: string; why: string
   { kind: 'judge', label: 'Check the judge on the planted mistakes', what: 'the judge grades 18 saved summaries, 6 of them with a mistake written in on purpose, to see if it catches them.', why: 'the judge is an AI too and can be wrong, so we test it before we trust its grades.', cost: '18 calls with your key, about four minutes', step: (d, t) => `Summary ${d} of ${t} judged` },
 ]
 
-/** Beside every Run button: what pressing it does, and why we do it (December 16: Husam, "it doesn't truly say why and what we're doing"). */
-function WhatAndWhy({ what, why, next }: { what: string; why: string; next?: string }) {
+/**
+ * At the top of every part of the window: what it does or shows, and why it is there (December 16: Husam, "it doesn't
+ * truly say why and what we're doing"). `shows` is for a part you look at; without it the part is one where you press Run.
+ */
+function WhatAndWhy({ what, why, next, shows }: { what: string; why: string; next?: string; shows?: boolean }) {
   return (
     <div className="what-why">
-      <p><b>What we do:</b> {what}</p>
+      <p><b>{shows ? 'What this shows:' : 'What we do:'}</b> {what}</p>
       <p><b>Why:</b> {why}</p>
       {next && <p><b>Next:</b> {next}</p>}
     </div>
@@ -414,6 +423,9 @@ function WhatWeScore({ baseline, patients }: { baseline?: ScanScores; patients: 
             Another form ({(shown % names.length) + 1} of {names.length}) →
           </button>
         )}>
+        <WhatAndWhy shows
+          what={`one paper form, and beside it the boxes the AI got wrong on it. The marked letters are where the two answers differ.${names.length > 1 ? ' Press Another form to see the next one.' : ''}`}
+          why="a wrong answer can look just as neat as a right one. Checking it against the answer key is how we find it." />
         <div className="hook">
           <div className="hook-scan">
             <span className="scores-label">The paper form</span>
@@ -458,6 +470,9 @@ function Baseline({ run, who, forms, patients }: { patients: Patient[] | null; r
       {r ? (
         <>
           <Part title="The score" tag={who}>
+          <WhatAndWhy shows
+            what={`how many of the ${r.fields} boxes the AI read correctly. That is ${r.forms} forms with ${Math.round(r.fields / r.forms)} boxes each.`}
+            why="this is our starting point. Without it, we could not tell if a new prompt helped." />
           <div className="big-score">
             <strong>{r.matched} <span className="of">of {r.fields}</span></strong>
             <span className="unit">boxes right on the 12 forms · {pct(r.matched, r.fields)}</span>
@@ -468,6 +483,9 @@ function Baseline({ run, who, forms, patients }: { patients: Patient[] | null; r
           </p>
           </Part>
           <Part title="Every box, form by form">
+          <WhatAndWhy shows
+            what="each row is one form, and each small square is one box on it."
+            why="the score says how many boxes are wrong; this shows where. The same color down a column means the same box goes wrong on many forms." />
           <BoxGrid forms={forms} patients={patients} label="Every box of every form, with the Original prompt" legend={BASELINE_LEGEND}
             cell={(patient, field) => {
               const m = byKey.get(`${patient}|${field}`)
@@ -526,6 +544,9 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
               <p className="muted">Nothing: this is the Original, the baseline. Pick another version to see what it changes.</p>
             ) : (
               <>
+                <WhatAndWhy shows
+                  what={`the lines this version adds to the Original prompt, in green, and any it takes out, crossed out.${version === 'example' ? ' This version also sends Gemini a picture of the sample form.' : ''}`}
+                  why="this is the only difference between the two prompts, so it is what we are testing." />
                 {picked && <p className="prompt-diff-about">{picked.name}: {picked.about}</p>}
                 {added.map((l, i) => <p key={`a${i}`} className="diff-line added"><b>+ added</b>{l.trim()}</p>)}
                 {removed.map((l, i) => <p key={`r${i}`} className="diff-line removed"><b>− removed</b><s>{l.trim()}</s></p>)}
@@ -535,6 +556,9 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
           </div>
           </Part>
           <Part title={`${version === 'original' ? 'The Original prompt' : 'The new prompt'}, as Gemini receives it`}>
+            <WhatAndWhy shows
+              what={`all the instructions Gemini gets with every form.${version === 'original' ? '' : ' The green lines are the new ones.'}`}
+              why="the prompt is the only thing we change. The AI model, the forms and the checks stay the same." />
             <pre className="prompt-text" aria-label="The reading instructions, changed lines in green">
               {pickedLines.map((l, i) => (l.trim() && !inOriginal.has(l.trim()) ? <mark key={i} className="added">{l}{'\n'}</mark> : `${l}\n`))}
             </pre>
@@ -559,12 +583,15 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms, patients }: 
   return (
     <section className="step">
       {!b ? <p className="notice">No Original run saved yet.</p> : picked === 'original' ? (
-        <p className="notice">Pick a new prompt version in step 3 to compare it with the Original.</p>
+        <p className="notice">This step compares two prompts. Pick a new version in step 3 to compare it with the Original.</p>
       ) : !c ? (
-        <p className="notice">{chosenName} has not been run yet. Go to step 3 and press Run.</p>
+        <p className="notice">{chosenName} has not been run yet. Go to step 3 and press Run. Then this step shows which boxes it fixed and which it broke.</p>
       ) : (
         <>
           <Part title="The score, before and after" tag={`Original → ${chosenName}`}>
+          <WhatAndWhy shows
+            what="the same forms scored twice: with the Original prompt, then with the new one."
+            why="a new prompt can fix some boxes and break others, and the total alone would hide that. So look at Fixed and Broke too." />
           <div className="scoreboard">
             <div className="board-box">
               <span className="scores-label">Boxes right: Original → {chosenName}</span>
@@ -586,6 +613,9 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms, patients }: 
           {broke.length > 0 && <p className="step-line"><strong className="broke">Broke:</strong> {some(broke)}</p>}
           </Part>
           <Part title="Every box, form by form">
+          <WhatAndWhy shows
+            what="each row is one form, and each small square is one box on it. The color says what the new prompt changed."
+            why="it shows where the new prompt helped and where it hurt." />
           <BoxGrid forms={forms} patients={patients} label={`Every box, the Original against ${chosenName}`} legend={COMPARE_LEGEND}
             cell={(patient, field) => {
               const k = `${patient}|${field}`
@@ -612,6 +642,9 @@ function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Score
     <section className="step">
       {!sr && !jr ? <p className="notice">No summary or judge results saved yet.</p> : (
         <Part title="The grades" tag={mine ? 'Your latest run' : "The course's saved run"}>
+          <WhatAndWhy shows
+            what={`the first three numbers count the summaries the judge said yes to. The last one counts the planted mistakes it found.${sr && sr.summaries < 12 ? ` This run has ${sr.summaries} summaries, not 12, because a call to the AI failed.` : ''}`}
+            why="a low number tells us what to fix in the summaries. The last number tells us if we can believe the judge." />
           <div className="metric-cards">
             {sr && <Metric value={`${sr.answers.supported.yes} of ${sr.summaries}`} label="say only what the form says" />}
             {sr && <Metric value={`${sr.answers.complete.yes} of ${sr.summaries}`} label="leave out nothing important" />}

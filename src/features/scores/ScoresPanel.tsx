@@ -110,7 +110,7 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
       {/* Clicks inside the panel must not close it, so they stop here. */}
       <section ref={panel} className={DETAILS ? "card settings usage scores" : "card settings usage scores simple"} onClick={(e) => e.stopPropagation()} aria-label="Scores">
         <div className="card-head">
-          <h2>Score the answers</h2>
+          <h2>How well did the AI read the forms?</h2>
           <span className="usage-actions">
             <button type="button" className="link dark" onClick={onClose}>Close</button>
           </span>
