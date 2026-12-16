@@ -718,6 +718,11 @@ clicking it, and asked to drop the "The same as `npm run ...`" mention. Each exp
 line beside the button gives only the cost, and the first explanation adds that the results fill in under "You"; the
 second adds "so you know whether to trust its grades". Text only.
 
+**Step 5 runs as two cards with a plain Run button (December 15, later).** Husam didn't like the long button names
+sitting inside the text. Each run is now its own rounded card (`.judge-run`): its name as a heading, the explanation,
+then the call count on the left and a plain **Run** button on the right (aria-label "Run: <name>"), with the progress
+bar inside the card while it runs. Layout only.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

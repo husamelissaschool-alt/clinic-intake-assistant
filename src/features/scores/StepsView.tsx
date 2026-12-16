@@ -232,14 +232,15 @@ function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | nul
         const done = going && progress?.running && progress.kind === r.kind ? progress.done : 0
         const total = going && progress?.total ? progress.total : r.kind === 'summaries' ? 12 : 18
         return (
-          <div key={r.kind}>
+          <div key={r.kind} className="judge-run">
+            <h5>{r.label}</h5>
             <p className="judge-what">{r.what}</p>
-            <p className="step-actions">
-              <button type="button" className="primary small" disabled={runKind !== null || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => onRun(r.kind)}>
-                {going ? 'Running…' : r.label}
-              </button>
+            <div className="judge-run-foot">
               <span className="muted">{r.cost}.</span>
-            </p>
+              <button type="button" className="primary small" disabled={runKind !== null || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => onRun(r.kind)} aria-label={`Run: ${r.label}`}>
+                {going ? 'Running…' : 'Run'}
+              </button>
+            </div>
             {going && (
               <div className="run-progress">
                 <progress value={done} max={total} />
