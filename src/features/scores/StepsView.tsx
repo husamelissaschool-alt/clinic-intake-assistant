@@ -15,6 +15,8 @@ import { loadPatients } from '../../lib/data'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 import type { JudgeScores, Patient, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
 import { READING_FIELDS } from './missTarget'
+// The answer key comes from the scoring code itself, so the page cannot show a different key from the one the score used.
+import { answerKey, show, type ScoredReading } from '../../../server/scoreReading.ts'
 import type { JudgeRunKind, Progress, RunKind, SavedScores, VersionText } from './scores'
 
 export const STEPS = ['What we score', 'Baseline', 'Change the prompt', 'Before and after', 'Judge'] as const
@@ -111,9 +113,9 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
       </header>
       <PathStrip step={step} />
       {step === 0 && <WhatWeScore baseline={baseline} patients={patients} />}
-      {step === 1 && <Baseline run={baseline} who={baselineWho} forms={forms} />}
+      {step === 1 && <Baseline run={baseline} who={baselineWho} forms={forms} patients={patients} />}
       {step === 2 && <ChangePrompt version={version} setVersion={setVersion} versions={versions} running={running} busy={busy} progress={progress} noKey={noKey} onRun={() => run(version)} />}
-      {step === 3 && <BeforeAfter baseline={baseline} chosen={chosen} chosenName={chosenName} picked={version} forms={forms} />}
+      {step === 3 && <BeforeAfter baseline={baseline} chosen={chosen} chosenName={chosenName} picked={version} forms={forms} patients={patients} />}
       {step === 4 && <Judge course={saved.course} own={saved.own} runKind={runKind} progress={progress} noKey={noKey} onRun={runJudge} />}
       <p className="step-nav">
         {step > 0 && <button type="button" className="secondary" onClick={() => goTo(step - 1)}>← Step {step}: {STEPS[step - 1]}</button>}
@@ -267,15 +269,51 @@ const SCORED_FIELDS = READING_FIELDS.filter((f) => f !== 'no_insurance')
 type Cell = 'right' | 'ai' | 'paper' | 'fixed' | 'broke' | 'still'
 const CELL_TEXT: Record<Cell, string> = { right: 'right', ai: "wrong, the AI's mistake", paper: "wrong, the paper's fault", fixed: 'fixed by the new prompt', broke: 'broken by the new prompt', still: 'wrong before and after' }
 
-/** Where the pop-up goes: above the square (below it near the top of the screen), opening toward the middle so it never runs off the side. */
-function tipPlace(at: DOMRect): React.CSSProperties {
-  const across = at.left < window.innerWidth / 2 ? { left: at.left } : { right: document.documentElement.clientWidth - at.right }
-  return at.top > 140 ? { ...across, bottom: window.innerHeight - at.top + 8 } : { ...across, top: at.bottom + 8 }
+type Tip = { patient: string; field: string; kind: Cell; miss?: Miss; at: DOMRect }
+/** Wider for a long answer, such as a list of medicines, so the pop-up stays short enough for a laptop screen. */
+const tipWidth = (words: string) => (words.length > 110 ? 560 : 440)
+
+/** Where the pop-up goes: on the side of the square with more room, and never past the edge of the screen. */
+function tipPlace(at: DOMRect, wanted: number): React.CSSProperties {
+  const screen = document.documentElement.clientWidth
+  const width = Math.min(wanted, screen - 24)
+  const across = { width, left: Math.max(12, Math.min(at.left - 24, screen - width - 12)) }
+  return at.top > window.innerHeight / 2 ? { ...across, bottom: window.innerHeight - at.top + 10 } : { ...across, top: at.bottom + 10 }
 }
 
-function BoxGrid({ forms, cell, legend, label }: { forms: string[]; cell: (patient: string, field: string) => { kind: Cell; miss?: Miss }; legend: Cell[]; label: string }) {
+/** A saved value in words: an empty box and a tick box say so. */
+const inWords = (value: string) => (value === 'empty' || value === '' ? '(left empty)' : value === 'true' ? 'Ticked' : value === 'false' ? 'Not ticked' : value)
+
+/**
+ * The pop-up for one square: the patient, then one labeled row a fact. A right box has no saved reading (only the wrong
+ * ones are saved), so its row says it matched. In step 4 the small words say which prompt the reading came from.
+ */
+function BoxTip({ tip, answer }: { tip: Tip; answer?: string }) {
+  const { kind, miss } = tip
+  const good = kind === 'right' || kind === 'fixed'
+  const result = good ? 'good' : miss?.whose === 'paper' ? 'paper' : 'bad'
+  const from = kind === 'fixed' ? 'before, with the Original prompt' : kind === 'broke' || kind === 'still' ? 'with the new prompt' : ''
+  const change = kind === 'fixed' || kind === 'broke' || kind === 'still' ? CELL_TEXT[kind] : ''
+  return (
+    <div className="box-tip" style={tipPlace(tip.at, tipWidth(miss ? miss.read + miss.record : answer ?? ''))}>
+      <h5>{tip.patient}</h5>
+      <dl>
+        <dt>Box</dt>
+        <dd>{capital(box(tip.field))}</dd>
+        <dt>What the AI read</dt>
+        <dd>{miss ? inWords(miss.read) : 'Same as the answer key'}{from && <small>{from}</small>}</dd>
+        <dt>Answer key</dt>
+        <dd>{miss ? inWords(miss.record) : answer === undefined ? 'Not on this computer' : inWords(answer)}</dd>
+        <dt>Result</dt>
+        <dd><span className={`tip-result ${result}`}>{{ good: 'Correct', paper: 'Paper unclear', bad: 'AI mistake' }[result]}</span>{change && <small>{change}</small>}</dd>
+      </dl>
+    </div>
+  )
+}
+
+function BoxGrid({ forms, patients, cell, legend, label }: { forms: string[]; patients: Patient[] | null; cell: (patient: string, field: string) => { kind: Cell; miss?: Miss }; legend: Cell[]; label: string }) {
   // The pop-up is our own, not the browser's title tooltip, because that one takes the computer's colors (black) and CSS cannot change it.
-  const [tip, setTip] = useState<{ text: string; at: DOMRect } | null>(null)
+  const [tip, setTip] = useState<Tip | null>(null)
   useEffect(() => {
     if (!tip) return
     const hide = () => setTip(null)
@@ -283,6 +321,8 @@ function BoxGrid({ forms, cell, legend, label }: { forms: string[]; cell: (patie
     return () => window.removeEventListener('scroll', hide, true)
   }, [tip])
   if (forms.length === 0) return null
+  const record = tip && patients?.find((p) => p.fullName === tip.patient)
+  const answer = tip && record ? show(answerKey(record, record.intake)[tip.field as keyof ScoredReading]) : undefined
   return (
     <figure className="box-grid" aria-label={label}>
       <div className="box-grid-rows" onMouseLeave={() => setTip(null)}>
@@ -293,7 +333,7 @@ function BoxGrid({ forms, cell, legend, label }: { forms: string[]; cell: (patie
               const { kind, miss } = cell(patient, field)
               const what = miss ? `: the AI read ${miss.read ? `"${miss.read}"` : 'nothing'}, the answer key says ${miss.record ? `"${miss.record}"` : 'nothing'}` : ''
               const text = `${patient} · ${box(field)} · ${CELL_TEXT[kind]}${what}`
-              return <i key={field} className={`box ${kind}`} role="img" aria-label={text} onMouseEnter={(e) => setTip({ text, at: e.currentTarget.getBoundingClientRect() })} />
+              return <i key={field} className={`box ${kind}`} role="img" aria-label={text} onMouseEnter={(e) => setTip({ patient, field, kind, miss, at: e.currentTarget.getBoundingClientRect() })} />
             })}
           </div>
         ))}
@@ -302,7 +342,7 @@ function BoxGrid({ forms, cell, legend, label }: { forms: string[]; cell: (patie
         <span>{forms.length} forms × {SCORED_FIELDS.length} boxes. Point at a square to see it.</span>
         {legend.map((k) => <span key={k}><i className={`box ${k}`} />{capital(CELL_TEXT[k])}</span>)}
       </figcaption>
-      {tip && createPortal(<div className="box-tip" style={tipPlace(tip.at)}>{tip.text}</div>, document.body)}
+      {tip && createPortal(<BoxTip tip={tip} answer={answer} />, document.body)}
     </figure>
   )
 }
@@ -507,7 +547,7 @@ function WhatWeScore({ baseline, patients }: { baseline?: ScanScores; patients: 
 }
 
 // ── Step 2 ───────────────────────────────────────────────────────────────────────────────────────
-function Baseline({ run, who, forms }: { run?: ScanScores; who: string; forms: string[] }) {
+function Baseline({ run, who, forms, patients }: { patients: Patient[] | null; run?: ScanScores; who: string; forms: string[] }) {
   const r = run && best(run)
   const byKey = new Map((run?.misses ?? []).map((m) => [key(m), m]))
   return (
@@ -525,7 +565,7 @@ function Baseline({ run, who, forms }: { run?: ScanScores; who: string; forms: s
           </p>
           </Part>
           <Part title="Every box, form by form">
-          <BoxGrid forms={forms} label="Every box of every form, with the Original prompt" legend={['right', 'ai', 'paper']}
+          <BoxGrid forms={forms} patients={patients} label="Every box of every form, with the Original prompt" legend={['right', 'ai', 'paper']}
             cell={(patient, field) => {
               const m = byKey.get(`${patient}|${field}`)
               return { kind: !m ? 'right' : m.whose === 'paper' ? 'paper' : 'ai', miss: m }
@@ -599,7 +639,7 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
 }
 
 // ── Step 4 ───────────────────────────────────────────────────────────────────────────────────────
-function BeforeAfter({ baseline, chosen, chosenName, picked, forms }: { baseline?: ScanScores; chosen?: ScanScores; chosenName: string; picked: ReadVersionKey; forms: string[] }) {
+function BeforeAfter({ baseline, chosen, chosenName, picked, forms, patients }: { patients: Patient[] | null; baseline?: ScanScores; chosen?: ScanScores; chosenName: string; picked: ReadVersionKey; forms: string[] }) {
   const b = baseline && best(baseline)
   const c = chosen && best(chosen)
   const delta = b && c ? c.matched - b.matched : 0
@@ -639,7 +679,7 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms }: { baseline
           {broke.length > 0 && <p className="step-line"><strong className="broke">Broke:</strong> {some(broke)}</p>}
           </Part>
           <Part title="Every box, form by form">
-          <BoxGrid forms={forms} label={`Every box, the Original against ${chosenName}`} legend={['fixed', 'broke', 'still', 'right']}
+          <BoxGrid forms={forms} patients={patients} label={`Every box, the Original against ${chosenName}`} legend={['fixed', 'broke', 'still', 'right']}
             cell={(patient, field) => {
               const k = `${patient}|${field}`
               const b4 = before.get(k)

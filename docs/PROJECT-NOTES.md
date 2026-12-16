@@ -776,7 +776,13 @@ looking at the scans (`server/paperKey.ts`). Text only.
 
 **The grid's pop-up in the Scores colors (December 16, later).** Pointing at a square in steps 2 and 4 used to show the browser's
 own tooltip, which came out black and cannot be styled. It is now the app's own pop-up (`.box-tip`, drawn by `BoxGrid` for both
-steps): white, gray words, a blue edge. The words are the same. Look only.
+steps): white, gray words, a blue edge.
+
+**The pop-up as labeled rows (December 16, later still).** One line of text was hard to read, so the pop-up is bigger (`BoxTip`):
+the patient's name on top, then Box, What the AI read, Answer key, and Result (Correct, AI mistake or Paper unclear, in color).
+Only wrong readings are saved, so a right box says "Same as the answer key"; its answer key comes from `answerKey` in
+`server/scoreReading.ts`, the function the scoring uses. In step 4, small words say which prompt the reading came from and
+whether the new prompt fixed or broke the box. No score, prompt or model call changed.
 
 ## Rules and conventions every chat must follow
 
