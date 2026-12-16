@@ -309,7 +309,7 @@ const inWords = (value: string) => (value === 'empty' || value === '' ? '(left e
 function BoxTip({ tip, answer }: { tip: Tip; answer?: string }) {
   const { kind, miss } = tip
   // The result is the title of the square's own bubble in the list under the grid, so the two always use the same words.
-  const tone = kind === 'right' || kind === 'fixed' ? 'good' : kind === 'ai' || kind === 'broke' ? 'bad' : 'gray'
+  const tone = kind === 'right' ? 'good' : kind === 'fixed' ? 'fixed' : kind === 'ai' || kind === 'broke' ? 'bad' : 'gray'
   const from = kind === 'fixed' ? 'before, with the Original prompt' : kind === 'broke' || kind === 'still' ? 'with the new prompt' : ''
   const whose = kind === 'broke' || kind === 'still' ? (miss?.whose === 'paper' ? "the paper's fault" : "the AI's mistake") : ''
   return (
