@@ -795,6 +795,10 @@ step 4, is a strong green with a tick. Text and look only.
 all in the steps: the score and the wrong boxes in step 2, before and after in step 4, the judge's grades in step 5. Only the model
 names were nowhere else. Older notes above that describe the bottom diagram are history.
 
+**What we do, and why, at every Run button (December 16, later still).** Husam: the steps did not say why and what we are doing.
+`WhatAndWhy` puts two or three short lines at the place where you press Run: in step 3 above the version picker, and in step 5 on
+both judge runs. Text only.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

@@ -333,10 +333,21 @@ function PathStrip({ step }: { step: number }) {
 }
 
 /** What each step 5 button does, in one sentence above it (December 15, from a call with Husam: "And it's judging what?"). */
-const JUDGE_RUNS: { kind: JudgeRunKind; label: string; what: string; cost: string; step: (done: number, total: number) => string }[] = [
-  { kind: 'summaries', label: 'Write and judge the 12 summaries', what: 'Gemini writes a short summary of each form, then the judge grades each one against its form with three yes-or-no questions.', cost: '24 calls with your key (12 to write, 12 to judge), about three minutes', step: (d, t) => `Summary ${d} of ${t} written and judged` },
-  { kind: 'judge', label: 'Check the judge on the planted mistakes', what: 'The judge grades 18 saved summaries, 6 of them with a mistake written in on purpose, to see if it catches them.', cost: '18 calls with your key, about four minutes', step: (d, t) => `Summary ${d} of ${t} judged` },
+const JUDGE_RUNS: { kind: JudgeRunKind; label: string; what: string; why: string; cost: string; step: (done: number, total: number) => string }[] = [
+  { kind: 'summaries', label: 'Write and judge the 12 summaries', what: 'Gemini writes a short summary of each form, then the judge grades each one against its form with three yes-or-no questions.', why: 'there are many good ways to write a summary, so there is no answer key for code to check it against. A second AI can read it and judge.', cost: '24 calls with your key (12 to write, 12 to judge), about three minutes', step: (d, t) => `Summary ${d} of ${t} written and judged` },
+  { kind: 'judge', label: 'Check the judge on the planted mistakes', what: 'the judge grades 18 saved summaries, 6 of them with a mistake written in on purpose, to see if it catches them.', why: 'the judge is an AI too and can be wrong, so we test it before we trust its grades.', cost: '18 calls with your key, about four minutes', step: (d, t) => `Summary ${d} of ${t} judged` },
 ]
+
+/** Beside every Run button: what pressing it does, and why we do it (December 16: Husam, "it doesn't truly say why and what we're doing"). */
+function WhatAndWhy({ what, why, next }: { what: string; why: string; next?: string }) {
+  return (
+    <div className="what-why">
+      <p><b>What we do:</b> {what}</p>
+      <p><b>Why:</b> {why}</p>
+      {next && <p><b>Next:</b> {next}</p>}
+    </div>
+  )
+}
 
 function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind) => void }) {
   return (
@@ -349,7 +360,7 @@ function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | nul
         return (
           <div key={r.kind} className="judge-run">
             <h5>{r.label}</h5>
-            <p className="judge-what">{r.what}</p>
+            <WhatAndWhy what={r.what} why={r.why} />
             <div className="judge-run-foot">
               <span className="muted">{r.cost}.</span>
               <button type="button" className="primary small" disabled={runKind !== null || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => onRun(r.kind)} aria-label={`Run: ${r.label}`}>
@@ -483,6 +494,10 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
   return (
     <section className="step">
       <Part title="Pick a version and run it">
+      <WhatAndWhy
+        what="pick a version of the prompt and press Run. Gemini reads the same 12 forms with that prompt, and code checks every box again."
+        why="we want to know if a better prompt gives better answers. Only the prompt changes, so the comparison with the Original is fair."
+        next="step 4 shows which boxes the new prompt fixed, and which it broke." />
       <div className="scores-run-row">
         <label className="scores-version">
           Prompt version

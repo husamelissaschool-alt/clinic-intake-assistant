@@ -463,7 +463,8 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .judge-runs h4 { margin: 0; font-size: 14px; }
 .judge-run { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; }
 .judge-run h5 { margin: 0; font-size: 14px; }
-.judge-run .judge-what { margin: 0; font-size: 13px; line-height: 1.5; }
+.what-why { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.5; }
+.what-why p { margin: 0; }
 .judge-run-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .judge-run .run-progress { margin: 0; }
 .step-who { line-height: 1.5; }
