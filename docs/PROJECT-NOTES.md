@@ -706,6 +706,13 @@ hook), routes `POST /api/score-summaries` and `POST /api/check-judge`, sharing t
 `kind`) and its one-run-at-a-time rule. Four new tests with stand-in models (171 in all). The paragraph above about "No
 Run button here" no longer holds.
 
+**Step 5 says what each button does (December 15, later).** On a call Husam asked "And it's judging what?" Under each
+button there is now a plain line. Under the first: Gemini writes a short summary of each of the 12 forms, then a second
+call, the judge, reads each summary next to its patient's form and answers three questions (says only what the form
+says, leaves out nothing important, stays clear of advice or a diagnosis). Under the second: it checks the judge
+itself with 18 saved summaries, 6 of them with one mistake written in on purpose (an allergy left out, a wrong dose,
+advice added), and counts how many it catches. Text only.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.
