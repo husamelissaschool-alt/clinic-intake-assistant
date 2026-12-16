@@ -633,5 +633,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .box.broke { background: #d64545; }
 .box.still { background: #9aa4b2; }
 .box-grid-row .box:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* The pop-up for a square, in steps 2 and 4: white, gray words, a blue edge. */
+.box-tip { position: fixed; z-index: 20; max-width: 320px; padding: 8px 12px; border: 1px solid var(--blue); border-radius: 8px; background: var(--card); color: var(--muted); font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; box-shadow: 0 6px 18px rgba(31, 90, 232, 0.14); pointer-events: none; }
 .box-grid-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 12px; color: var(--muted); }
 .box-grid-key span { display: inline-flex; align-items: center; gap: 6px; }

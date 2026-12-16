@@ -774,6 +774,10 @@ and why we trust it: the twelve records were written first and the paper forms w
 the right answers were known before any model read a form. The 12 boxes where the paper does not show the record were listed by
 looking at the scans (`server/paperKey.ts`). Text only.
 
+**The grid's pop-up in the Scores colors (December 16, later).** Pointing at a square in steps 2 and 4 used to show the browser's
+own tooltip, which came out black and cannot be styled. It is now the app's own pop-up (`.box-tip`, drawn by `BoxGrid` for both
+steps): white, gray words, a blue edge. The words are the same. Look only.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

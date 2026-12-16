@@ -10,6 +10,7 @@
 // saved results (your own file and the course's); the only controls that call the model are the Run
 // buttons in steps 3 and 5.
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { loadPatients } from '../../lib/data'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 import type { JudgeScores, Patient, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
@@ -266,18 +267,33 @@ const SCORED_FIELDS = READING_FIELDS.filter((f) => f !== 'no_insurance')
 type Cell = 'right' | 'ai' | 'paper' | 'fixed' | 'broke' | 'still'
 const CELL_TEXT: Record<Cell, string> = { right: 'right', ai: "wrong, the AI's mistake", paper: "wrong, the paper's fault", fixed: 'fixed by the new prompt', broke: 'broken by the new prompt', still: 'wrong before and after' }
 
+/** Where the pop-up goes: above the square (below it near the top of the screen), opening toward the middle so it never runs off the side. */
+function tipPlace(at: DOMRect): React.CSSProperties {
+  const across = at.left < window.innerWidth / 2 ? { left: at.left } : { right: document.documentElement.clientWidth - at.right }
+  return at.top > 140 ? { ...across, bottom: window.innerHeight - at.top + 8 } : { ...across, top: at.bottom + 8 }
+}
+
 function BoxGrid({ forms, cell, legend, label }: { forms: string[]; cell: (patient: string, field: string) => { kind: Cell; miss?: Miss }; legend: Cell[]; label: string }) {
+  // The pop-up is our own, not the browser's title tooltip, because that one takes the computer's colors (black) and CSS cannot change it.
+  const [tip, setTip] = useState<{ text: string; at: DOMRect } | null>(null)
+  useEffect(() => {
+    if (!tip) return
+    const hide = () => setTip(null)
+    window.addEventListener('scroll', hide, true) // true: the Scores window scrolls, not the page
+    return () => window.removeEventListener('scroll', hide, true)
+  }, [tip])
   if (forms.length === 0) return null
   return (
     <figure className="box-grid" aria-label={label}>
-      <div className="box-grid-rows">
+      <div className="box-grid-rows" onMouseLeave={() => setTip(null)}>
         {forms.map((patient) => (
           <div key={patient} className="box-grid-row">
-            <span className="box-grid-name" title={patient}>{patient.split(' ')[0]}</span>
+            <span className="box-grid-name" title={patient} onMouseEnter={() => setTip(null)}>{patient.split(' ')[0]}</span>
             {SCORED_FIELDS.map((field) => {
               const { kind, miss } = cell(patient, field)
               const what = miss ? `: the AI read ${miss.read ? `"${miss.read}"` : 'nothing'}, the answer key says ${miss.record ? `"${miss.record}"` : 'nothing'}` : ''
-              return <i key={field} className={`box ${kind}`} title={`${patient} · ${box(field)} · ${CELL_TEXT[kind]}${what}`} />
+              const text = `${patient} · ${box(field)} · ${CELL_TEXT[kind]}${what}`
+              return <i key={field} className={`box ${kind}`} role="img" aria-label={text} onMouseEnter={(e) => setTip({ text, at: e.currentTarget.getBoundingClientRect() })} />
             })}
           </div>
         ))}
@@ -286,6 +302,7 @@ function BoxGrid({ forms, cell, legend, label }: { forms: string[]; cell: (patie
         <span>{forms.length} forms × {SCORED_FIELDS.length} boxes. Point at a square to see it.</span>
         {legend.map((k) => <span key={k}><i className={`box ${k}`} />{capital(CELL_TEXT[k])}</span>)}
       </figcaption>
+      {tip && createPortal(<div className="box-tip" style={tipPlace(tip.at)}>{tip.text}</div>, document.body)}
     </figure>
   )
 }
