@@ -465,7 +465,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .judge-runs { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .judge-runs h4 { margin: 0; font-size: 14px; }
 .judge-runs .step-actions { margin: 0; }
-.judge-runs .judge-what { margin: 0 0 6px; font-size: 13px; line-height: 1.5; }
+.judge-runs .judge-what { margin: 4px 0 4px; font-size: 13px; line-height: 1.5; }
 .step-who { line-height: 1.5; }
 .bar-key-chips { display: flex; gap: 14px; font-size: 12.5px; }
 .bar-key-chips span { display: inline-flex; align-items: center; white-space: nowrap; }

@@ -713,6 +713,11 @@ says, leaves out nothing important, stays clear of advice or a diagnosis). Under
 itself with 18 saved summaries, 6 of them with one mistake written in on purpose (an allergy left out, a wrong dose,
 advice added), and counts how many it catches. Text only.
 
+**Step 5 explanations go above the buttons (December 15, later).** Husam wanted to know what a button does before
+clicking it, and asked to drop the "The same as `npm run ...`" mention. Each explanation now sits above its button, the
+line beside the button gives only the cost, and the first explanation adds that the results fill in under "You"; the
+second adds "so you know whether to trust its grades". Text only.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

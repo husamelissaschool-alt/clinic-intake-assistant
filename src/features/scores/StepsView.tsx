@@ -218,9 +218,9 @@ function Explain({ title, children }: { title: string; children: React.ReactNode
  * score-summaries and npm run check-judge, each saying its cost, off without a key or while any run goes.
  */
 /** What each step 5 button does, in plain words under it (December 15, from a call with Husam: "And it's judging what?"). */
-const JUDGE_RUNS: { kind: JudgeRunKind; label: string; what: string; cost: string; command: string; step: (done: number, total: number) => string }[] = [
-  { kind: 'summaries', label: 'Write and judge the 12 summaries', what: "Gemini writes a short summary of each of the 12 forms. Then a second call, the judge, reads each summary next to its patient's form and answers three questions: does it say only what the form says, does it leave out anything important, and does it stay clear of advice or a diagnosis.", cost: '24 calls with your key (12 to write, 12 to judge), about three minutes', command: 'npm run score-summaries', step: (d, t) => `Summary ${d} of ${t} written and judged` },
-  { kind: 'judge', label: 'Check the judge on the planted mistakes', what: 'This checks the judge itself. It is given 18 saved summaries; 6 of them have one mistake written in on purpose, such as an allergy left out, a wrong dose, or advice added. The count shows how many of those mistakes the judge catches.', cost: '18 calls with your key, about four minutes', command: 'npm run check-judge', step: (d, t) => `Summary ${d} of ${t} judged` },
+const JUDGE_RUNS: { kind: JudgeRunKind; label: string; what: string; cost: string; step: (done: number, total: number) => string }[] = [
+  { kind: 'summaries', label: 'Write and judge the 12 summaries', what: "Gemini writes a short summary of each of the 12 intake forms. Then a second Gemini call, the judge, reads each summary next to its form and answers three questions: does it say only what the form says, does it leave out anything important, and does it stay clear of advice or a diagnosis. Your results fill in under \"You\" above.", cost: '24 calls with your key (12 to write, 12 to judge), about three minutes', step: (d, t) => `Summary ${d} of ${t} written and judged` },
+  { kind: 'judge', label: 'Check the judge on the planted mistakes', what: "This tests the judge itself. It is given 18 saved summaries; 6 of them have one mistake written in on purpose, such as an allergy left out, a wrong dose, or advice added. It counts how many of those mistakes the judge catches, so you know whether to trust its grades.", cost: '18 calls with your key, about four minutes', step: (d, t) => `Summary ${d} of ${t} judged` },
 ]
 
 function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind) => void }) {
@@ -233,13 +233,13 @@ function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | nul
         const total = going && progress?.total ? progress.total : r.kind === 'summaries' ? 12 : 18
         return (
           <div key={r.kind}>
+            <p className="judge-what">{r.what}</p>
             <p className="step-actions">
               <button type="button" className="primary small" disabled={runKind !== null || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => onRun(r.kind)}>
                 {going ? 'Running…' : r.label}
               </button>
-              <span className="muted">{r.cost}. The same as <code>{r.command}</code>.</span>
+              <span className="muted">{r.cost}.</span>
             </p>
-            <p className="judge-what">{r.what}</p>
             {going && (
               <div className="run-progress">
                 <progress value={done} max={total} />
