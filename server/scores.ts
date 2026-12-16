@@ -14,6 +14,7 @@ import type { Patient, RunCost, Scores, RunPoint, ScanScores } from '../src/lib/
 import type { CallLimits } from './callModel.ts'
 import { listPatients, openDatabase } from './db.ts'
 import { generateText, type ModelInput } from './gemini.ts'
+import type { RetryDeps } from './retry.ts'
 import { getGeminiKey } from './settings.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -30,6 +31,15 @@ export function samplePatients(): Patient[] {
 
 /** The free tier allows a few calls a minute, so every command waits between calls. */
 export const pause = () => new Promise<void>((done) => setTimeout(done, 4000))
+
+/**
+ * December 16: longer waits between tries, for scoring runs only. A button waits 1 second and then 2, because
+ * a nurse is watching it (Week 3, retry.ts). When Google is busy that is often too short, and a run that loses a
+ * form is not a full run. Nobody is watching a run form by form, so it waits five times as long: about 5 seconds,
+ * then about 10. The number of tries stays 3, and the features and their limits are unchanged.
+ */
+export const RUN_WAITS = 5
+export const runRetry = (sleep: (ms: number) => Promise<void> = (ms) => new Promise((done) => setTimeout(done, ms))): RetryDeps => ({ sleep: (ms) => sleep(ms * RUN_WAITS) })
 
 /** The real model call, the same one index.ts gives to the buttons. */
 export function generate<Input extends ModelInput>(apiKey: string, model: string, system: string, input: Input, limits: CallLimits) {

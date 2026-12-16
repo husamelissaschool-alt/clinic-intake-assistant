@@ -20,7 +20,7 @@ import type { JudgeQuestion, JudgeRun, JudgeScores, Patient, Skipped } from '../
 import { openDatabase, recordCall } from './db.ts'
 import { formText } from './formText.ts'
 import { JUDGE_MODEL, judgeSummary, QUESTIONS, type JudgeResult } from './judge.ts'
-import { addCall, costLine, generate, keyOrExit, noCost, pause, runsAsked, samplePatients, saveScores } from './scores.ts'
+import { addCall, costLine, generate, keyOrExit, noCost, pause, runsAsked, samplePatients, saveScores, runRetry } from './scores.ts'
 
 const NAMES = Object.keys(QUESTIONS) as JudgeQuestion[]
 
@@ -98,7 +98,7 @@ export type CheckOnceDeps = Partial<Pick<CheckDeps, 'judge' | 'wait'>> & {
  */
 export async function checkJudgeOnce(apiKey: string, db: Db, print: (line: string) => void, deps: CheckOnceDeps = {}): Promise<{ ok: true; judge: JudgeScores } | { ok: false; message: string }> {
   const sample = readSample()
-  const judgeOne = deps.judge ?? ((form: string, summary: string) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record: (row) => recordCall(db, row) }))
+  const judgeOne = deps.judge ?? ((form: string, summary: string) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, retry: runRetry(), record: (row) => recordCall(db, row) }))
   let failure = ''
   let done = 0
   const skipped: Skipped[] = []
@@ -133,7 +133,7 @@ async function main() {
   for (let i = 1; i <= runs; i++) {
     console.log(`Run ${i} of ${runs}`)
     const result = await runCheck(sample, patients, {
-      judge: (form, summary) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record: (row) => recordCall(db, row) }),
+      judge: (form, summary) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, retry: runRetry(), record: (row) => recordCall(db, row) }),
       wait: pause, print: console.log,
     })
     done.push(result.run)

@@ -23,7 +23,7 @@ import { readVersion } from './readScanVersions.ts'
 import type { ReadVersionKey } from '../src/lib/readVersions.ts'
 import { READ_SCAN_SCHEMA } from './readScanSchema.ts'
 import { scanContentType, scanPath } from './scans.ts'
-import { addCall, costLine, generate, keyOrExit, noCost, option, pause, runsAsked, samplePatients, saveScores } from './scores.ts'
+import { addCall, costLine, generate, keyOrExit, noCost, option, pause, runsAsked, samplePatients, saveScores, runRetry } from './scores.ts'
 import { answerKey, paperNotes, scoreReading } from './scoreReading.ts'
 import { getGeminiModel } from './settings.ts'
 import type { Result } from './summarize.ts'
@@ -91,7 +91,7 @@ function readerFor(apiKey: string, db: Db, { limits: changed, model, version }: 
   return (patient: Patient) => {
     const file = patient.intake.scan_file!
     return readScan({ type: scanContentType(file), data: readFileSync(scanPath(file)).toString('base64') }, {
-      apiKey, model, version, record: (row) => recordCall(db, row),
+      apiKey, model, version, retry: runRetry(), record: (row) => recordCall(db, row),
       generate: (key, m, system, input, limits) => generate(key, m, system, input, { ...limits, ...changed }),
     })
   }

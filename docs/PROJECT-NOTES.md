@@ -813,6 +813,11 @@ saved before today kept only the number of skipped forms; it says so and shows n
 computer the Claude preview now starts the app with `npm run class`, which never restarts on its own: after changing a server file,
 restart it by hand.
 
+**Longer waits between tries in a scoring run (December 16, later still).** The next run read 11 of 12 forms: Google was busy for Leo
+Brennan. A call already had three tries, with waits of 1 and 2 seconds. Scoring runs now wait about 5 and then about 10 seconds
+(`runRetry` in `server/scores.ts`), still three tries, for all three runs and their commands. The nurse's buttons keep the short waits,
+and no feature file changed. A busy spell longer than that can still cost a run a form. 177 tests.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

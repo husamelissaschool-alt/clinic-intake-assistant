@@ -10,6 +10,10 @@ import { openDatabase } from '../db.ts'
 import { answerKey } from '../scoreReading.ts'
 import { scoreScansOnce } from '../scoreScans.ts'
 import type { Result } from '../summarize.ts'
+import { ProviderError } from '../gemini.ts'
+import { LIMITS } from '../readScan.ts'
+import { withRetry } from '../retry.ts'
+import { runRetry } from '../scores.ts'
 
 /** A reading with nothing wrong in it: the typed record itself. */
 const perfect = (p: Patient): ScanReading => ({ ...answerKey(p, p.intake), no_insurance: p.insurance === null })
@@ -56,4 +60,17 @@ test('the progress callback is told after every form, so the panel\'s bar moves 
   assert.equal(steps.length, 12)
   assert.deepEqual(steps[0], [1, 12])
   assert.deepEqual(steps[11], [12, 12])
+})
+
+// December 16: a run waits longer between tries than a button does, so a short busy spell does not cost it a form.
+test('when Google is busy, a run waits about 5 seconds and then about 10, and the third try can still work', async () => {
+  const waits: number[] = []
+  let calls = 0
+  const call = async () => {
+    if (++calls < 3) throw new ProviderError(503, 'busy')
+    return 'read'
+  }
+  const result = await withRetry(call, LIMITS, { ...runRetry(async (ms) => { waits.push(ms) }), random: () => 0 })
+  assert.deepEqual(result, { value: 'read', attempts: 3 })
+  assert.deepEqual(waits, [5000, 10000])
 })

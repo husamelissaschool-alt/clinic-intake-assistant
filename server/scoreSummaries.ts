@@ -14,7 +14,7 @@ import type { JudgeQuestion, SummaryRun, SummaryScores, Tally, Skipped } from '.
 import { openDatabase, recordCall } from './db.ts'
 import { formText } from './formText.ts'
 import { fourLines, JUDGE_MODEL, judgeSummary, QUESTIONS, type JudgeResult } from './judge.ts'
-import { addCall, costLine, generate, keyOrExit, noCost, pause, runsAsked, samplePatients, saveScores } from './scores.ts'
+import { addCall, costLine, generate, keyOrExit, noCost, pause, runsAsked, samplePatients, saveScores, runRetry } from './scores.ts'
 import { getGeminiModel } from './settings.ts'
 import { summarize, type Result, type Visit } from './summarize.ts'
 
@@ -94,8 +94,8 @@ export async function scoreSummariesOnce(apiKey: string, db: Db, print: (line: s
   const model = getGeminiModel()
   const record = (row: Parameters<typeof recordCall>[1]) => recordCall(db, row)
   const visits: Visit[] = samplePatients().map((patient) => ({ patient, visit: patient.intake }))
-  const write = deps.write ?? ((v: Visit) => summarize({ formId: v.visit.id }, { findVisit: () => v, apiKey, model, generate, record }))
-  const judge = deps.judge ?? ((form: string, summary: string) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record }))
+  const write = deps.write ?? ((v: Visit) => summarize({ formId: v.visit.id }, { findVisit: () => v, apiKey, model, generate, record, retry: runRetry() }))
+  const judge = deps.judge ?? ((form: string, summary: string) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record, retry: runRetry() }))
   let failure = ''
   print(`Write and judge the summaries, ${model} and ${JUDGE_MODEL}, from the Scores panel`)
   const run = await runSummaries(visits, {
@@ -125,8 +125,8 @@ async function main() {
     console.log(`Run ${i} of ${runs}`)
     done.push(
       await runSummaries(visits, {
-        write: (v) => summarize({ formId: v.visit.id }, { findVisit: () => v, apiKey, model, generate, record }),
-        judge: (form, summary) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record }),
+        write: (v) => summarize({ formId: v.visit.id }, { findVisit: () => v, apiKey, model, generate, record, retry: runRetry() }),
+        judge: (form, summary) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record, retry: runRetry() }),
         wait: pause, print: console.log,
       }),
     )
