@@ -25,6 +25,9 @@ const ROW: Record<string, string> = {
   signed_by: 'Signed', signed_at: 'Signed',
 }
 
+/** Every box of a reading, in the order the paper form asks for them (December 15, for the Scores box grid). */
+export const READING_FIELDS = Object.keys(ROW)
+
 /** The id of the form row that shows a reading field, or null for a field the form has no row for. */
 export function missAnchor(field: string): string | null {
   const row = ROW[field]

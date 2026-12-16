@@ -745,6 +745,14 @@ the scoring path at the top, two sentences on what we are doing, and one main th
   a one-sentence description each. The bullets and the second set are gone.
 `ScanGraphs.tsx` is no longer used by the steps; DETAILS is unchanged. 171 tests pass.
 
+**The box grid, and another form (December 15, late night, later).** Reviewing the build with Husam ("enough content,
+diagrams, numbers to explain what we are doing; interactive is a good thing"): step 2's one number needed a picture. Step 2
+now shows every scored box as a grid, one row a form (the 12 course scans, in record order) and one square a box (46: every
+reading box but `no_insurance`, which the answer key leaves out), coloured right, the AI's mistake (red) or the paper's
+fault (grey). Pointing at a square names the patient and box and what was read. Step 4 shows the same grid with the boxes
+the new prompt fixed (green) and broke (red), and those wrong before and after (grey). Step 1 has "Another form (n of N)"
+to step through every form with an AI mistake, most mistakes first. `READING_FIELDS` is exported from `missTarget.ts`.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

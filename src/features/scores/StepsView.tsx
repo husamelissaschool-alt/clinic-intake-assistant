@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react'
 import { loadPatients } from '../../lib/data'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 import type { JudgeScores, Patient, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
+import { READING_FIELDS } from './missTarget'
 import type { JudgeRunKind, Progress, RunKind, SavedScores, VersionText } from './scores'
 
 export const STEPS = ['What we score', 'Baseline', 'Change the prompt', 'Before and after', 'Judge'] as const
@@ -73,6 +74,11 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
   const baselineWho = own.Original ? 'Your Original run' : "The course's Original run"
   const chosenName = readVersionName(version)
   const chosen = version === 'original' ? undefined : own[chosenName]
+  const [patients, setPatients] = useState<Patient[] | null>(null)
+  useEffect(() => {
+    loadPatients().then(setPatients).catch(() => setPatients([]))
+  }, [])
+  const forms = scoredForms(patients, baseline)
   return (
     <div className="steps">
       <nav className="step-tabs" aria-label="Steps">
@@ -83,10 +89,10 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
         ))}
       </nav>
       <PathStrip step={step} />
-      {step === 0 && <WhatWeScore baseline={baseline} />}
-      {step === 1 && <Baseline run={baseline} who={baselineWho} />}
+      {step === 0 && <WhatWeScore baseline={baseline} patients={patients} />}
+      {step === 1 && <Baseline run={baseline} who={baselineWho} forms={forms} />}
       {step === 2 && <ChangePrompt version={version} setVersion={setVersion} versions={versions} running={running} busy={busy} progress={progress} noKey={noKey} onRun={() => run(version)} />}
-      {step === 3 && <BeforeAfter baseline={baseline} chosen={chosen} chosenName={chosenName} picked={version} />}
+      {step === 3 && <BeforeAfter baseline={baseline} chosen={chosen} chosenName={chosenName} picked={version} forms={forms} />}
       {step === 4 && <Judge course={saved.course} own={saved.own} runKind={runKind} progress={progress} noKey={noKey} onRun={runJudge} />}
       <p className="step-nav">
         {step > 0 && <button type="button" className="link dark" onClick={() => setStep(step - 1)}>← {STEPS[step - 1]}</button>}
@@ -222,6 +228,47 @@ function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { st
   )
 }
 
+/** The scored forms' patients, in record order: the patients whose form is one of the course's scans. Falls back on the names in the misses. */
+function scoredForms(patients: Patient[] | null, run?: ScanScores): string[] {
+  const scanned = (patients ?? []).filter((p) => p.intake.scan_file?.startsWith('fixtures/')).sort((x, y) => x.record_no.localeCompare(y.record_no))
+  if (scanned.length) return scanned.map((p) => p.fullName)
+  return [...new Set((run?.misses ?? []).map((m) => m.patient))]
+}
+
+/**
+ * Every box of every scored form, one row a form and one square a box (December 15, late night: step 2 needed a picture
+ * of its number). Pointing at a square says which patient and box it is. In step 4 the same grid lights what the new
+ * prompt fixed and broke.
+ */
+/** The boxes the scoring checks: every reading box but no_insurance, which the answer key leaves out (server/scoreReading.ts). */
+const SCORED_FIELDS = READING_FIELDS.filter((f) => f !== 'no_insurance')
+type Cell = 'right' | 'ai' | 'paper' | 'fixed' | 'broke' | 'still'
+const CELL_TEXT: Record<Cell, string> = { right: 'right', ai: "wrong, the AI's mistake", paper: "wrong, the paper's fault", fixed: 'fixed by the new prompt', broke: 'broken by the new prompt', still: 'wrong before and after' }
+
+function BoxGrid({ forms, cell, legend, label }: { forms: string[]; cell: (patient: string, field: string) => { kind: Cell; miss?: Miss }; legend: Cell[]; label: string }) {
+  if (forms.length === 0) return null
+  return (
+    <figure className="box-grid" aria-label={label}>
+      <div className="box-grid-rows">
+        {forms.map((patient) => (
+          <div key={patient} className="box-grid-row">
+            <span className="box-grid-name" title={patient}>{patient.split(' ')[0]}</span>
+            {SCORED_FIELDS.map((field) => {
+              const { kind, miss } = cell(patient, field)
+              const what = miss ? `: the AI read ${miss.read ? `"${miss.read}"` : 'nothing'}, the answer key says ${miss.record ? `"${miss.record}"` : 'nothing'}` : ''
+              return <i key={field} className={`box ${kind}`} title={`${patient} · ${box(field)} · ${CELL_TEXT[kind]}${what}`} />
+            })}
+          </div>
+        ))}
+      </div>
+      <figcaption className="box-grid-key">
+        <span>{forms.length} forms × {SCORED_FIELDS.length} boxes. Point at a square to see it.</span>
+        {legend.map((k) => <span key={k}><i className={`box ${k}`} />{capital(CELL_TEXT[k])}</span>)}
+      </figcaption>
+    </figure>
+  )
+}
+
 /** The plain words at the top of every step: what we are doing, in two sentences. */
 function Explain({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -334,15 +381,12 @@ function Metric({ value, label }: { value: string | number; label: string }) {
 
 // ── Step 1 ───────────────────────────────────────────────────────────────────────────────────────
 /** The form of the baseline with the most AI mistakes: the hook, shown big beside the boxes the AI got wrong. */
-function WhatWeScore({ baseline }: { baseline?: ScanScores }) {
-  const [patients, setPatients] = useState<Patient[] | null>(null)
-  useEffect(() => {
-    loadPatients().then(setPatients).catch(() => setPatients([]))
-  }, [])
+function WhatWeScore({ baseline, patients }: { baseline?: ScanScores; patients: Patient[] | null }) {
+  const [shown, setShown] = useState(0)
   const misses = baseline?.misses ?? []
   const aiCount = (name: string) => misses.filter((m) => m.patient === name && m.whose === 'model').length
-  const names = [...new Set(misses.map((m) => m.patient))].sort((x, y) => aiCount(y) - aiCount(x))
-  const name = names.find((n) => aiCount(n) > 0)
+  const names = [...new Set(misses.map((m) => m.patient))].filter((n) => aiCount(n) > 0).sort((x, y) => aiCount(y) - aiCount(x))
+  const name = names[shown % Math.max(names.length, 1)]
   const patient = patients?.find((p) => p.fullName === name)
   const scan = patient?.intake.scan_file ? patient.intake : null
   const wrong = misses.filter((m) => m.patient === name && m.whose === 'model')
@@ -359,7 +403,14 @@ function WhatWeScore({ baseline }: { baseline?: ScanScores }) {
       {!name ? <p className="notice">No saved results yet.</p> : (
         <div className="hook">
           <div className="hook-scan">
-            <span className="scores-label">{possessive(name)} paper form</span>
+            <div className="hook-head">
+              <span className="scores-label">{possessive(name)} paper form</span>
+              {names.length > 1 && (
+                <button type="button" className="link dark" onClick={() => setShown((i) => i + 1)}>
+                  Another form ({(shown % names.length) + 1} of {names.length}) →
+                </button>
+              )}
+            </div>
             {scan ? (
               /\.pdf$/i.test(scan.scan_file ?? '')
                 ? <iframe src={`/api/scans/${scan.id}`} title={`${possessive(name)} scanned form`} />
@@ -392,8 +443,9 @@ function WhatWeScore({ baseline }: { baseline?: ScanScores }) {
 }
 
 // ── Step 2 ───────────────────────────────────────────────────────────────────────────────────────
-function Baseline({ run, who }: { run?: ScanScores; who: string }) {
+function Baseline({ run, who, forms }: { run?: ScanScores; who: string; forms: string[] }) {
   const r = run && best(run)
+  const byKey = new Map((run?.misses ?? []).map((m) => [key(m), m]))
   return (
     <section className="step">
       <Explain title="Baseline">
@@ -411,6 +463,11 @@ function Baseline({ run, who }: { run?: ScanScores; who: string }) {
             <strong>{r.model}</strong> of the {r.fields - r.matched} wrong boxes are the AI's mistakes; a better prompt can try to fix
             those. The other {r.paper} are the paper's: blank, cut off, or written beside the box.
           </p>
+          <BoxGrid forms={forms} label="Every box of every form, with the Original prompt" legend={['right', 'ai', 'paper']}
+            cell={(patient, field) => {
+              const m = byKey.get(`${patient}|${field}`)
+              return { kind: !m ? 'right' : m.whose === 'paper' ? 'paper' : 'ai', miss: m }
+            }} />
         </>
       ) : <p className="notice">No Original run saved yet.</p>}
     </section>
@@ -481,12 +538,12 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
 }
 
 // ── Step 4 ───────────────────────────────────────────────────────────────────────────────────────
-function BeforeAfter({ baseline, chosen, chosenName, picked }: { baseline?: ScanScores; chosen?: ScanScores; chosenName: string; picked: ReadVersionKey }) {
+function BeforeAfter({ baseline, chosen, chosenName, picked, forms }: { baseline?: ScanScores; chosen?: ScanScores; chosenName: string; picked: ReadVersionKey; forms: string[] }) {
   const b = baseline && best(baseline)
   const c = chosen && best(chosen)
   const delta = b && c ? c.matched - b.matched : 0
-  const before = new Set((baseline?.misses ?? []).map(key))
-  const after = new Set((chosen?.misses ?? []).map(key))
+  const before = new Map((baseline?.misses ?? []).map((m) => [key(m), m]))
+  const after = new Map((chosen?.misses ?? []).map((m) => [key(m), m]))
   const fixed = (baseline?.misses ?? []).filter((m) => !after.has(key(m)))
   const broke = (chosen?.misses ?? []).filter((m) => !before.has(key(m)))
   const name = (m: Miss) => `${possessive(m.patient)} ${box(m.field)}`
@@ -520,6 +577,13 @@ function BeforeAfter({ baseline, chosen, chosenName, picked }: { baseline?: Scan
               <span className="unit">right before, wrong now</span>
             </div>
           </div>
+          <BoxGrid forms={forms} label={`Every box, the Original against ${chosenName}`} legend={['fixed', 'broke', 'still', 'right']}
+            cell={(patient, field) => {
+              const k = `${patient}|${field}`
+              const b4 = before.get(k)
+              const now = after.get(k)
+              return { kind: b4 && now ? 'still' : b4 ? 'fixed' : now ? 'broke' : 'right', miss: now ?? b4 }
+            }} />
           {fixed.length > 0 && <p className="step-line"><strong className="fixed">Fixed:</strong> {some(fixed)}</p>}
           {broke.length > 0 && <p className="step-line"><strong className="broke">Broke:</strong> {some(broke)}</p>}
         </>
