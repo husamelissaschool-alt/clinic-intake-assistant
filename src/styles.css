@@ -479,67 +479,21 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .step-nav .primary { margin-left: auto; }
 .scores-graph .label.danger { fill: #b3261e; font-weight: 600; }
 .scores-graph .bar.danger { fill: #d64545; }
-/* December 15 (second version): how the data moves through scoring, a diagram along the bottom of the steps. */
-.flow { container-type: inline-size; margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--line); --flow-line: #b9c6dd; }
-.flow-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 12px; font-size: 12px; }
-.flow-title .muted { flex-basis: 100%; }
-.flow-key { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); }
-.flow-key span { display: inline-flex; align-items: center; gap: 6px; }
-.flow-swatch { width: 12px; height: 12px; border-radius: 4px; border: 1px solid var(--line); }
-.flow-swatch.data { background: var(--bg); }
-.flow-swatch.work { background: var(--ink); border-color: var(--ink); }
-.flow-swatch.result { background: var(--card); border-color: var(--blue); }
-.flow-stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; align-items: stretch; }
-.flow-stage { position: relative; display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s; }
-.flow-stage.feeds::before { content: ''; position: absolute; right: -25px; top: 50%; width: 18px; height: 2px; margin-top: -1px; background: var(--flow-line); }
-.flow-stage.feeds::after { content: ''; position: absolute; right: -27px; top: 50%; margin-top: -5px; border: 5px solid transparent; border-left: 7px solid var(--flow-line); border-right: 0; }
-.flow-stage.current { border-color: var(--blue); background: linear-gradient(180deg, var(--tint), var(--card) 70%); box-shadow: 0 0 0 1px var(--blue), 0 8px 22px rgba(31, 90, 232, 0.14); --flow-line: var(--blue); }
-.flow-stage-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.flow-stage-no { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 700; }
-.flow-stage-name { font-size: 14px; font-weight: 700; }
-.flow-stage-steps { margin-left: auto; padding: 1px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
-.flow-stage.current .flow-stage-no { background: var(--blue); color: #fff; }
-.flow-stage.current .flow-stage-name { color: var(--blue-dark); }
-.flow-stage.current .flow-stage-steps { background: var(--blue); color: #fff; }
-.flow-stage-line { margin: 4px 0 10px; font-size: 12px; line-height: 1.4; color: var(--muted); }
-.flow-stage.current .flow-stage-line { color: var(--ink); }
-.flow-body { display: flex; flex-direction: column; }
-.flow-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* The boxes of the scoring path: what goes in, what works on it, what comes out. */
 .flow-node { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; font-size: 12px; line-height: 1.3; }
 .flow-node.data { background: var(--bg); border-color: var(--line-soft); }
-.flow-stage.current .flow-node.data { background: var(--card); border-color: var(--tint-line); }
 .flow-node.work { align-items: center; text-align: center; background: var(--ink); border-color: var(--ink); color: #fff; border-radius: 999px; padding: 6px 12px; }
 .flow-node.work .flow-node-note { color: #c7cfdd; }
 .flow-node.result { background: var(--card); border-color: var(--tint-line); }
 .flow-node-title { font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: var(--muted); }
 .flow-node.work .flow-node-title { color: #fff; font-size: 12px; }
-.flow-node-value { font-size: 15px; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
-.flow-node.result .flow-node-value { color: var(--blue); }
 .flow-node-note { font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
-.flow-node .fixed { color: #1b7a3a; }
-.flow-node .broke { color: #b3261e; }
 .flow-node.flow-lit { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
 .flow-node.work.flow-lit { background: var(--blue); border-color: var(--blue); }
-.flow-yes { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 1px; color: var(--muted); font-size: 11.5px; }
-.flow-yes b { color: var(--blue); font-size: 13px; margin-right: 4px; }
-.flow-merge { position: relative; height: 9px; margin: 0 25% 15px; border: 2px solid var(--flow-line); border-top: 0; border-radius: 0 0 8px 8px; }
-.flow-merge::before { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 9px; margin-left: -1px; background: var(--flow-line); }
-.flow-merge::after { content: ''; position: absolute; left: 50%; top: calc(100% + 7px); margin-left: -5px; border: 5px solid transparent; border-top: 7px solid var(--flow-line); border-bottom: 0; }
-.flow-fork { position: relative; height: 9px; margin: 12px 25% 0; border: 2px solid var(--flow-line); border-bottom: 0; border-radius: 8px 8px 0 0; }
-.flow-fork::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: 12px; margin-left: -1px; background: var(--flow-line); }
-.flow-down { position: relative; height: 20px; }
-.flow-down::before { content: ''; position: absolute; left: 50%; top: 2px; width: 2px; height: 10px; margin-left: -1px; background: var(--flow-line); }
-.flow-down::after { content: ''; position: absolute; left: 50%; top: 11px; margin-left: -5px; border: 5px solid transparent; border-top: 7px solid var(--flow-line); border-bottom: 0; }
-@container (max-width: 1080px) {
-  .flow-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-  .flow-stage.feeds::before, .flow-stage.feeds::after { display: none; }
-}
-@container (max-width: 560px) { .flow-stages { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .flow-stage { transition: none; } }
 /* ── end Week 8 ── */
 
-/* December 15 (late night): the simpler Scores steps. The scoring path along the top of every step, in the bottom
-   diagram's style; step 1's form beside the AI's wrong boxes; step 2's one number; step 3's changed lines; step 4's
+/* December 15 (late night): the simpler Scores steps. The scoring path along the top of every step;
+   step 1's form beside the AI's wrong boxes; step 2's one number; step 3's changed lines; step 4's
    scoreboard. */
 .path-strip { --flow-line: #9fb0cc; container-type: inline-size; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
 .path { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr); grid-template-rows: auto 22px auto 34px; align-items: stretch; }
@@ -580,7 +534,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .part-head h4 { margin: 0; font-size: 15px; font-weight: 700; }
 .part-tag { font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .part-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
-.part .path-strip, .part .flow { margin: 0; padding: 0; border: 0; border-radius: 0; }
+.part .path-strip { margin: 0; padding: 0; border: 0; border-radius: 0; }
 .part .big-score, .part .box-grid, .part .prompt-diff { padding: 0; border: 0; border-radius: 0; }
 .part .judge-runs { margin: 0; padding: 0; border: 0; }
 .steps .step-nav { margin: 0; }

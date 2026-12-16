@@ -5,8 +5,8 @@
 // step is now the scoring path at the top with its part lit, two sentences on what we are doing, and
 // one main thing. Step 1 is one scanned form beside the boxes the AI got wrong; step 2 one number;
 // step 3 the one picker and the one scoring Run button, with exactly what the new prompt changes;
-// step 4 a scoreboard; step 5 the judge. The diagram at the bottom stays. December 16: a band names the step
-// you are on, and every part of the window is a card with its own title (Part). Every number comes from the
+// step 4 a scoreboard; step 5 the judge. December 16: a band names the step you are on, every part of the
+// window is a card with its own title (Part), and the diagram at the bottom is gone: one diagram is enough. Every number comes from the
 // saved results (your own file and the course's); the only controls that call the model are the Run
 // buttons in steps 3 and 5.
 import { useEffect, useRef, useState } from 'react'
@@ -121,134 +121,7 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
         {step > 0 && <button type="button" className="secondary" onClick={() => goTo(step - 1)}>← Step {step}: {STEPS[step - 1]}</button>}
         {step < STEPS.length - 1 && <button type="button" className="primary" onClick={() => goTo(step + 1)}>Step {step + 2}: {STEPS[step + 1]} →</button>}
       </p>
-      <DataFlow step={step} baseline={baseline} chosen={chosen} chosenName={chosenName} summaries={saved.own.summaries ?? saved.course.summaries} judge={saved.own.judge ?? saved.course.judge} />
     </div>
-  )
-}
-
-/**
- * December 15 (second version): how the data moves through scoring, along the bottom of the steps. A diagram, not
- * buttons: four stages (reading, checking, changing the prompt, judging), each with what goes in, what works on it
- * and what comes out, and the latest saved numbers at every stage, yours where you have a run, the course's
- * otherwise. The stage of the step you are on is lit; in the third stage, the boxes of that step are lit too.
- */
-const STAGE_OF_STEP = [0, 1, 2, 2, 3]
-
-function FlowNode({ kind, title, value, note, lit, wide, children }: { kind: 'data' | 'work' | 'result'; title: string; value?: React.ReactNode; note?: React.ReactNode; lit?: boolean; wide?: boolean; children?: React.ReactNode }) {
-  return (
-    <div className={`flow-node ${kind}${lit ? ' flow-lit' : ''}${wide ? ' wide' : ''}`}>
-      <span className="flow-node-title">{title}</span>
-      {value !== undefined && <strong className="flow-node-value">{value}</strong>}
-      {note && <span className="flow-node-note">{note}</span>}
-      {children}
-    </div>
-  )
-}
-const Merge = () => <div className="flow-merge" aria-hidden="true" />
-const Fork = () => <div className="flow-fork" aria-hidden="true" />
-const Down = () => <div className="flow-down" aria-hidden="true" />
-
-function FlowStage({ no, name, steps, line, current, feeds, children }: { no: number; name: string; steps: string; line: string; current: boolean; feeds?: boolean; children: React.ReactNode }) {
-  return (
-    <section className={`flow-stage${current ? ' current' : ''}${feeds ? ' feeds' : ''}`} aria-label={`Stage ${no}: ${name}`} aria-current={current ? 'step' : undefined}>
-      <header className="flow-stage-head">
-        <span className="flow-stage-no">{no}</span>
-        <span className="flow-stage-name">{name}</span>
-        <span className="flow-stage-steps">{current ? `${steps} · you are here` : steps}</span>
-      </header>
-      <p className="flow-stage-line">{line}</p>
-      <div className="flow-body">{children}</div>
-    </section>
-  )
-}
-
-function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { step: number; baseline?: ScanScores; chosen?: ScanScores; chosenName: string; summaries?: SummaryScores; judge?: JudgeScores }) {
-  const stage = STAGE_OF_STEP[step]
-  const b = baseline && best(baseline)
-  const c = chosen && best(chosen)
-  const before = new Set((baseline?.misses ?? []).map(key))
-  const after = new Set((chosen?.misses ?? []).map(key))
-  const fixed = [...before].filter((k) => !after.has(k)).length
-  const broke = [...after].filter((k) => !before.has(k)).length
-  const delta = b && c ? c.matched - b.matched : 0
-  const sr = summaries?.runs[summaries.runs.length - 1]
-  const jr = judge?.runs[judge.runs.length - 1]
-  const yes = (q: 'supported' | 'complete' | 'no_advice') => (sr ? `${sr.answers[q].yes} of ${sr.summaries}` : '—')
-  return (
-    <Part title="How the data moves through scoring" tag="All the steps together">
-    <figure className="flow" aria-label="How the data moves through scoring">
-      <figcaption className="flow-title">
-        <span className="flow-key" aria-hidden="true">
-          <span><i className="flow-swatch data" />what goes in</span>
-          <span><i className="flow-swatch work" />what works on it</span>
-          <span><i className="flow-swatch result" />what comes out</span>
-        </span>
-        <span className="muted">The same work for all {b ? b.forms : 'the'} forms, with the latest saved numbers: yours where you have a run, the course's otherwise.</span>
-      </figcaption>
-      <div className="flow-stages">
-        <FlowStage no={1} name="Reading" steps="Step 1" line="The forms and the prompt go into Gemini; the filled boxes come out." current={stage === 0} feeds>
-          <div className="flow-pair">
-            <FlowNode kind="data" title="Paper forms" value={b ? b.forms : '—'} note="scanned intake forms, one for each patient" />
-            <FlowNode kind="data" title="Prompt" value="Original" note="the instructions that tell Gemini how to read a form" />
-          </div>
-          <Merge />
-          <FlowNode kind="work" title="Gemini" note={baseline?.model ? `the AI model (${baseline.model}) reads each scan` : 'the AI model reads each scan'} />
-          <Down />
-          <FlowNode kind="result" title="Filled boxes" value={b ? b.fields : '—'} note={b && b.forms ? `what Gemini read, ${Math.round(b.fields / b.forms)} boxes on each form` : 'what Gemini read'} />
-        </FlowStage>
-        <FlowStage no={2} name="Checking" steps="Step 2" line="Code compares each box with the answer key." current={stage === 1} feeds>
-          <div className="flow-pair">
-            <FlowNode kind="data" title="Filled boxes" value={b ? b.fields : '—'} note="what Gemini read, from stage 1" />
-            <FlowNode kind="data" title="Answer key" value={b ? b.forms : '—'} note="typed records: the intake forms already in the app" />
-          </div>
-          <Merge />
-          <FlowNode kind="work" title="Code" note="the app's own code, no AI: is each box the same as the answer key?" />
-          <Fork />
-          <div className="flow-pair">
-            <FlowNode kind="result" title="Score" value={b ? `${b.matched} of ${b.fields}` : '—'} note={b ? `boxes that match the answer key · ${pct(b.matched, b.fields)}` : 'no run yet'} />
-            <FlowNode kind="result" title="Wrong boxes" value={b ? b.fields - b.matched : '—'} note={b ? `${b.paper} the paper's fault, ${b.model} the AI's mistakes` : undefined} />
-          </div>
-        </FlowStage>
-        <FlowStage no={3} name="Changing the prompt" steps="Steps 3 and 4" line="A new prompt reads the same forms; the two runs are compared." current={stage === 2}>
-          <div className="flow-pair">
-            <FlowNode kind="data" title="New prompt" value={chosenName} note="the version picked in step 3" lit={step === 2} />
-            <FlowNode kind="data" title="Same forms" value={b ? b.forms : '—'} note="the same scans as stage 1" lit={step === 2} />
-          </div>
-          <Merge />
-          <FlowNode kind="work" title="Gemini" note="reads every form again, now with the new prompt" lit={step === 2} />
-          <Down />
-          <div className="flow-pair">
-            <FlowNode kind="result" title="Before" value={b ? b.matched : '—'} note="boxes right with the Original prompt" lit={step === 3} />
-            <FlowNode kind="result" title="After" value={c ? c.matched : '—'} note={c ? `boxes right with ${chosenName}` : 'not run yet'} lit={step === 2 || step === 3} />
-          </div>
-          <Merge />
-          <FlowNode kind="result" title="Fixed and broke" lit={step === 3}
-            value={chosen ? <><span className="fixed">{fixed} fixed</span> · <span className="broke">{broke} broke</span></> : '—'}
-            note={chosen ? `fixed: wrong before, right after; broke: right before, wrong after · ${delta === 0 ? 'the score did not move' : `${delta > 0 ? '+' : '−'}${Math.abs(delta)} boxes right`}` : 'run a version in step 3'} />
-        </FlowStage>
-        <FlowStage no={4} name="Judging" steps="Step 5" line="A second AI grades the summaries; planted mistakes check the judge." current={stage === 3}>
-          <div className="flow-pair">
-            <FlowNode kind="data" title="Summaries" value={sr ? sr.summaries : '—'} note="four-line summaries the app wrote, one for each form" />
-            <FlowNode kind="data" title="Rubric" value="3" note="yes-or-no questions the judge answers about each summary" />
-          </div>
-          <Merge />
-          <FlowNode kind="work" title="Second AI, the judge" note={summaries?.judge ?? judge?.judge ? `another AI model (${summaries?.judge ?? judge?.judge}) grades each summary against its form` : 'another AI model grades each summary against its form'} />
-          <Down />
-          <FlowNode kind="result" title="Summaries the judge said yes to" wide>
-            <ul className="flow-yes">
-              <li><b>{yes('supported')}</b> say only what the form says</li>
-              <li><b>{yes('complete')}</b> leave out nothing important</li>
-              <li><b>{yes('no_advice')}</b> give no advice or diagnosis</li>
-            </ul>
-          </FlowNode>
-          <Down />
-          <FlowNode kind="data" title="Planted mistakes" value={jr ? jr.planted : '—'} note="summaries with one mistake written in on purpose, to test the judge" />
-          <Down />
-          <FlowNode kind="result" title="The judge, checked" value={jr ? `${jr.caught} of ${jr.planted} caught` : '—'} note="planted mistakes the judge spotted; a judge worth trusting finds them all" />
-        </FlowStage>
-      </div>
-    </figure>
-    </Part>
   )
 }
 
@@ -381,8 +254,7 @@ function Part({ title, tag, children }: { title: string; tag?: React.ReactNode; 
 }
 
 /**
- * The path at the top of every step: what happens to ONE form, with no totals. The diagram at the bottom is the same
- * work for all the forms, with the saved numbers. Redrawn December 16, because the first version hid the answer key in
+ * The path at the top of every step: what happens to ONE form, with no totals; the totals are in the steps. Redrawn December 16, because the first version hid the answer key in
  * a note, joined the form and the prompt to one loose arrow, and kept a faded second row on screen.
  *
  * The main line runs left to right. What a worker also needs stands under it, with an arrow up: the prompt under

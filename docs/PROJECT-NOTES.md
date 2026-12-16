@@ -790,6 +790,11 @@ Each color now has its own bubble with a sentence (`BASELINE_LEGEND` in step 2, 
 copied what the paper does show; every other wrong box is the AI's. A right box is called Correct and is a soft green; Fixed, in
 step 4, is a strong green with a tick. Text and look only.
 
+**The bottom diagram is gone (December 16, later still).** Husam: two workflows were too much. *How the data moves through scoring*
+(`DataFlow`) is removed from the Scores window, with its code and styles; the path at the top of every step stays. Its numbers are
+all in the steps: the score and the wrong boxes in step 2, before and after in step 4, the judge's grades in step 5. Only the model
+names were nowhere else. Older notes above that describe the bottom diagram are history.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.
