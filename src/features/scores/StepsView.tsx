@@ -14,6 +14,7 @@ import { createPortal } from 'react-dom'
 import { loadPatients } from '../../lib/data'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 import type { JudgeScores, Patient, ScanMiss, ScanScores, Scores, Skipped, SummaryScores } from '../../lib/types'
+import { gradeWords, trustWords, type ScoreWords } from './judgeWords'
 import { byReason, compareRuns, missedForms, nameList } from './compareRuns'
 import { READING_FIELDS } from './missTarget'
 // The answer key comes from the scoring code itself, so the page cannot show a different key from the one the score used.
@@ -436,11 +437,14 @@ function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | nul
   )
 }
 
-function Metric({ value, label }: { value: string | number; label: string }) {
+/** One step 5 score: the question, the number, what the judge checked and what the number means. */
+function Metric({ value, title, checked, means }: ScoreWords) {
   return (
     <div className="metric">
+      <h5>{title}</h5>
       <strong>{value}</strong>
-      <span>{label}</span>
+      <p><b>What was checked:</b> {checked}</p>
+      <p><b>What it means:</b> {means}</p>
     </div>
   )
 }
@@ -700,6 +704,8 @@ function RerunSkipped({ count, thing, busy, noKey, onRun }: { count: number; thi
 /** One set of numbers: yours once you have run it, the course's until then. */
 function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Scores; own: Scores; runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind, skippedOnly?: boolean) => void }) {
   const mine = !!(own.summaries || own.judge)
+  // December 16: a rerun of the course's skipped summary is saved as yours and keeps the course run's date.
+  const finished = !!own.summaries && own.summaries.at === course.summaries?.at && !own.judge
   const summaries: SummaryScores | undefined = mine ? own.summaries ?? course.summaries : course.summaries
   const judge: JudgeScores | undefined = mine ? own.judge ?? course.judge : course.judge
   const sr = summaries?.runs[summaries.runs.length - 1]
@@ -707,10 +713,10 @@ function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Score
   return (
     <section className="step">
       {!sr && !jr ? <p className="notice">No summary or judge results saved yet.</p> : (
-        <Part title="The grades" tag={mine ? 'Your latest run' : "The course's saved run"}>
+        <Part title="The grades" tag={finished ? "The course's run, finished by you" : mine ? 'Your latest run' : "The course's saved run"}>
           <WhatAndWhy shows
-            what={`the first three numbers count the summaries the judge said yes to. The last one counts the planted mistakes it found.${sr && sr.summaries < 12 ? ` This run has ${sr.summaries} summaries, not 12, because a call to the AI failed.` : ''}${jr && (jr.skipped?.length ?? jr.cost.failed) > 0 ? ` In the judge's test, ${jr.skipped?.length ?? jr.cost.failed} of the 18 could not be checked.` : ''}`}
-            why="a low number tells us what to fix in the summaries. The last number tells us if we can believe the judge." />
+            what={`a second AI, the judge, read each summary next to its form and answered three yes-or-no questions. The last score is a test of the judge itself.${sr && sr.summaries < 12 && !sr.skipped?.length ? ` This run has ${sr.summaries} summaries, not 12, because a call to the AI failed.` : ''}${jr && (jr.skipped?.length ?? jr.cost.failed) > 0 ? ` In that test, ${jr.skipped?.length ?? jr.cost.failed} of the 18 could not be checked.` : ''}`}
+            why="a low score tells us what to fix in the summaries. The judge's own test tells us if we can believe the scores." />
           {[...(sr?.skipped ?? []), ...(jr?.skipped ?? [])].length > 0 && (
             <div className="notice warn run-warning" role="alert">
               <strong>Not complete. Don't trust these numbers yet.</strong>
@@ -720,11 +726,9 @@ function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Score
               {!!jr?.skipped?.length && jr.skipped.every((s) => s.no) && <RerunSkipped count={jr.skipped.length} thing="judge check" busy={runKind !== null} noKey={noKey} onRun={() => onRun('judge', true)} />}
             </div>
           )}
-          <div className="metric-cards">
-            {sr && <Metric value={`${sr.answers.supported.yes} of ${sr.summaries}`} label="say only what the form says" />}
-            {sr && <Metric value={`${sr.answers.complete.yes} of ${sr.summaries}`} label="leave out nothing important" />}
-            {sr && <Metric value={`${sr.answers.no_advice.yes} of ${sr.summaries}`} label="give no advice or diagnosis" />}
-            {jr && <Metric value={`${jr.caught} of ${jr.planted}`} label="planted mistakes the judge caught" />}
+          <div className="metric-cards explained">
+            {sr && gradeWords(sr).map((w) => <Metric key={w.title} {...w} />)}
+            {jr && <Metric {...trustWords(jr)} />}
           </div>
         </Part>
       )}

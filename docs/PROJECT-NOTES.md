@@ -825,6 +825,19 @@ the failed ones too, so a full run can show 13 calls. If the rerun fails as well
 finished with another model than it started with: the app says so and asks for a full run. Step 5 has the same buttons for the summaries
 and the judge check. The Run buttons still send everything. 7 new tests, 184 in all.
 
+**Step 5's rerun button also finishes the course's run (December 16, later still).** Husam saw no rerun button in step 5. He had no
+step 5 run of his own, so the window showed the course's run from December 13: 11 summaries, saved before the app kept names. The
+printout of that run names the one left out, Grace Lindqvist (no answer within 10 seconds, three tries), so her name and the reason are
+now in `server/evaluation/course-scores.json`; no number changed. With no run of your own, the rerun finishes the course's run
+(`savedStep5` in `server/scores.ts`) and saves the result on your computer, tagged *The course's run, finished by you*. The course's
+file stays as it is. 1 new test.
+
+**Step 5's scores say what they mean (December 16, later still).** Husam: labels like "say only what the form says" don't tell what is
+measured. Each score is now a card with its question, the number, what was checked (as `prompts/judge.txt` asks it) and what the
+number means (*6 of 11 summaries said only what the form says. The other 5 ...*). The fourth card asks *Can we
+trust the judge?* and says yes only when it caught every planted mistake. The words are in `src/features/scores/judgeWords.ts`, the
+numbers come from the run, and an answer we could not use is never counted as a no. 2 new tests, 187 in all.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

@@ -420,6 +420,11 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .metric { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 10px; }
 .metric strong { font-size: 28px; line-height: 1.1; color: var(--blue); }
 .metric span { font-size: 12px; color: var(--muted); line-height: 1.35; }
+/* December 16: step 5's scores, each with its question and what the number means. */
+.metric-cards.explained { grid-template-columns: 1fr 1fr; }
+@media (max-width: 640px) { .metric-cards.explained { grid-template-columns: 1fr; } }
+.metric h5 { margin: 0; font-size: 14px; }
+.metric p { margin: 0; font-size: 13px; line-height: 1.45; }
 .score-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
 .score-card { display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 10px; }
 .score-card strong { font-size: 34px; line-height: 1.1; color: var(--blue); }

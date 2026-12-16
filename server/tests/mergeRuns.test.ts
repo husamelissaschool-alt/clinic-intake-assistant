@@ -9,7 +9,8 @@ import type { JudgeResult } from '../judge.ts'
 import { answerKey } from '../scoreReading.ts'
 import { scoreScansOnce } from '../scoreScans.ts'
 import { scoreSummariesOnce } from '../scoreSummaries.ts'
-import { readScores, withFinished, withPrevious } from '../scores.ts'
+import { getGeminiModel } from '../settings.ts'
+import { readScores, savedStep5, withFinished, withPrevious } from '../scores.ts'
 import type { Result } from '../summarize.ts'
 
 const db = openDatabase(':memory:')
@@ -94,6 +95,29 @@ test("step 5's summaries: only the skipped one is written and judged, and the gr
   await go('', saved)
   assert.deepEqual(written, ['Tom Whitfield'])
   assert.deepEqual([saved!.runs[0].summaries, saved!.runs[0].answers.supported.yes, saved!.runs[0].skipped], [12, 12, []])
+})
+
+test("step 5 with no run of your own: the course's saved run is finished, and only its skipped summary is sent", async () => {
+  const { course } = readScores()
+  const start = savedStep5({ course, own: {} }, 'summaries')!
+  const before = structuredClone(start)
+  const last = before.runs[before.runs.length - 1]
+  assert.deepEqual([last.summaries, last.skipped!.map((s) => s.name)], [11, ['Grace Lindqvist']])
+  const written: string[] = []
+  let saved: SummaryScores | undefined
+  // The test names the model this computer uses, because a run is never finished with another one.
+  const outcome = await scoreSummariesOnce('key', db, quiet, {
+    write: async (v) => { written.push(v.patient.fullName); return { status: 200, body: { summary: 'a\nb\nc\nd', usage, seconds: 2 } } },
+    judge: async () => grade(yes), wait, save: (part) => { saved = part.summaries }, finish: { ...start, model: getGeminiModel() },
+  })
+  assert.equal(outcome.ok, true)
+  assert.deepEqual(written, ['Grace Lindqvist'])
+  const whole = saved!.runs[saved!.runs.length - 1]
+  assert.deepEqual([whole.summaries, whole.answers.supported.yes, whole.answers.complete.yes, whole.answers.no_advice.yes], [12, 7, 11, 12])
+  assert.equal(saved!.at, before.at)
+  assert.deepEqual(start, before) // the course's numbers are read, never changed
+  // Once you have a run, yours is the one a rerun finishes.
+  assert.equal(savedStep5({ course, own: { summaries: saved } }, 'summaries'), saved)
 })
 
 test("step 5's judge check: only the skipped summaries are judged, even when two share a name", async () => {

@@ -57,7 +57,7 @@ import type { ModelInput, ModelStep } from './gemini.ts'
 import { readScan } from './readScan.ts'
 // ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
-import { readScores, savedScans } from './scores.ts'
+import { readScores, savedScans, savedStep5 } from './scores.ts'
 import type { Skipped } from '../src/lib/types.ts' // Week 8, December 16: what a run had to skip, and why
 import { scoreSummariesOnce } from './scoreSummaries.ts' // Week 8, December 15: step 5's buttons
 import { checkJudgeOnce } from './checkJudge.ts'
@@ -432,7 +432,7 @@ function runError(res: express.Response, e: unknown) {
 
 /** December 16: the rerun buttons ask for the skipped ones only. */
 const skippedOnly = (req: express.Request) => (req.body as { skippedOnly?: unknown } | undefined)?.skippedOnly === true
-const NOTHING_TO_FINISH = 'There is no saved run of yours to finish. Press Run for a full run.'
+const NOTHING_TO_FINISH = 'There is no saved run to finish. Press Run for a full run.'
 /** How many the saved run still has to send, for the progress bar. */
 const leftOf = (saved?: { runs: { skipped?: Skipped[] }[] }) => saved?.runs[saved.runs.length - 1].skipped?.length
 
@@ -503,13 +503,13 @@ async function judgeRoute(res: express.Response, kind: 'summaries' | 'judge', to
 }
 
 app.post('/api/score-summaries', (req, res) => {
-  const finish = skippedOnly(req) ? readScores().own.summaries : undefined
+  const finish = skippedOnly(req) ? savedStep5(readScores(), 'summaries') : undefined
   if (skippedOnly(req) && !finish) return void res.status(409).json({ error: NOTHING_TO_FINISH })
   return judgeRoute(res, 'summaries', leftOf(finish) ?? 12, (apiKey, progress) => scoreSummariesOnce(apiKey, db, (line) => console.log(line), { progress, finish }))
 })
 
 app.post('/api/check-judge', (req, res) => {
-  const finish = skippedOnly(req) ? readScores().own.judge : undefined
+  const finish = skippedOnly(req) ? savedStep5(readScores(), 'judge') : undefined
   if (skippedOnly(req) && !finish) return void res.status(409).json({ error: NOTHING_TO_FINISH })
   return judgeRoute(res, 'judge', leftOf(finish) ?? 18, (apiKey, progress) => checkJudgeOnce(apiKey, db, (line) => console.log(line), { progress, finish }))
 })

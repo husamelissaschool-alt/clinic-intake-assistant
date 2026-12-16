@@ -668,7 +668,13 @@
           "inputTokens": 10778,
           "outputTokens": 37100,
           "seconds": 100.2
-        }
+        },
+        "skipped": [
+          {
+            "name": "Grace Lindqvist",
+            "why": "The assistant did not answer within 10 seconds, even after 3 attempts. Try again in a moment."
+          }
+        ]
       }
     ]
   }

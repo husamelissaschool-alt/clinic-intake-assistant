@@ -119,6 +119,14 @@ export function withPrevious(old: Scores, part: Partial<Scores>): Scores {
   return { ...old, ...previous, history: [...before, runPoint(part.scans)].slice(-40), byVersion, ...part }
 }
 
+/**
+ * December 16: the step 5 run a rerun finishes: yours, or the course's when you have none, the same one the window
+ * shows. The finished run is saved as your own, on this computer. The course's file never changes.
+ */
+export function savedStep5<K extends 'summaries' | 'judge'>({ course, own }: { course: Scores; own: Scores }, kind: K): Scores[K] {
+  return own[kind] ?? course[kind]
+}
+
 /** December 16: your last saved scan run under one version's name. */
 export function savedScans(own: Scores, version: string): ScanScores | undefined {
   return own.byVersion?.[version] ?? [own.scans, own.previousScans].find((s) => s && readVersionName(s.version) === version)
