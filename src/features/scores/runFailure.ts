@@ -14,6 +14,6 @@ export function runFailure(reply: string): string {
     // not JSON: one of the two cases below
   }
   if (reply.trim() === '')
-    return 'The connection to the server dropped during the run, so nothing was scored or saved. The usual cause: npm run dev restarts the server when it sees a file change, and that cuts a run short. Press Run again. For class, start the app with npm run class, which never restarts on its own.'
+    return "The connection to the server dropped during the run, so nothing was scored or saved. The app's server stopped or restarted in the middle of it. Your earlier results are still here. If it keeps happening, start the app with npm run class, which never restarts on its own."
   return 'The server hit an error during the run, so nothing was saved. Its terminal shows the details. Press Run again.'
 }

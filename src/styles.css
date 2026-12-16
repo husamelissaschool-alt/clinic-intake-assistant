@@ -465,6 +465,11 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .judge-run h5 { margin: 0; font-size: 14px; }
 .what-why { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.5; }
 .what-why p { margin: 0; }
+/* December 16: a run that skipped a form. */
+.run-warning { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; line-height: 1.5; border: 1px solid #ecd39a; }
+.run-warning > strong { font-size: 16px; }
+.run-warning p { margin: 0; }
+.run-warning-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 4px; font-size: 13px; }
 .judge-run-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 .judge-run .run-progress { margin: 0; }
 .step-who { line-height: 1.5; }

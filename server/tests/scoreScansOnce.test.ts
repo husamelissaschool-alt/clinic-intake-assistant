@@ -38,6 +38,8 @@ test('a run with answers is scored, saved as one run, and handed back; a failed 
   assert.equal(run[0].forms, 11)
   assert.equal(run[0].matched, run[0].fields)
   assert.equal(run[0].cost.failed, 1)
+  assert.equal(run[0].skipped?.length, 1) // December 16: the window names the form and says why
+  assert.match(run[0].skipped![0].why, /Google is busy/)
   if (outcome.ok) assert.equal(outcome.scans, saved[0].scans)
 })
 

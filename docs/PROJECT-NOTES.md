@@ -802,6 +802,17 @@ lines (*What this shows* where you only look), and step 5's path has two bullets
 also say why a run has fewer than 12 summaries: a call failed and that summary was left out. The window's title is now "How well
 did the AI read the forms?"; the Scores button and the Week 8 name, Score the answers, stay. Text only.
 
+**A run that is not complete says so (December 16, later still).** Two things went wrong in one morning. First, a Say unclear run was
+cut off because `npm run dev` restarted the server in the middle of it (what set it off is not known: no server file had changed).
+Then the next run read 10 of 12 forms, because Google was busy for Walter Osei and James Carter, and step 4 showed a drop of 84 boxes
+that nobody lost. Now a run saves the forms it skipped and why (`skipped` in `ScanRun`, `SummaryRun` and `JudgeRun`).
+Steps 3 and 4 open with a warning when a run is not complete: do not trust it, which forms, why, and a button that runs it again.
+Step 4 compares only the forms both runs read (`compareRuns.ts`), so a skipped form is never counted as fixed. While a run is going,
+skipped forms show under the progress bar, and an error in our own code shows its reason in the window, not only in the terminal. A run
+saved before today kept only the number of skipped forms; it says so and shows no comparison. 5 new tests, 176 in all. On the home
+computer the Claude preview now starts the app with `npm run class`, which never restarts on its own: after changing a server file,
+restart it by hand.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

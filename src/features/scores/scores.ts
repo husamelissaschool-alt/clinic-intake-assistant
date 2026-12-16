@@ -3,7 +3,7 @@
 // The browser side of Scores: one request for the saved results. Opening the panel makes no model call.
 // The results come from the three commands, or since December 14 and 15 the same runs from the panel's buttons.
 import type { ReadVersionKey } from '../../lib/readVersions'
-import type { Scores } from '../../lib/types'
+import type { Scores, Skipped } from '../../lib/types'
 import { runFailure } from './runFailure'
 
 /** The course's numbers, which came with the app, and your own, from the last commands you ran. */
@@ -46,7 +46,7 @@ export async function loadVersions(): Promise<VersionText[]> {
 }
 
 /** Where a scoring run stands, from GET /api/score-scans/progress: the form being read, out of twelve. */
-export type Progress = { running: boolean; done: number; total: number; version: string; kind?: RunKind }
+export type Progress = { running: boolean; done: number; total: number; version: string; kind?: RunKind; skipped?: Skipped[] }
 
 // ── Week 8, December 15 ── step 5's two buttons.
 /** The panel's three runs: the scans (steps 2 and 3), and step 5's summaries and judge check. One at a time. */

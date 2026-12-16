@@ -15,7 +15,7 @@
 import { readFileSync } from 'node:fs'
 import { SEVERITY_OPTIONS } from '../src/lib/formLists.ts'
 import { range, rangeOf } from '../src/lib/ranges.ts'
-import type { Patient, ScanReading, ScanRun, ScanScores, Scores } from '../src/lib/types.ts'
+import type { Patient, ScanReading, ScanRun, ScanScores, Scores, Skipped } from '../src/lib/types.ts'
 import type { CallLimits } from './callModel.ts'
 import { openDatabase, recordCall } from './db.ts'
 import { readScan, type ReadVersion } from './readScan.ts'
@@ -57,6 +57,7 @@ export async function runScans(patients: Patient[], deps: RunDeps): Promise<{ ru
     const result = await deps.read(patient)
     if (result.status !== 200) {
       addCall(run.cost, null)
+      ;(run.skipped ??= []).push({ name: patient.fullName, why: String(result.body.error) })
       deps.print(`  ${name} NOT SCORED: ${result.body.error}`)
     } else {
       addCall(run.cost, result.body)
@@ -97,7 +98,7 @@ function readerFor(apiKey: string, db: Db, { limits: changed, model, version }: 
 }
 
 /** What one run from the button needs from outside; the tests hand in stand-ins for the model, the pause and the file. `version` is the dropdown's pick. */
-export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: Partial<Scores>) => void; version?: ReadVersionKey; progress?: (done: number, total: number) => void }
+export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: Partial<Scores>) => void; version?: ReadVersionKey; progress?: (done: number, total: number, skipped: Skipped[]) => void }
 
 /**
  * One run of the twelve scans, exactly as `npm run score-scans` does it, for the panel's button: read,
@@ -112,10 +113,14 @@ export async function scoreScansOnce(apiKey: string, db: Db, print: (line: strin
   const readOne = deps.read ?? readerFor(apiKey, db, { model, version })
   let failure = ''
   let done = 0
+  const skipped: Skipped[] = []
   const read = async (patient: Patient) => {
     const result = await readOne(patient)
-    if (result.status !== 200) failure = String(result.body.error)
-    deps.progress?.(++done, patients.length) // the panel's progress bar, one step a form
+    if (result.status !== 200) {
+      failure = String(result.body.error)
+      skipped.push({ name: patient.fullName, why: failure })
+    }
+    deps.progress?.(++done, patients.length, skipped) // the panel's progress bar, one step a form
     return result
   }
   print(`Read the scan, ${model}, ${version.name}, from the Scores panel`)

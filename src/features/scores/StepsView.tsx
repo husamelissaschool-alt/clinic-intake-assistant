@@ -13,7 +13,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { loadPatients } from '../../lib/data'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
-import type { JudgeScores, Patient, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
+import type { JudgeScores, Patient, ScanMiss, ScanScores, Scores, Skipped, SummaryScores } from '../../lib/types'
+import { byReason, compareRuns, missedForms, nameList } from './compareRuns'
 import { READING_FIELDS } from './missTarget'
 // The answer key comes from the scoring code itself, so the page cannot show a different key from the one the score used.
 import { answerKey, show, type ScoredReading } from '../../../server/scoreReading.ts'
@@ -97,6 +98,13 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
     loadPatients().then(setPatients).catch(() => setPatients([]))
   }, [])
   const forms = scoredForms(patients, baseline)
+  /** December 16: the warning's button. It runs that version, and shows step 3, where the progress is. */
+  function runAgain(which: ReadVersionKey) {
+    setVersion(which)
+    goTo(2)
+    run(which)
+  }
+  const warning = { busy, noKey, onRun: runAgain }
   return (
     <div className="steps" ref={top}>
       <nav className="step-tabs" aria-label="Steps">
@@ -111,6 +119,9 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
         <h3>{STEPS[step]}</h3>
         <p>{STEP_LINES[step]}</p>
       </header>
+      {step === 2 && !running && <RunWarning run={version === 'original' ? own.Original : chosen} {...warning} />}
+      {step === 3 && <RunWarning run={baseline} {...warning} />}
+      {step === 3 && <RunWarning run={chosen} {...warning} />}
       <PathStrip step={step} />
       {step === 0 && <WhatWeScore baseline={baseline} patients={patients} />}
       {step === 1 && <Baseline run={baseline} who={baselineWho} forms={forms} patients={patients} />}
@@ -121,6 +132,33 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
         {step > 0 && <button type="button" className="secondary" onClick={() => goTo(step - 1)}>← Step {step}: {STEPS[step - 1]}</button>}
         {step < STEPS.length - 1 && <button type="button" className="primary" onClick={() => goTo(step + 1)}>Step {step + 2}: {STEPS[step + 1]} →</button>}
       </p>
+    </div>
+  )
+}
+
+// ── December 16: a run that could not read every form says so, at the top of steps 3 and 4 ─────────
+/** Who was skipped and why, one line a reason. */
+function SkippedList({ skipped, verb }: { skipped: Skipped[]; verb: string }) {
+  return <>{byReason(skipped).map(({ why, names }) => <p key={why}><b>{verb}:</b> {nameList(names)}. <b>Why:</b> {why}</p>)}</>
+}
+
+/** Nothing when the run read every form. Otherwise: do not trust it, what was missed and why, and a button to run it again. */
+function RunWarning({ run, busy, noKey, onRun }: { run?: ScanScores; busy: boolean; noKey?: boolean; onRun: (version: ReadVersionKey) => void }) {
+  if (!run) return null
+  const { count, total, skipped, named } = missedForms(run)
+  if (count === 0) return null
+  const name = readVersionName(run.version)
+  const version = READ_VERSIONS.find((v) => v.name === name)?.key ?? 'original'
+  return (
+    <div className="notice warn run-warning" role="alert">
+      <strong>This run was not complete. Don't trust its result.</strong>
+      <p>The {name} run read {total - count} of the {total} forms, so its total is too low.</p>
+      <SkippedList skipped={skipped} verb="Not read" />
+      {!named && <p>This run was saved before the app kept the names of skipped forms, so we can't say which ones.</p>}
+      <div className="run-warning-foot">
+        <button type="button" className="primary small" disabled={busy || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => onRun(version)}>Run {name} again</button>
+        <span>All {total} forms, {total} calls, about two minutes. If Google was busy, wait a minute first.</span>
+      </div>
     </div>
   )
 }
@@ -382,6 +420,9 @@ function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | nul
                 <span>{done === 0 ? 'Starting…' : r.step(done, total)}</span>
               </div>
             )}
+            {going && progress?.kind === r.kind && !!progress.skipped?.length && (
+              <div className="notice warn run-warning" role="status"><SkippedList skipped={progress.skipped} verb="Skipped so far" /></div>
+            )}
           </div>
         )
       })}
@@ -535,6 +576,12 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
           <span>{done === 0 ? 'Starting…' : `Form ${done} of ${total} read`}{progress?.version && progress.version !== version ? ` (${readVersionName(progress.version)})` : ''}</span>
         </div>
       )}
+      {running && !!progress?.skipped?.length && (
+        <div className="notice warn run-warning" role="status">
+          <SkippedList skipped={progress.skipped} verb="Skipped so far" />
+          <p>The run goes on with the other forms, but it will not be complete.</p>
+        </div>
+      )}
       </Part>
       {!versions ? <p className="muted">Loading the instructions…</p> : (
         <>
@@ -571,31 +618,36 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
 
 // ── Step 4 ───────────────────────────────────────────────────────────────────────────────────────
 function BeforeAfter({ baseline, chosen, chosenName, picked, forms, patients }: { patients: Patient[] | null; baseline?: ScanScores; chosen?: ScanScores; chosenName: string; picked: ReadVersionKey; forms: string[] }) {
-  const b = baseline && best(baseline)
-  const c = chosen && best(chosen)
-  const delta = b && c ? c.matched - b.matched : 0
+  // December 16: only the forms both runs read are compared, so a skipped form is never counted as fixed.
+  const both = baseline && chosen && compareRuns(baseline, chosen)
+  const delta = both ? both.after - both.before : 0
+  const { fixed, broke } = both ?? { fixed: [], broke: [] }
   const before = new Map((baseline?.misses ?? []).map((m) => [key(m), m]))
   const after = new Map((chosen?.misses ?? []).map((m) => [key(m), m]))
-  const fixed = (baseline?.misses ?? []).filter((m) => !after.has(key(m)))
-  const broke = (chosen?.misses ?? []).filter((m) => !before.has(key(m)))
+  const left = new Set([baseline, chosen].flatMap((s) => (s ? missedForms(s).skipped.map((f) => f.name) : [])))
   const name = (m: Miss) => `${possessive(m.patient)} ${box(m.field)}`
   const some = (ms: Miss[]) => `${ms.slice(0, 3).map(name).join(', ')}${ms.length > 3 ? `, and ${ms.length - 3} more` : ''}.`
   return (
     <section className="step">
-      {!b ? <p className="notice">No Original run saved yet.</p> : picked === 'original' ? (
+      {!baseline ? <p className="notice">No Original run saved yet.</p> : picked === 'original' ? (
         <p className="notice">This step compares two prompts. Pick a new version in step 3 to compare it with the Original.</p>
-      ) : !c ? (
+      ) : !chosen ? (
         <p className="notice">{chosenName} has not been run yet. Go to step 3 and press Run. Then this step shows which boxes it fixed and which it broke.</p>
+      ) : !both ? (
+        <p className="notice">There is no fair comparison to show. We don't know which forms were skipped, so a skipped form could look fixed. Run it again to compare all the forms.</p>
+      ) : both.forms === 0 ? (
+        <p className="notice">No form was read in both runs, so there is nothing to compare. Run it again.</p>
       ) : (
         <>
           <Part title="The score, before and after" tag={`Original → ${chosenName}`}>
           <WhatAndWhy shows
             what="the same forms scored twice: with the Original prompt, then with the new one."
             why="a new prompt can fix some boxes and break others, and the total alone would hide that. So look at Fixed and Broke too." />
+          {left.size > 0 && <p className="step-line"><strong>Only the {both.forms} forms both runs read are compared.</strong> Left out: {nameList([...left])}. So these numbers are out of {both.boxes} boxes, on both sides.</p>}
           <div className="scoreboard">
             <div className="board-box">
               <span className="scores-label">Boxes right: Original → {chosenName}</span>
-              <strong>{b.matched} → {c.matched}</strong>
+              <strong>{both.before} → {both.after}</strong>
               <span className={delta > 0 ? 'delta up' : delta < 0 ? 'delta down' : 'delta flat'}>{delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : 'no change'}{delta !== 0 && ' boxes'}</span>
             </div>
             <div className="board-box fixed">
@@ -616,7 +668,7 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms, patients }: 
           <WhatAndWhy shows
             what="each row is one form, and each small square is one box on it. The color says what the new prompt changed."
             why="it shows where the new prompt helped and where it hurt." />
-          <BoxGrid forms={forms} patients={patients} label={`Every box, the Original against ${chosenName}`} legend={COMPARE_LEGEND}
+          <BoxGrid forms={forms.filter((f) => !left.has(f))} patients={patients} label={`Every box, the Original against ${chosenName}`} legend={COMPARE_LEGEND}
             cell={(patient, field) => {
               const k = `${patient}|${field}`
               const b4 = before.get(k)
@@ -643,8 +695,15 @@ function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Score
       {!sr && !jr ? <p className="notice">No summary or judge results saved yet.</p> : (
         <Part title="The grades" tag={mine ? 'Your latest run' : "The course's saved run"}>
           <WhatAndWhy shows
-            what={`the first three numbers count the summaries the judge said yes to. The last one counts the planted mistakes it found.${sr && sr.summaries < 12 ? ` This run has ${sr.summaries} summaries, not 12, because a call to the AI failed.` : ''}`}
+            what={`the first three numbers count the summaries the judge said yes to. The last one counts the planted mistakes it found.${sr && sr.summaries < 12 ? ` This run has ${sr.summaries} summaries, not 12, because a call to the AI failed.` : ''}${jr && jr.cost.failed > 0 ? ` In the judge's test, ${jr.cost.failed} of ${jr.cost.calls} summaries could not be checked.` : ''}`}
             why="a low number tells us what to fix in the summaries. The last number tells us if we can believe the judge." />
+          {[...(sr?.skipped ?? []), ...(jr?.skipped ?? [])].length > 0 && (
+            <div className="notice warn run-warning" role="alert">
+              <strong>These runs were not complete. Run them again before you trust the numbers.</strong>
+              {sr?.skipped && <SkippedList skipped={sr.skipped} verb="Not graded" />}
+              {jr?.skipped && <SkippedList skipped={jr.skipped} verb="Not checked" />}
+            </div>
+          )}
           <div className="metric-cards">
             {sr && <Metric value={`${sr.answers.supported.yes} of ${sr.summaries}`} label="say only what the form says" />}
             {sr && <Metric value={`${sr.answers.complete.yes} of ${sr.summaries}`} label="leave out nothing important" />}

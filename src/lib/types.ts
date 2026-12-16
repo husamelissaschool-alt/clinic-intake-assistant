@@ -156,8 +156,11 @@ export type RunCost = { calls: number; failed: number; inputTokens: number; outp
 /** One box that did not match, as text, and whose miss it is: the paper's or the model's. */
 export type ScanMiss = { field: string; record: string; read: string; whose: 'paper' | 'model' }
 
+/** Something a run could not score because its call failed, and the plain reason (December 16), so the window can say so. */
+export type Skipped = { name: string; why: string }
+
 /** One run over the scans. `forms` is how many were scored; a form whose call failed is not one of them. */
-export type ScanRun = { forms: number; fields: number; matched: number; paper: number; model: number; cost: RunCost }
+export type ScanRun = { forms: number; fields: number; matched: number; paper: number; model: number; cost: RunCost; skipped?: Skipped[] }
 
 /** The scans, scored one or more times. The misses are those of the last run. `version` (December 14) names the instructions the run used; left out, the original. */
 export type ScanScores = { at: string; model: string; runs: ScanRun[]; misses: (ScanMiss & { patient: string })[]; version?: string }
@@ -172,12 +175,12 @@ export type JudgeQuestion = 'supported' | 'complete' | 'no_advice'
 export type Tally = { yes: number; no: number; unusable: number }
 
 /** One run over the summaries: written, judged, counted. */
-export type SummaryRun = { summaries: number; fourLines: number; answers: Record<JudgeQuestion, Tally>; writing: RunCost; judging: RunCost }
+export type SummaryRun = { summaries: number; fourLines: number; answers: Record<JudgeQuestion, Tally>; writing: RunCost; judging: RunCost; skipped?: Skipped[] }
 
 export type SummaryScores = { at: string; model: string; judge: string; runs: SummaryRun[] }
 
 /** One run of the judge over the saved sample: the planted mistakes it caught. (Since December 15 nothing is compared with a person.) */
-export type JudgeRun = { caught: number; planted: number; unusable: number; cost: RunCost }
+export type JudgeRun = { caught: number; planted: number; unusable: number; cost: RunCost; skipped?: Skipped[] }
 
 export type JudgeScores = { at: string; judge: string; runs: JudgeRun[] }
 

@@ -10,7 +10,7 @@
 // One run is 24 calls, 12 to write and 12 to judge, and takes about three minutes. The larger set is
 // 25 visits of the same twelve people. It is more forms, not more patients.
 import { rangeOf } from '../src/lib/ranges.ts'
-import type { JudgeQuestion, SummaryRun, SummaryScores, Tally } from '../src/lib/types.ts'
+import type { JudgeQuestion, SummaryRun, SummaryScores, Tally, Skipped } from '../src/lib/types.ts'
 import { openDatabase, recordCall } from './db.ts'
 import { formText } from './formText.ts'
 import { fourLines, JUDGE_MODEL, judgeSummary, QUESTIONS, type JudgeResult } from './judge.ts'
@@ -28,7 +28,7 @@ export type SummaryDeps = {
   wait: () => Promise<void>
   print: (line: string) => void
   /** December 15: the Scores panel's progress bar, called once a visit, written and judged or left out. */
-  progress?: (done: number, total: number) => void
+  progress?: (done: number, total: number, skipped: Skipped[]) => void
 }
 
 /** One run: each visit summarized, counted, judged and printed. A visit whose call failed is named and left out. */
@@ -40,8 +40,9 @@ export async function runSummaries(visits: Visit[], deps: SummaryDeps): Promise<
     const written = await deps.write(v)
     addCall(run.writing, written.status === 200 ? written.body : null)
     if (written.status !== 200) {
+      ;(run.skipped ??= []).push({ name: v.patient.fullName, why: String(written.body.error) })
       deps.print(`  ${name} NOT SCORED: ${written.body.error}`)
-      deps.progress?.(++done, visits.length)
+      deps.progress?.(++done, visits.length, run.skipped)
       await deps.wait()
       continue
     }
@@ -49,6 +50,7 @@ export async function runSummaries(visits: Visit[], deps: SummaryDeps): Promise<
     const judged = await deps.judge(formText(v.patient, v.visit), summary)
     addCall(run.judging, judged.ok ? judged : null)
     if (!judged.ok) {
+      ;(run.skipped ??= []).push({ name: v.patient.fullName, why: judged.error })
       deps.print(`  ${name} NOT SCORED: ${judged.error}`)
     } else {
       run.summaries++
@@ -65,7 +67,7 @@ export async function runSummaries(visits: Visit[], deps: SummaryDeps): Promise<
       // The judge can be wrong, so the text it judged stands under its answer.
       if (not.length > 0 || !four) for (const line of summary.split('\n').filter((l) => l.trim())) deps.print(`          | ${line}`)
     }
-    deps.progress?.(++done, visits.length)
+    deps.progress?.(++done, visits.length, run.skipped ?? [])
     await deps.wait()
   }
   if (run.summaries < visits.length) deps.print(`  ${run.summaries} of ${visits.length} summaries scored. ${visits.length - run.summaries} left out, because a call failed.`)

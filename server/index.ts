@@ -58,6 +58,7 @@ import { readScan } from './readScan.ts'
 // ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
 import { readScores } from './scores.ts'
+import type { Skipped } from '../src/lib/types.ts' // Week 8, December 16: what a run had to skip, and why
 import { scoreSummariesOnce } from './scoreSummaries.ts' // Week 8, December 15: step 5's buttons
 import { checkJudgeOnce } from './checkJudge.ts'
 import { scoreScansOnce } from './scoreScans.ts'
@@ -413,7 +414,7 @@ app.get('/api/scores', (_req, res) => {
  * Where the run stands, for the panel's progress bar: the form being read, out of twelve. Since December 15 one
  * state for all three of the panel's runs, so only one runs at a time; `kind` says which.
  */
-const scoring = { running: false, done: 0, total: 0, version: '', kind: '' as '' | 'scans' | 'summaries' | 'judge' }
+const scoring = { running: false, done: 0, total: 0, version: '', kind: '' as '' | 'scans' | 'summaries' | 'judge', skipped: [] as Skipped[] }
 app.get('/api/score-scans/progress', (_req, res) => {
   res.json(scoring)
 })
@@ -422,6 +423,12 @@ app.get('/api/score-scans/progress', (_req, res) => {
 app.get('/api/read-versions', (_req, res) => {
   res.json(READ_VERSIONS.map((v) => ({ ...v, prompt: readVersion(v.key).prompt })))
 })
+
+/** December 16: a mistake in our own code during a run. The Scores window shows the reason, and the terminal the details. */
+function runError(res: express.Response, e: unknown) {
+  console.error(e)
+  res.status(500).json({ error: `The server hit an error during the run, so nothing was saved. The reason it gave: ${e instanceof Error ? e.message : String(e)}` })
+}
 
 app.post('/api/score-scans', async (req, res) => {
   const apiKey = getGeminiKey()
@@ -438,14 +445,16 @@ app.post('/api/score-scans', async (req, res) => {
     res.status(409).json({ error: 'A scoring run is already going. Wait for it to finish.' })
     return
   }
-  Object.assign(scoring, { running: true, done: 0, total: 12, version, kind: 'scans' })
+  Object.assign(scoring, { running: true, done: 0, total: 12, version, kind: 'scans', skipped: [] })
   try {
-    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line), { version, progress: (done, total) => Object.assign(scoring, { done, total }) })
+    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line), { version, progress: (done, total, skipped) => Object.assign(scoring, { done, total, skipped }) })
     if (!outcome.ok) {
       res.status(503).json({ error: outcome.message })
       return
     }
     res.json(readScores())
+  } catch (e) {
+    runError(res, e)
   } finally {
     scoring.running = false
   }
@@ -456,7 +465,7 @@ app.post('/api/score-scans', async (req, res) => {
  * check-judge` (18 calls), one run each with the saved key, here on the server. Like Run scoring again, they
  * answer when the run is done, with the saved results, and share its progress and its one-at-a-time rule.
  */
-async function judgeRoute(res: express.Response, kind: 'summaries' | 'judge', total: number, run: (apiKey: string, progress: (done: number, total: number) => void) => Promise<{ ok: true } | { ok: false; message: string }>) {
+async function judgeRoute(res: express.Response, kind: 'summaries' | 'judge', total: number, run: (apiKey: string, progress: (done: number, total: number, skipped: Skipped[]) => void) => Promise<{ ok: true } | { ok: false; message: string }>) {
   const apiKey = getGeminiKey()
   if (!apiKey) {
     res.status(400).json({ error: 'No Gemini key is saved. Add one in Settings first.' })
@@ -466,14 +475,16 @@ async function judgeRoute(res: express.Response, kind: 'summaries' | 'judge', to
     res.status(409).json({ error: 'A scoring run is already going. Wait for it to finish.' })
     return
   }
-  Object.assign(scoring, { running: true, done: 0, total, version: '', kind })
+  Object.assign(scoring, { running: true, done: 0, total, version: '', kind, skipped: [] })
   try {
-    const outcome = await run(apiKey, (done, all) => Object.assign(scoring, { done, total: all }))
+    const outcome = await run(apiKey, (done, all, skipped) => Object.assign(scoring, { done, total: all, skipped }))
     if (!outcome.ok) {
       res.status(503).json({ error: outcome.message })
       return
     }
     res.json(readScores())
+  } catch (e) {
+    runError(res, e)
   } finally {
     scoring.running = false
   }
