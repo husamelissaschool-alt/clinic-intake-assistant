@@ -369,6 +369,15 @@ function PathStrip({ step }: { step: number }) {
         {path.under.map((node, i) => node && <span key={node.id} className={`path-up up-${i + 2}`} aria-hidden="true" />)}
         {loop && <div className={lit.includes('loop') ? 'path-loop lit-loop' : 'path-loop'}><span>Change the prompt, read the same form again, compare the scores</span></div>}
       </div>
+      {/* December 16: what the two boxes on the right of the path are, for a class that sees them for the first time. */}
+      {loop && (
+        <ul className="path-notes">
+          <li><b>Code check:</b> the app's own code, not AI, compares every box Gemini filled in with the answer key. Each box is right or wrong.</li>
+          <li><b>What counts as right:</b> capitals, extra spaces and the order of ticked boxes do not matter. One wrong letter does.</li>
+          <li><b>Answer key:</b> what each box should say. It is the patient's form as typed into the app.</li>
+          <li><b>Why we trust it:</b> we typed these records first and made the paper forms from them, so we knew the right answers before any AI read a form.</li>
+        </ul>
+      )}
     </figure>
     </Part>
   )

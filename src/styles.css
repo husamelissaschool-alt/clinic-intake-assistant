@@ -560,6 +560,9 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .path-loop::after { content: ''; position: absolute; left: calc(var(--half) - 5px); bottom: 24px; border: 6px solid transparent; border-bottom: 8px solid var(--flow-line); border-top: 0; }
 .path-loop span { position: absolute; left: calc(var(--half) + 24px); bottom: 2px; padding: 0 8px; background: var(--card); color: var(--muted); font-size: 11.5px; line-height: 18px; }
 .path-loop span::before { content: ''; position: absolute; left: -24px; bottom: 8px; height: 15px; border-left: 2px dashed var(--flow-line); }
+.path-notes { margin: 12px 0 0; padding: 12px 0 0 18px; border-top: 1px solid var(--line-soft); font-size: 13px; line-height: 1.5; list-style: disc; }
+.path-notes li { max-width: 820px; }
+.path-notes li + li { margin-top: 4px; }
 .path-loop.lit-loop { --flow-line: var(--blue); }
 .path-loop.lit-loop span { color: var(--blue-dark); font-weight: 600; }
 /* December 16: the window in clear sections. A grey window, a blue band that names the step, and every part a white

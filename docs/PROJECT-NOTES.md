@@ -768,6 +768,12 @@ sentences as before); every part of the window is a white card with its own titl
 are buttons that name the step they go to; the step tabs stay in view while you scroll; and a new step opens at its top. No
 number, prompt, server file or model call changed. 171 tests.
 
+**What the code check and the answer key are (December 16, later).** Under the path of one form, steps 1 to 4 now have four
+bullets: the code check (the app's own code, not AI), what counts as right, the answer key (the form as typed into the app),
+and why we trust it: the twelve records were written first and the paper forms were drawn from them (`tools/paper-form/`), so
+the right answers were known before any model read a form. The 12 boxes where the paper does not show the record were listed by
+looking at the scans (`server/paperKey.ts`). Text only.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.
