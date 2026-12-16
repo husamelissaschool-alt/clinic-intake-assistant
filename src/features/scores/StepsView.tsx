@@ -267,7 +267,7 @@ function scoredForms(patients: Patient[] | null, run?: ScanScores): string[] {
 /** The boxes the scoring checks: every reading box but no_insurance, which the answer key leaves out (server/scoreReading.ts). */
 const SCORED_FIELDS = READING_FIELDS.filter((f) => f !== 'no_insurance')
 type Cell = 'right' | 'ai' | 'paper' | 'fixed' | 'broke' | 'still'
-const CELL_TEXT: Record<Cell, string> = { right: 'right', ai: "wrong, the AI's mistake", paper: "wrong, the paper's fault", fixed: 'fixed by the new prompt', broke: 'broken by the new prompt', still: 'wrong before and after' }
+const CELL_TEXT: Record<Cell, string> = { right: 'correct', ai: "wrong, the AI's mistake", paper: "wrong, the paper's fault", fixed: 'fixed by the new prompt', broke: 'broken by the new prompt', still: 'wrong before and after' }
 
 /**
  * What each color means, a sentence a color, for the list under the grid. Whose mistake it is comes from scoreReading in
