@@ -779,10 +779,10 @@ own tooltip, which came out black and cannot be styled. It is now the app's own 
 steps): white, gray words, a blue edge.
 
 **The pop-up as labeled rows (December 16, later still).** One line of text was hard to read, so the pop-up is bigger (`BoxTip`):
-the patient's name on top, then Box, What the AI read, Answer key, and Result (Correct, AI mistake or Paper unclear, in color).
+the patient's name on top, then Box, What the AI read, Answer key, and Result, in color, in the same words as the list under the grid.
 Only wrong readings are saved, so a right box says "Same as the answer key"; its answer key comes from `answerKey` in
 `server/scoreReading.ts`, the function the scoring uses. In step 4, small words say which prompt the reading came from and
-whether the new prompt fixed or broke the box. No score, prompt or model call changed.
+whose mistake a box that is still wrong is. No score, prompt or model call changed.
 
 **The list under the grid explains each color (December 16, later still).** Husam: the three squares had names and no explanation.
 Each color now has its own bubble with a sentence (`BASELINE_LEGEND` in step 2, `COMPARE_LEGEND` in step 4). The wording follows

@@ -643,7 +643,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .tip-result { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 14px; font-weight: 700; }
 .tip-result.good { background: var(--ok-bg); color: var(--ok); }
 .tip-result.bad { background: #fdf0ef; color: #b3261e; }
-.tip-result.paper { background: var(--line); color: #475063; }
+.tip-result.gray { background: var(--line); color: #475063; }
 .box-grid-key { color: var(--muted); font-size: 14px; line-height: 1.45; }
 .box-grid-key p { margin: 0 0 8px; font-size: 12px; }
 /* One bubble a color: three across in step 2, two by two in step 4. */

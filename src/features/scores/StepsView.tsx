@@ -308,10 +308,10 @@ const inWords = (value: string) => (value === 'empty' || value === '' ? '(left e
  */
 function BoxTip({ tip, answer }: { tip: Tip; answer?: string }) {
   const { kind, miss } = tip
-  const good = kind === 'right' || kind === 'fixed'
-  const result = good ? 'good' : miss?.whose === 'paper' ? 'paper' : 'bad'
+  // The result is the title of the square's own bubble in the list under the grid, so the two always use the same words.
+  const tone = kind === 'right' || kind === 'fixed' ? 'good' : kind === 'ai' || kind === 'broke' ? 'bad' : 'gray'
   const from = kind === 'fixed' ? 'before, with the Original prompt' : kind === 'broke' || kind === 'still' ? 'with the new prompt' : ''
-  const change = kind === 'fixed' || kind === 'broke' || kind === 'still' ? CELL_TEXT[kind] : ''
+  const whose = kind === 'broke' || kind === 'still' ? (miss?.whose === 'paper' ? "the paper's fault" : "the AI's mistake") : ''
   return (
     <div className="box-tip" style={tipPlace(tip.at, tipWidth(miss ? miss.read + miss.record : answer ?? ''))}>
       <h5>{tip.patient}</h5>
@@ -323,7 +323,7 @@ function BoxTip({ tip, answer }: { tip: Tip; answer?: string }) {
         <dt>Answer key</dt>
         <dd>{miss ? inWords(miss.record) : answer === undefined ? 'Not on this computer' : inWords(answer)}</dd>
         <dt>Result</dt>
-        <dd><span className={`tip-result ${result}`}>{{ good: 'Correct', paper: 'Paper unclear', bad: 'AI mistake' }[result]}</span>{change && <small>{change}</small>}</dd>
+        <dd><span className={`tip-result ${tone}`}>{capital(CELL_TEXT[kind])}</span>{whose && <small>{whose}</small>}</dd>
       </dl>
     </div>
   )
