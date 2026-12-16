@@ -269,6 +269,24 @@ const SCORED_FIELDS = READING_FIELDS.filter((f) => f !== 'no_insurance')
 type Cell = 'right' | 'ai' | 'paper' | 'fixed' | 'broke' | 'still'
 const CELL_TEXT: Record<Cell, string> = { right: 'right', ai: "wrong, the AI's mistake", paper: "wrong, the paper's fault", fixed: 'fixed by the new prompt', broke: 'broken by the new prompt', still: 'wrong before and after' }
 
+/**
+ * What each color means, a sentence a color, for the list under the grid. Whose mistake it is comes from scoreReading in
+ * server/scoreReading.ts: the paper's only when the paper does not show the full answer (server/paperKey.ts) and the AI
+ * copied what the paper does show. Every other wrong box is the AI's.
+ */
+type Legend = [Cell, string][]
+const BASELINE_LEGEND: Legend = [
+  ['right', 'The AI read the same thing the answer key says.'],
+  ['ai', 'The AI misread the box or left it empty, and the paper does not explain why. A better prompt may fix it.'],
+  ['paper', 'The full answer is not in the box on the paper: it is cut off, or written somewhere else. The AI copied what the box shows, so we do not blame the AI.'],
+]
+const COMPARE_LEGEND: Legend = [
+  ['fixed', 'Wrong with the Original prompt, right with the new one.'],
+  ['broke', 'Right with the Original prompt, wrong with the new one.'],
+  ['still', "Both prompts got it wrong. Point at the square to see if it is the AI's mistake or the paper's."],
+  ['right', 'Both prompts read the same thing the answer key says.'],
+]
+
 type Tip = { patient: string; field: string; kind: Cell; miss?: Miss; at: DOMRect }
 /** Wider for a long answer, such as a list of medicines, so the pop-up stays short enough for a laptop screen. */
 const tipWidth = (words: string) => (words.length > 110 ? 560 : 440)
@@ -311,7 +329,7 @@ function BoxTip({ tip, answer }: { tip: Tip; answer?: string }) {
   )
 }
 
-function BoxGrid({ forms, patients, cell, legend, label }: { forms: string[]; patients: Patient[] | null; cell: (patient: string, field: string) => { kind: Cell; miss?: Miss }; legend: Cell[]; label: string }) {
+function BoxGrid({ forms, patients, cell, legend, label }: { forms: string[]; patients: Patient[] | null; cell: (patient: string, field: string) => { kind: Cell; miss?: Miss }; legend: Legend; label: string }) {
   // The pop-up is our own, not the browser's title tooltip, because that one takes the computer's colors (black) and CSS cannot change it.
   const [tip, setTip] = useState<Tip | null>(null)
   useEffect(() => {
@@ -339,8 +357,10 @@ function BoxGrid({ forms, patients, cell, legend, label }: { forms: string[]; pa
         ))}
       </div>
       <figcaption className="box-grid-key">
-        <span>{forms.length} forms × {SCORED_FIELDS.length} boxes. Point at a square to see it.</span>
-        {legend.map((k) => <span key={k}><i className={`box ${k}`} />{capital(CELL_TEXT[k])}</span>)}
+        <p>{forms.length} forms × {SCORED_FIELDS.length} boxes. Point at a square to see it.</p>
+        <ul>
+          {legend.map(([k, why]) => <li key={k}><i className={`box ${k}`} /><span><b>{capital(CELL_TEXT[k])}.</b> {why}</span></li>)}
+        </ul>
       </figcaption>
       {tip && createPortal(<BoxTip tip={tip} answer={answer} />, document.body)}
     </figure>
@@ -565,7 +585,7 @@ function Baseline({ run, who, forms, patients }: { patients: Patient[] | null; r
           </p>
           </Part>
           <Part title="Every box, form by form">
-          <BoxGrid forms={forms} patients={patients} label="Every box of every form, with the Original prompt" legend={['right', 'ai', 'paper']}
+          <BoxGrid forms={forms} patients={patients} label="Every box of every form, with the Original prompt" legend={BASELINE_LEGEND}
             cell={(patient, field) => {
               const m = byKey.get(`${patient}|${field}`)
               return { kind: !m ? 'right' : m.whose === 'paper' ? 'paper' : 'ai', miss: m }
@@ -679,7 +699,7 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms, patients }: 
           {broke.length > 0 && <p className="step-line"><strong className="broke">Broke:</strong> {some(broke)}</p>}
           </Part>
           <Part title="Every box, form by form">
-          <BoxGrid forms={forms} patients={patients} label={`Every box, the Original against ${chosenName}`} legend={['fixed', 'broke', 'still', 'right']}
+          <BoxGrid forms={forms} patients={patients} label={`Every box, the Original against ${chosenName}`} legend={COMPARE_LEGEND}
             cell={(patient, field) => {
               const k = `${patient}|${field}`
               const b4 = before.get(k)
