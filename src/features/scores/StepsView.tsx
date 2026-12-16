@@ -1,13 +1,17 @@
 // NEW IN WEEK 8 (December 14). This file did not exist before.
 //
 // The Scores window as five steps for the class: what we score, the baseline, change the prompt,
-// before and after, the judge. One step at a time, a short plain explanation at the top of each,
-// selecting and clicking only. Every number comes from the saved results (your own file and the
-// course's); the one control that calls the model is Run, in step 3 (and the Original's in step 2).
-import { Fragment, useState } from 'react'
+// before and after, the judge. December 15 (late night, from a call with Husam: "too complex"): each
+// step is now the scoring path at the top with its part lit, two sentences on what we are doing, and
+// one main thing. Step 1 is one scanned form beside the boxes the AI got wrong; step 2 one number;
+// step 3 the one picker and the one scoring Run button, with exactly what the new prompt changes;
+// step 4 a scoreboard; step 5 the judge. The diagram at the bottom stays. Every number comes from the
+// saved results (your own file and the course's); the only controls that call the model are the Run
+// buttons in steps 3 and 5.
+import { useEffect, useState } from 'react'
+import { loadPatients } from '../../lib/data'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
-import type { JudgeRun, JudgeScores, RunPoint, ScanMiss, ScanScores, Scores, SummaryRun, SummaryScores } from '../../lib/types'
-import { MissesByField, RunHistory, fieldsByCount } from './ScanGraphs'
+import type { JudgeScores, Patient, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
 import type { JudgeRunKind, Progress, RunKind, SavedScores, VersionText } from './scores'
 
 export const STEPS = ['What we score', 'Baseline', 'Change the prompt', 'Before and after', 'Judge'] as const
@@ -29,6 +33,7 @@ type Props = {
   runJudge: (kind: JudgeRunKind) => void
   noKey?: boolean
   versions: VersionText[] | null
+  /** Not used by the steps since December 15 (late night); the panel still passes it. */
   onOpenMiss?: (patient: string, field: string) => void
 }
 
@@ -38,6 +43,20 @@ const pct = (part: number, total: number) => (total ? `${((100 * part) / total).
 const key = (m: Miss) => `${m.patient}|${m.field}`
 const box = (field: string) => field.replaceAll('_', ' ')
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1)
+const possessive = (name: string) => (name.endsWith('s') ? `${name}'` : `${name}'s`)
+
+/** Two readings of one box with the part where they differ marked, so a one-letter slip is easy to see. */
+function differ(a: string, b: string): [React.ReactNode, React.ReactNode] {
+  let start = 0
+  while (start < a.length && start < b.length && a[start] === b[start]) start++
+  let end = 0
+  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++
+  const mark = (t: string) => {
+    const mid = t.slice(start, t.length - end)
+    return <>{t.slice(0, start)}{mid && <mark>{mid}</mark>}{t.slice(t.length - end)}</>
+  }
+  return [mark(a), mark(b)]
+}
 
 /** The last saved run of yours under each version's name. A file from before the list is read from its two saved runs. */
 function latestByVersion(own: Scores): Record<string, ScanScores> {
@@ -45,7 +64,7 @@ function latestByVersion(own: Scores): Record<string, ScanScores> {
   return { ...fromRuns, ...own.byVersion }
 }
 
-export function StepsView({ saved, version, setVersion, running, runKind, progress, run, runJudge, noKey, versions, onOpenMiss }: Props) {
+export function StepsView({ saved, version, setVersion, running, runKind, progress, run, runJudge, noKey, versions }: Props) {
   const busy = runKind !== null
   const [step, setStep] = useState(0)
   const own = latestByVersion(saved.own)
@@ -53,8 +72,7 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
   const baseline = own.Original ?? course
   const baselineWho = own.Original ? 'Your Original run' : "The course's Original run"
   const chosenName = readVersionName(version)
-  const chosen = own[chosenName]
-  const points: RunPoint[] = saved.own.history ?? [saved.own.previousScans, saved.own.scans].filter((s): s is ScanScores => !!s).map((s) => ({ at: s.at, version: s.version, matched: best(s).matched, fields: best(s).fields }))
+  const chosen = version === 'original' ? undefined : own[chosenName]
   return (
     <div className="steps">
       <nav className="step-tabs" aria-label="Steps">
@@ -64,10 +82,11 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
           </button>
         ))}
       </nav>
-      {step === 0 && <WhatWeScore course={course} baseline={baseline} runs={points.length} />}
-      {step === 1 && <Baseline run={baseline} who={baselineWho} yours={!!own.Original} running={running} busy={busy} noKey={noKey} onRun={() => run('original')} onOpenMiss={onOpenMiss} />}
+      <PathStrip step={step} />
+      {step === 0 && <WhatWeScore baseline={baseline} />}
+      {step === 1 && <Baseline run={baseline} who={baselineWho} />}
       {step === 2 && <ChangePrompt version={version} setVersion={setVersion} versions={versions} running={running} busy={busy} progress={progress} noKey={noKey} onRun={() => run(version)} />}
-      {step === 3 && <BeforeAfter baseline={baseline} baselineWho={baselineWho} chosen={chosen} chosenName={chosenName} points={points} course={course} onOpenMiss={onOpenMiss} />}
+      {step === 3 && <BeforeAfter baseline={baseline} chosen={chosen} chosenName={chosenName} picked={version} />}
       {step === 4 && <Judge course={saved.course} own={saved.own} runKind={runKind} progress={progress} noKey={noKey} onRun={runJudge} />}
       <p className="step-nav">
         {step > 0 && <button type="button" className="link dark" onClick={() => setStep(step - 1)}>← {STEPS[step - 1]}</button>}
@@ -203,7 +222,7 @@ function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { st
   )
 }
 
-/** The plain words at the top of every step. */
+/** The plain words at the top of every step: what we are doing, in two sentences. */
 function Explain({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="step-explain">
@@ -214,13 +233,62 @@ function Explain({ title, children }: { title: string; children: React.ReactNode
 }
 
 /**
- * Step 5's two buttons (December 15, Husam: "work through the UI like step 3"): the same runs as npm run
- * score-summaries and npm run check-judge, each saying its cost, off without a key or while any run goes.
+ * The scoring path along the top of every step (December 15, late night, from a call with Husam: lean on visuals).
+ * The same boxes and colours as the diagram at the bottom, without numbers: the reading test on one row, the judge on
+ * the other, and the part the step is about lit.
  */
-/** What each step 5 button does, in plain words under it (December 15, from a call with Husam: "And it's judging what?"). */
+const LIT: Record<number, string[]> = {
+  0: ['form', 'read'],
+  1: ['check', 'board'],
+  2: ['prompt', 'read'],
+  3: ['board'],
+  4: ['summary', 'judge', 'grades'],
+}
+
+function PathNode({ id, step, kind, title, note }: { id: string; step: number; kind: 'data' | 'work' | 'result'; title: string; note: string }) {
+  const lit = LIT[step]?.includes(id)
+  return (
+    <div className={`flow-node ${kind}${lit ? ' flow-lit' : ''}`}>
+      <span className="flow-node-title">{title}</span>
+      <span className="flow-node-note">{note}</span>
+    </div>
+  )
+}
+const Arrow = () => <span className="path-arrow" aria-hidden="true" />
+
+function PathStrip({ step }: { step: number }) {
+  const judging = step === 4
+  return (
+    <figure className="path-strip" aria-label="The scoring path; the part this step is about is lit">
+      <div className={judging ? 'path-row dim' : 'path-row'}>
+        <span className="path-row-label">Reading test</span>
+        <div className="path-pair">
+          <PathNode id="form" step={step} kind="data" title="Scanned form" note="the patient's paper form" />
+          <PathNode id="prompt" step={step} kind="data" title="Prompt" note="the instructions we can change" />
+        </div>
+        <Arrow />
+        <PathNode id="read" step={step} kind="work" title="Gemini reads it" note="fills in 46 boxes" />
+        <Arrow />
+        <PathNode id="check" step={step} kind="work" title="Code checks each box" note="against the answer key, no AI" />
+        <Arrow />
+        <PathNode id="board" step={step} kind="result" title="Scoreboard" note="boxes right, fixed, broke" />
+      </div>
+      <div className={judging ? 'path-row' : 'path-row dim'}>
+        <span className="path-row-label">Judge</span>
+        <PathNode id="summary" step={step} kind="data" title="Summary" note="the app's short summary of a form" />
+        <Arrow />
+        <PathNode id="judge" step={step} kind="work" title="Judge, a second AI" note="reads it beside the form" />
+        <Arrow />
+        <PathNode id="grades" step={step} kind="result" title="Grades" note="three yes-or-no answers" />
+      </div>
+    </figure>
+  )
+}
+
+/** What each step 5 button does, in one sentence above it (December 15, from a call with Husam: "And it's judging what?"). */
 const JUDGE_RUNS: { kind: JudgeRunKind; label: string; what: string; cost: string; step: (done: number, total: number) => string }[] = [
-  { kind: 'summaries', label: 'Write and judge the 12 summaries', what: "Gemini writes a short summary of each of the 12 intake forms. Then a second Gemini call, the judge, reads each summary next to its form and answers three questions: does it say only what the form says, does it leave out anything important, and does it stay clear of advice or a diagnosis. Your results fill in under \"You\" above.", cost: '24 calls with your key (12 to write, 12 to judge), about three minutes', step: (d, t) => `Summary ${d} of ${t} written and judged` },
-  { kind: 'judge', label: 'Check the judge on the planted mistakes', what: "This tests the judge itself. It is given 18 saved summaries; 6 of them have one mistake written in on purpose, such as an allergy left out, a wrong dose, or advice added. It counts how many of those mistakes the judge catches, so you know whether to trust its grades.", cost: '18 calls with your key, about four minutes', step: (d, t) => `Summary ${d} of ${t} judged` },
+  { kind: 'summaries', label: 'Write and judge the 12 summaries', what: 'Gemini writes a short summary of each form, then the judge grades each one against its form with three yes-or-no questions.', cost: '24 calls with your key (12 to write, 12 to judge), about three minutes', step: (d, t) => `Summary ${d} of ${t} written and judged` },
+  { kind: 'judge', label: 'Check the judge on the planted mistakes', what: 'The judge grades 18 saved summaries, 6 of them with a mistake written in on purpose, to see if it catches them.', cost: '18 calls with your key, about four minutes', step: (d, t) => `Summary ${d} of ${t} judged` },
 ]
 
 function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind) => void }) {
@@ -255,53 +323,9 @@ function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | nul
   )
 }
 
-/**
- * What the judge's numbers say, in plain lines under the cards (December 15, from a call with Husam: the step showed only
- * numbers). Every count is from the saved run.
- */
-function JudgeSays({ sr, jr }: { sr?: SummaryRun; jr?: JudgeRun }) {
-  const no = (q: 'supported' | 'complete' | 'no_advice') => (sr ? sr.answers[q].no : 0)
-  /** "In 5 summaries it found ...", or, when there are none, "In none of them it found ...". */
-  const inSome = (n: number) => (n === 0 ? 'In none of them' : n === 1 ? 'In one summary' : `In ${n} summaries`)
+function Metric({ value, label }: { value: string | number; label: string }) {
   return (
-    <ul className="step-bullets">
-      {sr && (
-        <li>
-          <strong>Says only what the form says:</strong> the judge's first question. {inSome(no('supported'))} it found
-          something the form does not say.
-        </li>
-      )}
-      {sr && (
-        <li>
-          <strong>Leaves out nothing important:</strong> the second question. {inSome(no('complete'))} it found something
-          important missing.
-        </li>
-      )}
-      {sr && (
-        <li>
-          <strong>No advice or diagnosis:</strong> the third question. A summary for the nurse should report, not advise;{' '}
-          {no('no_advice') === 0 ? 'none gave advice.' : `${no('no_advice')} did.`}
-        </li>
-      )}
-      {sr && sr.writing.failed > 0 && (
-        <li>
-          <strong>Why {sr.summaries}, not {sr.writing.calls}:</strong> {sr.writing.failed === 1 ? 'one summary' : `${sr.writing.failed} summaries`} could
-          not be written in that run, so there was nothing to judge.
-        </li>
-      )}
-      {jr && (
-        <li>
-          <strong>Checking the judge:</strong> it was given {jr.cost.calls} summaries, {jr.planted} of them with one mistake written in on
-          purpose, and caught {jr.caught} of the {jr.planted}. If it missed planted mistakes, its yes answers above would mean less.
-        </li>
-      )}
-    </ul>
-  )
-}
-
-function Metric({ value, label, tone }: { value: string | number; label: string; tone?: 'up' | 'down' | 'danger' }) {
-  return (
-    <div className={tone ? `metric ${tone}` : 'metric'}>
+    <div className="metric">
       <strong>{value}</strong>
       <span>{label}</span>
     </div>
@@ -309,182 +333,119 @@ function Metric({ value, label, tone }: { value: string | number; label: string;
 }
 
 // ── Step 1 ───────────────────────────────────────────────────────────────────────────────────────
-function WhatWeScore({ course, baseline, runs }: { course?: ScanScores; baseline?: ScanScores; runs: number }) {
-  const r = course && best(course)
-  const paper = baseline?.misses.filter((m) => m.whose === 'paper').length ?? 0
+/** The form of the baseline with the most AI mistakes: the hook, shown big beside the boxes the AI got wrong. */
+function WhatWeScore({ baseline }: { baseline?: ScanScores }) {
+  const [patients, setPatients] = useState<Patient[] | null>(null)
+  useEffect(() => {
+    loadPatients().then(setPatients).catch(() => setPatients([]))
+  }, [])
+  const misses = baseline?.misses ?? []
+  const aiCount = (name: string) => misses.filter((m) => m.patient === name && m.whose === 'model').length
+  const names = [...new Set(misses.map((m) => m.patient))].sort((x, y) => aiCount(y) - aiCount(x))
+  const name = names.find((n) => aiCount(n) > 0)
+  const patient = patients?.find((p) => p.fullName === name)
+  const scan = patient?.intake.scan_file ? patient.intake : null
+  const wrong = misses.filter((m) => m.patient === name && m.whose === 'model')
+  const paper = misses.filter((m) => m.patient === name && m.whose === 'paper').length
+  const r = baseline && best(baseline)
+  const perForm = r && r.forms ? Math.round(r.fields / r.forms) : 46
+  const rest = perForm - wrong.length - paper
   return (
     <section className="step">
       <Explain title="What we score">
-        Twelve scanned paper forms, from patients whose typed records the clinic already has. A typed record is the patient's
-        intake form as it is already typed into the app, the one on the Intake form tab at the front desk; it says what the
-        paper should say. The app's AI reads each form into 46 boxes, and code checks every box against the typed record,
-        the answer key. No person grades anything here. A few
-        boxes no reader can get from the paper, because the paper is cut off, blank, or written beside the box; those count
-        against the paper, not the AI.
+        The AI reads a scanned paper form into boxes. Code checks every box against the typed record, the answer key; red is a
+        box the AI got wrong.
       </Explain>
-      {r ? (
-        <div className="metric-cards">
-          <Metric value={r.forms} label="paper intake forms, scanned, one for each patient on the clinic list; the AI reads every one" />
-          <Metric value={Math.round(r.fields / r.forms)} label="boxes the AI fills in on each form: name, birth date, allergies, medicines and the rest" />
-          <Metric value={r.fields} label={`boxes checked in all (${r.forms} forms × ${Math.round(r.fields / r.forms)} boxes), each against the patient's typed record (the intake form already typed into the app), the answer key`} />
-          <Metric value={paper} label="wrong boxes that are the paper's fault, not the AI's: cut off, blank, or written beside the box" />
-          <Metric value={runs} label={runs === 1 ? 'scoring run saved on this computer, any prompt version' : 'scoring runs saved on this computer, any prompt version'} />
+      {!name ? <p className="notice">No saved results yet.</p> : (
+        <div className="hook">
+          <div className="hook-scan">
+            <span className="scores-label">{possessive(name)} paper form</span>
+            {scan ? (
+              /\.pdf$/i.test(scan.scan_file ?? '')
+                ? <iframe src={`/api/scans/${scan.id}`} title={`${possessive(name)} scanned form`} />
+                : <img src={`/api/scans/${scan.id}`} alt={`${possessive(name)} scanned intake form`} />
+            ) : <p className="muted">{patients ? 'This form has no scan on this computer.' : 'Loading the scan…'}</p>}
+          </div>
+          <div className="hook-read">
+            <span className="scores-label">What the AI read, where it was wrong</span>
+            <ul className="hook-list">
+              {wrong.map((m) => {
+                const [ai, answer] = m.read && m.record ? differ(m.read, m.record) : [m.read || '(left empty)', m.record || '(empty)']
+                return (
+                  <li key={key(m)}>
+                    <span className={dangerous(m.field) ? 'hook-box danger-box' : 'hook-box'}>{capital(box(m.field))}</span>
+                    <span className="hook-ai">AI read: {ai}</span>
+                    <span className="hook-key">Answer key: {answer}</span>
+                  </li>
+                )
+              })}
+            </ul>
+            <p className="muted hook-rest">
+              The other {rest} boxes matched the typed record.
+              {paper > 0 && ` ${paper === 1 ? 'One more box was' : `${paper} more boxes were`} blank or cut off on the paper, so no reader could get ${paper === 1 ? 'it' : 'them'}.`}
+            </p>
+          </div>
         </div>
-      ) : <p className="notice">No saved results yet.</p>}
+      )}
     </section>
   )
 }
 
 // ── Step 2 ───────────────────────────────────────────────────────────────────────────────────────
-function Baseline({ run, who, yours, running, busy, noKey, onRun, onOpenMiss }: { run?: ScanScores; who: string; yours: boolean; running: boolean; busy: boolean; noKey?: boolean; onRun: () => void; onOpenMiss?: (patient: string, field: string) => void }) {
+function Baseline({ run, who }: { run?: ScanScores; who: string }) {
   const r = run && best(run)
   return (
     <section className="step">
-      <Explain title="Baseline: the Original instructions">
-        The instructions the app uses today, run on the twelve forms. Every change is compared with this run. The bars show
-        which boxes were wrong and how often; the fields in red are the dangerous ones, where a wrong reading that looks right
-        reaches the nurse's screen: allergies, medicines, the blood thinner, the birth date, pregnancy. Under the bars, a few
-        lines on what they say, then every wrong box in a table grouped like the bars; a name opens that patient's form at the box.
+      <Explain title="Baseline">
+        This is the score with the Original prompt, the instructions the app uses today. Every change we try is measured against
+        this number.
       </Explain>
-      {r && run ? (
+      {r ? (
         <>
-          <p className="muted step-who">
-            <strong>{who}</strong>: a scoring run made with the Original prompt, the instructions the app uses today, before any
-            change in step 3.{' '}
-            {yours
-              ? 'You made it on this computer.'
-              : 'It comes with the app, so this step has numbers before anyone presses Run, and it is shown until you run the Original yourself.'}
-          </p>
-          <div className="metric-cards">
-            <Metric value={r.matched} label={`boxes right, of ${r.fields}`} />
-            <Metric value={pct(r.matched, r.fields)} label="of the boxes" />
-            <Metric value={r.fields - r.matched} label={`boxes wrong: ${r.paper} the paper's, ${r.model} the AI's`} />
+          <div className="big-score">
+            <span className="scores-label">{who}</span>
+            <strong>{r.matched} <span className="of">of {r.fields}</span></strong>
+            <span className="unit">boxes right on the 12 forms · {pct(r.matched, r.fields)}</span>
           </div>
-          <FieldKey />
-          <MissesByField series={[{ label: `${who} · wrong boxes per field`, misses: run.misses, tone: 'this' }]} danger={dangerous} dangerBars noLegend />
-          <p className="muted bar-key-note">
-            Red: a wrong reading that looks right can hurt someone. Blue: counts too, but not critical. Which fields are dangerous
-            is a choice made for this course, not something the AI detected: {[...DANGEROUS].map(box).join(', ')}.
+          <p className="step-line">
+            <strong>{r.model}</strong> of the {r.fields - r.matched} wrong boxes are the AI's mistakes; a better prompt can try to fix
+            those. The other {r.paper} are the paper's: blank, cut off, or written beside the box.
           </p>
-          <WrongBoxes misses={run.misses} forms={r.forms} onOpenMiss={onOpenMiss} />
         </>
       ) : <p className="notice">No Original run saved yet.</p>}
-      <p className="step-actions">
-        <button type="button" className="primary small" disabled={busy || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
-          {running ? 'Scoring…' : yours ? 'Run the Original again' : 'Run the Original yourself'}
-        </button>
-        <span className="muted">12 calls with your key, about two minutes.</span>
-      </p>
     </section>
-  )
-}
-
-/**
- * The header over the baseline's bars (December 15, from a call with Husam: the key was cluttered): the chart's title
- * on the left, the two colours on the right. Which run it is, and what the Original run is, sit over the big numbers;
- * what the colours mean, and the dangerous list, under the bars.
- */
-function FieldKey() {
-  return (
-    <div className="bar-key">
-      <strong className="bar-key-title">Wrong boxes per field</strong>
-      <div className="bar-key-chips">
-        <span><i className="swatch swatch-danger" />Dangerous fields</span>
-        <span><i className="swatch swatch-other" />Other fields</span>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Under the baseline's bars (December 14, from a call with Husam): what the bars say, in a few plain lines with the
- * counts from the saved run, and every wrong box in a table grouped by field in the bars' order, a name opening the form.
- */
-function WrongBoxes({ misses, forms, onOpenMiss }: { misses: Miss[]; forms: number; onOpenMiss?: (patient: string, field: string) => void }) {
-  const groups = fieldsByCount(misses).map((field) => ({ field, rows: misses.filter((m) => m.field === field) }))
-  const several = groups.filter((g) => g.rows.length > 1)
-  const single = groups.filter((g) => g.rows.length === 1)
-  const whose = (rows: Miss[]) => {
-    const paper = rows.filter((m) => m.whose === 'paper').length
-    const ai = rows.length - paper
-    if (paper && ai) return `${paper} the paper's, ${ai} the AI's`
-    return paper ? "all the paper's" : "all the AI's"
-  }
-  const name = (field: string) => <strong className={dangerous(field) ? 'danger-box' : undefined}>{capital(box(field))}</strong>
-  if (misses.length === 0) return <p className="muted">Every box matched the typed record.</p>
-  return (
-    <div className="wrong-boxes">
-      <h4>What the bars say</h4>
-      <ul className="step-bullets">
-        {several.map((g) => (
-          <li key={g.field}>
-            {name(g.field)}: {g.rows.length} wrong boxes, on {new Set(g.rows.map((m) => m.patient)).size} of the {forms} forms; {whose(g.rows)}.
-          </li>
-        ))}
-        {single.length > 0 && (
-          <li>
-            {single.length === 1 ? 'One more field had' : `${single.length} more fields had`} one wrong box each: {single.map((g) => box(g.field)).join(', ')}.
-          </li>
-        )}
-      </ul>
-      <p className="muted whose-note">
-        <strong>Whose miss.</strong> The paper's: no reader could get the box from the scan (cut off, blank or written beside it).
-        The AI's: the box was legible and the AI still read it wrong. Only the AI's misses can a better prompt fix.
-      </p>
-      <h4>Every wrong box, grouped like the bars</h4>
-      <p className="muted">{onOpenMiss ? 'Click a name to open that patient\'s form at the box, lit for a moment.' : 'One row a wrong box.'}</p>
-      <div className="usage-scroll step-list tall">
-        <table className="usage-table">
-          <thead><tr><th>Patient</th><th>The AI read</th><th>The answer key says</th><th>Whose miss</th></tr></thead>
-          <tbody>
-            {groups.map((g) => (
-              <Fragment key={g.field}>
-                <tr className={dangerous(g.field) ? 'group danger-group' : 'group'}>
-                  <th colSpan={4}><span className={dangerous(g.field) ? 'swatch swatch-danger' : 'swatch swatch-other'} />{capital(box(g.field))} ({g.rows.length}){dangerous(g.field) && ' · a dangerous field'}</th>
-                </tr>
-                {g.rows.map((m) => (
-                  <tr key={key(m)}>
-                    <td>{onOpenMiss ? <button type="button" className="link" onClick={() => onOpenMiss(m.patient, m.field)}>{m.patient}</button> : m.patient}</td>
-                    <td className="wrap">{m.read}</td><td className="wrap">{m.record}</td>
-                    <td>{m.whose === 'paper' ? 'The paper' : 'The AI'}</td>
-                  </tr>
-                ))}
-              </Fragment>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
   )
 }
 
 // ── Step 3 ───────────────────────────────────────────────────────────────────────────────────────
 function ChangePrompt({ version, setVersion, versions, running, busy, progress, noKey, onRun }: { version: ReadVersionKey; setVersion: (v: ReadVersionKey) => void; versions: VersionText[] | null; running: boolean; busy: boolean; progress: Progress | null; noKey?: boolean; onRun: () => void }) {
-  const choices = READ_VERSIONS.filter((v) => v.key !== 'original')
   const picked = versions?.find((v) => v.key === version)
-  const original = new Set((versions?.find((v) => v.key === 'original')?.prompt ?? '').split(/\r?\n/).map((l) => l.trim()))
-  const lines = picked?.prompt.split(/\r?\n/) ?? []
+  const originalLines = (versions?.find((v) => v.key === 'original')?.prompt ?? '').split(/\r?\n/)
+  const pickedLines = picked?.prompt.split(/\r?\n/) ?? []
+  const inOriginal = new Set(originalLines.map((l) => l.trim()))
+  const inPicked = new Set(pickedLines.map((l) => l.trim()))
+  const added = pickedLines.filter((l) => l.trim() && !inOriginal.has(l.trim()))
+  const removed = originalLines.filter((l) => l.trim() && !inPicked.has(l.trim()))
   const done = progress?.done ?? 0
   const total = progress?.total || 12
   return (
     <section className="step">
       <Explain title="Change the prompt">
-        Pick a version of the reading instructions. The lines in green are what it adds to the Original; nothing else changes:
-        the same model, the same answer shape, the same checks. Run reads all twelve forms again with your key, 12 calls, about
-        two minutes, and the bar moves one step a form. The nurse's own Read the scan button keeps the Original.
+        We change only the instructions: same model, same forms, same checks. Pick a version, see exactly what it adds, and press
+        Run.
       </Explain>
       <div className="scores-run-row">
         <label className="scores-version">
-          Version
+          Prompt version
           <select value={version} disabled={busy} onChange={(e) => setVersion(e.target.value as ReadVersionKey)}>
-            {choices.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+            {READ_VERSIONS.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
           </select>
         </label>
-        <button type="button" className="primary small" disabled={busy || noKey || version === 'original'} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
-          {running ? 'Scoring…' : `Run all 12 forms with ${readVersionName(version)}`}
+        <button type="button" className="primary small" disabled={busy || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>
+          {running ? 'Scoring…' : 'Run'}
         </button>
+        <span className="muted run-cost">12 calls with your key, about two minutes.</span>
       </div>
-      {picked && <p className="scores-version-about"><strong>{picked.name}</strong>: {picked.about}</p>}
       {noKey && <p className="muted">Run needs a Gemini key. Add one in Settings first.</p>}
       {running && (
         <div className="run-progress">
@@ -492,130 +453,105 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
           <span>{done === 0 ? 'Starting…' : `Form ${done} of ${total} read`}{progress?.version && progress.version !== version ? ` (${readVersionName(progress.version)})` : ''}</span>
         </div>
       )}
-      {versions ? (
-        <pre className="prompt-text" aria-label="The reading instructions, additions in green">
-          {lines.map((l, i) => (original.has(l.trim()) || l.trim() === '' ? `${l}\n` : <mark key={i} className="added">{l}{'\n'}</mark>))}
-        </pre>
-      ) : <p className="muted">Loading the instructions…</p>}
+      {!versions ? <p className="muted">Loading the instructions…</p> : (
+        <>
+          <div className="prompt-diff">
+            <span className="scores-label">What changed from the Original</span>
+            {version === 'original' ? (
+              <p className="muted">Nothing: this is the Original, the baseline. Pick another version to see what it changes.</p>
+            ) : (
+              <>
+                {picked && <p className="prompt-diff-about">{picked.name}: {picked.about}</p>}
+                {added.map((l, i) => <p key={`a${i}`} className="diff-line added"><b>+ added</b>{l.trim()}</p>)}
+                {removed.map((l, i) => <p key={`r${i}`} className="diff-line removed"><b>− removed</b><s>{l.trim()}</s></p>)}
+                {added.length === 0 && removed.length === 0 && <p className="muted">No line differs from the Original.</p>}
+              </>
+            )}
+          </div>
+          <div>
+            <span className="scores-label">{version === 'original' ? 'The Original prompt' : 'The new prompt'}, as Gemini receives it</span>
+            <pre className="prompt-text" aria-label="The reading instructions, changed lines in green">
+              {pickedLines.map((l, i) => (l.trim() && !inOriginal.has(l.trim()) ? <mark key={i} className="added">{l}{'\n'}</mark> : `${l}\n`))}
+            </pre>
+          </div>
+        </>
+      )}
     </section>
   )
 }
 
 // ── Step 4 ───────────────────────────────────────────────────────────────────────────────────────
-function BeforeAfter({ baseline, baselineWho, chosen, chosenName, points, course, onOpenMiss }: { baseline?: ScanScores; baselineWho: string; chosen?: ScanScores; chosenName: string; points: RunPoint[]; course?: ScanScores; onOpenMiss?: (patient: string, field: string) => void }) {
+function BeforeAfter({ baseline, chosen, chosenName, picked }: { baseline?: ScanScores; chosen?: ScanScores; chosenName: string; picked: ReadVersionKey }) {
   const b = baseline && best(baseline)
   const c = chosen && best(chosen)
   const delta = b && c ? c.matched - b.matched : 0
-  const before = new Map((baseline?.misses ?? []).map((m) => [key(m), m]))
-  const after = new Map((chosen?.misses ?? []).map((m) => [key(m), m]))
-  const fixed = [...before.values()].filter((m) => !after.has(key(m)))
-  const broke = [...after.values()].filter((m) => !before.has(key(m)))
-  const cr = course && best(course)
+  const before = new Set((baseline?.misses ?? []).map(key))
+  const after = new Set((chosen?.misses ?? []).map(key))
+  const fixed = (baseline?.misses ?? []).filter((m) => !after.has(key(m)))
+  const broke = (chosen?.misses ?? []).filter((m) => !before.has(key(m)))
+  const name = (m: Miss) => `${possessive(m.patient)} ${box(m.field)}`
+  const some = (ms: Miss[]) => `${ms.slice(0, 3).map(name).join(', ')}${ms.length > 3 ? `, and ${ms.length - 3} more` : ''}.`
   return (
     <section className="step">
       <Explain title="Before and after">
-        The Original beside the version you picked in step 3, on the same twelve forms. Green is better, red is worse. The
-        bars show the wrong boxes per field for both; the line is every run you have saved; the lists at the bottom are the
-        boxes the change fixed and the boxes it broke. A number that did not move can still hide a change in which boxes
-        were wrong.
+        The same forms scored with the new prompt, beside the Original. Fixed means wrong before and right now; broke means right
+        before and wrong now.
       </Explain>
-      {b && baseline ? (
+      {!b ? <p className="notice">No Original run saved yet.</p> : picked === 'original' ? (
+        <p className="notice">Pick a new prompt version in step 3 to compare it with the Original.</p>
+      ) : !c ? (
+        <p className="notice">{chosenName} has not been run yet. Go to step 3 and press Run.</p>
+      ) : (
         <>
-          <div className="score-cards">
-            <div className="score-card">
-              <span className="scores-label">{baselineWho}</span>
-              <strong>{b.matched} <span className="of">of {b.fields}</span></strong>
-              <span className="unit">boxes right · {pct(b.matched, b.fields)}</span>
+          <div className="scoreboard">
+            <div className="board-box">
+              <span className="scores-label">Boxes right: Original → {chosenName}</span>
+              <strong>{b.matched} → {c.matched}</strong>
+              <span className={delta > 0 ? 'delta up' : delta < 0 ? 'delta down' : 'delta flat'}>{delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : 'no change'}{delta !== 0 && ' boxes'}</span>
             </div>
-            <div className="score-card">
-              <span className="scores-label">Your run · {chosenName}</span>
-              {c ? (
-                <>
-                  <strong>{c.matched} <span className="of">of {c.fields}</span></strong>
-                  <span className="unit">boxes right · {pct(c.matched, c.fields)}</span>
-                  <span className={delta > 0 ? 'delta up' : delta < 0 ? 'delta down' : 'delta flat'}>{delta > 0 ? `+${delta}` : delta < 0 ? `−${-delta}` : 'no change'}{delta !== 0 && ` boxes`}</span>
-                </>
-              ) : <span className="unit">Not run yet. Go to step 3 and press Run.</span>}
+            <div className="board-box fixed">
+              <span className="scores-label">Fixed</span>
+              <strong>{fixed.length}</strong>
+              <span className="unit">wrong before, right now</span>
+            </div>
+            <div className="board-box broke">
+              <span className="scores-label">Broke</span>
+              <strong>{broke.length}</strong>
+              <span className="unit">right before, wrong now</span>
             </div>
           </div>
-          {chosen && (
-            <MissesByField
-              series={[{ label: `${baselineWho}`, misses: baseline.misses, tone: 'previous' }, { label: `Your run · ${chosenName}`, misses: chosen.misses, tone: 'this' }]}
-              danger={dangerous}
-            />
-          )}
-          {points.length > 0 && (
-            <>
-              <p className="scores-graph-title">Boxes right, every run you have saved; the dotted line is the course's Original.</p>
-              <RunHistory points={points} course={cr && { part: cr.matched, total: cr.fields }} />
-            </>
-          )}
-          {chosen && (
-            <div className="miss-lists">
-              <MissList title={`Fixed by ${chosenName}`} tone="fixed" misses={fixed} column="The Original read" read={(m) => m.read} onOpenMiss={onOpenMiss} />
-              <MissList title={`Broken by ${chosenName}`} tone="broke" misses={broke} column={`${chosenName} read`} read={(m) => m.read} onOpenMiss={onOpenMiss} />
-            </div>
-          )}
+          {fixed.length > 0 && <p className="step-line"><strong className="fixed">Fixed:</strong> {some(fixed)}</p>}
+          {broke.length > 0 && <p className="step-line"><strong className="broke">Broke:</strong> {some(broke)}</p>}
         </>
-      ) : <p className="notice">No Original run saved yet.</p>}
+      )}
     </section>
   )
 }
 
-function MissList({ title, tone, misses, column, read, onOpenMiss }: { title: string; tone: 'fixed' | 'broke'; misses: Miss[]; column: string; read: (m: Miss) => string; onOpenMiss?: (patient: string, field: string) => void }) {
-  return (
-    <div className={`miss-list ${tone}`}>
-      <h4>{title} ({misses.length})</h4>
-      {misses.length === 0 ? <p className="muted">None.</p> : (
-        <div className="usage-scroll step-list">
-          <table className="usage-table">
-            <thead><tr><th>Patient</th><th>Box</th><th>The record says</th><th>{column}</th></tr></thead>
-            <tbody>
-              {misses.map((m) => (
-                <tr key={key(m)}>
-                  <td>{onOpenMiss ? <button type="button" className="link" onClick={() => onOpenMiss(m.patient, m.field)}>{m.patient}</button> : m.patient}</td>
-                  <td className={dangerous(m.field) ? 'danger-box' : undefined}>{box(m.field)}</td>
-                  <td className="wrap">{m.record}</td><td className="wrap">{read(m)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  )
-}
-
 // ── Step 5 ───────────────────────────────────────────────────────────────────────────────────────
+/** One set of numbers: yours once you have run it, the course's until then. */
 function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Scores; own: Scores; runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind) => void }) {
-  const sets: [string, SummaryScores | undefined, JudgeScores | undefined][] = [['The course', course.summaries, course.judge], ['You', own.summaries, own.judge]]
-  const shown = sets.filter(([, s, j]) => s || j)
-  const lastRun = <T,>(runs: T[]) => runs[runs.length - 1]
+  const mine = !!(own.summaries || own.judge)
+  const summaries: SummaryScores | undefined = mine ? own.summaries ?? course.summaries : course.summaries
+  const judge: JudgeScores | undefined = mine ? own.judge ?? course.judge : course.judge
+  const sr = summaries?.runs[summaries.runs.length - 1]
+  const jr = judge?.runs[judge.runs.length - 1]
   return (
     <section className="step">
       <Explain title="Judge">
-        The app writes a four-line summary of each intake form. A second AI, the judge, reads each summary beside its form and
-        answers three yes-or-no questions about it. Then the judge itself is checked with mistakes we planted in real summaries
-        by hand: a judge worth trusting finds them. The course's saved numbers show first; the two buttons at the bottom
-        make your own, which then show under "You".
+        A second AI grades the summaries the app writes. Then we test the judge itself with mistakes we planted on purpose.
       </Explain>
-      {shown.length === 0 && <p className="notice">No summary or judge results saved yet.</p>}
-      {shown.map(([who, s, j]) => {
-        const sr = s && lastRun(s.runs)
-        const jr = j && lastRun(j.runs)
-        return (
-          <div key={who} className="judge-set">
-            <h4>{who}</h4>
-            <div className="metric-cards">
-              {sr && <Metric value={`${sr.answers.supported.yes} of ${sr.summaries}`} label="summaries that say only what the form says" />}
-              {sr && <Metric value={`${sr.answers.complete.yes} of ${sr.summaries}`} label="summaries that leave out nothing important" />}
-              {sr && <Metric value={`${sr.answers.no_advice.yes} of ${sr.summaries}`} label="summaries with no advice or diagnosis" />}
-              {jr && <Metric value={`${jr.caught} of ${jr.planted}`} label="planted mistakes the judge caught" />}
-            </div>
-            <JudgeSays sr={sr} jr={jr} />
+      {!sr && !jr ? <p className="notice">No summary or judge results saved yet.</p> : (
+        <div>
+          <span className="scores-label">{mine ? 'Your latest run' : "The course's saved run"}</span>
+          <div className="metric-cards">
+            {sr && <Metric value={`${sr.answers.supported.yes} of ${sr.summaries}`} label="say only what the form says" />}
+            {sr && <Metric value={`${sr.answers.complete.yes} of ${sr.summaries}`} label="leave out nothing important" />}
+            {sr && <Metric value={`${sr.answers.no_advice.yes} of ${sr.summaries}`} label="give no advice or diagnosis" />}
+            {jr && <Metric value={`${jr.caught} of ${jr.planted}`} label="planted mistakes the judge caught" />}
           </div>
-        )
-      })}
+        </div>
+      )}
       <JudgeRuns runKind={runKind} progress={progress} noKey={noKey} onRun={onRun} />
     </section>
   )

@@ -540,3 +540,52 @@ body.resizing { user-select: none; cursor: ns-resize; }
 @container (max-width: 560px) { .flow-stages { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .flow-stage { transition: none; } }
 /* ── end Week 8 ── */
+
+/* December 15 (late night): the simpler Scores steps. The scoring path along the top of every step, in the bottom
+   diagram's style; step 1's form beside the AI's wrong boxes; step 2's one number; step 3's changed lines; step 4's
+   scoreboard. */
+.path-strip { --flow-line: #b9c6dd; display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.path-row { display: flex; align-items: center; gap: 8px; transition: opacity 0.2s; }
+.path-row.dim { opacity: 0.45; }
+.path-row-label { flex: none; width: 74px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.path-row .flow-node { flex: 1 1 0; min-width: 0; }
+.path-pair { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; min-width: 0; }
+.path-pair .flow-node { max-width: none; }
+.path-arrow { position: relative; flex: none; width: 22px; height: 2px; background: var(--flow-line); }
+.path-arrow::after { content: ''; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--flow-line); border-right: 0; }
+.hook { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.hook-scan { display: flex; flex-direction: column; gap: 6px; }
+.hook-scan img, .hook-scan iframe { width: 100%; max-height: 560px; object-fit: contain; object-position: top; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.hook-scan iframe { height: 560px; }
+.hook-read { display: flex; flex-direction: column; gap: 8px; }
+.hook-list { display: flex; flex-direction: column; gap: 8px; }
+.hook-list li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid #f1b7b2; border-left: 4px solid #b3261e; border-radius: 10px; background: #fdf0ef; font-size: 13px; }
+.hook-box { font-weight: 700; }
+.hook-ai { color: #b3261e; font-weight: 600; }
+.hook-key { color: var(--ok); }
+.hook-list mark { padding: 0 1px; border-radius: 3px; background: #f7c9c4; color: inherit; font-weight: 800; }
+.hook-key mark { background: #c8ecd3; }
+.hook-rest { margin: 0; font-size: 13px; line-height: 1.5; }
+.big-score { display: flex; flex-direction: column; gap: 3px; width: fit-content; padding: 16px 22px; border: 1px solid var(--tint-line); border-radius: 12px; background: var(--card); }
+.big-score strong { font-size: 44px; line-height: 1.1; color: var(--blue); }
+.big-score .of { font-size: 20px; font-weight: 500; color: var(--muted); }
+.big-score .unit { font-size: 13px; color: var(--muted); }
+.step-line { margin: 0; font-size: 14px; line-height: 1.5; }
+.step-line .fixed { color: #1b7a3a; }
+.step-line .broke { color: #b3261e; }
+.run-cost { font-size: 13px; align-self: center; }
+.prompt-diff { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--tint-line); border-radius: 10px; background: var(--card); }
+.prompt-diff-about { margin: 0; font-size: 13px; color: var(--muted); }
+.diff-line { margin: 0; padding: 6px 10px; border-radius: 8px; font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
+.diff-line b { display: inline-block; min-width: 82px; margin-right: 8px; font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; }
+.diff-line.added { background: #dcf3e1; color: #14532d; }
+.diff-line.removed { background: #fbe0e0; color: #7f1d1d; }
+.scoreboard { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+.board-box { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border: 1px solid var(--line-soft); border-radius: 12px; }
+.board-box strong { font-size: 36px; line-height: 1.1; color: var(--blue); }
+.board-box .unit { font-size: 12px; color: var(--muted); }
+.board-box.fixed { background: #eef9f1; border-color: #bfe5c9; }
+.board-box.fixed strong { color: #1b7a3a; }
+.board-box.broke { background: #fdf0ef; border-color: #f1c4c0; }
+.board-box.broke strong { color: #b3261e; }
+@media (max-width: 760px) { .hook, .scoreboard { grid-template-columns: 1fr; } }

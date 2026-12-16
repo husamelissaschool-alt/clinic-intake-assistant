@@ -723,6 +723,28 @@ sitting inside the text. Each run is now its own rounded card (`.judge-run`): it
 then the call count on the left and a plain **Run** button on the right (aria-label "Run: <name>"), with the progress
 bar inside the card while it runs. Layout only.
 
+**The Scores steps, simplified (December 15, late night).** Husam found the window too complex: too many numbers and
+buttons. The demo should explain itself; the deeper why and how of the prompt change goes in his slides. Each step is now
+the scoring path at the top, two sentences on what we are doing, and one main thing; the diagram at the bottom stays.
+- **The scoring path** (`PathStrip`): the bottom diagram's boxes and colours without numbers. Reading test: scanned form
+  and prompt → Gemini reads it → code checks each box against the answer key → scoreboard. Judge: summary → judge, a second
+  AI → grades. The part each step is about is lit; the other row is dimmed.
+- **Step 1**: the baseline form with the most AI mistakes (Grace Lindqvist in the course run), shown big, beside each box
+  the AI got wrong: what it read in red, the answer key in green, the differing letters marked. Then one line: the other
+  boxes matched, and how many were blank or cut off on the paper. The five number cards are gone.
+- **Step 2**: one big number (boxes right with the Original) and one line: how many wrong boxes are the AI's, which a
+  prompt can try to fix, and how many the paper's. The bar chart, key, bullets, table and the Original's own Run button
+  are gone.
+- **Step 3**: the one picker (now with the Original too) and the one scoring Run button, with its cost and the progress
+  bar. "What changed from the Original": each added line in green marked "+ added", any removed line in red, struck
+  through. Under it the whole new prompt with the same lines highlighted.
+- **Step 4**: a scoreboard of three boxes (boxes right Original → new, Fixed in green, Broke in red), then one line naming
+  up to three fixed boxes and one naming up to three broken. The paired bars, the run history line and the two tables are
+  gone.
+- **Step 5**: one set of four numbers, yours once you have run it and the course's until then, and the two Run cards with
+  a one-sentence description each. The bullets and the second set are gone.
+`ScanGraphs.tsx` is no longer used by the steps; DETAILS is unchanged. 171 tests pass.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.
