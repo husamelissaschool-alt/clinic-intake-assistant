@@ -359,7 +359,7 @@ function BoxGrid({ forms, patients, cell, legend, label }: { forms: string[]; pa
       <figcaption className="box-grid-key">
         <p>{forms.length} forms × {SCORED_FIELDS.length} boxes. Point at a square to see it.</p>
         <ul>
-          {legend.map(([k, why]) => <li key={k}><i className={`box ${k}`} /><span><b>{capital(CELL_TEXT[k])}.</b> {why}</span></li>)}
+          {legend.map(([k, why]) => <li key={k}><i className={`box ${k}`} /><b>{capital(CELL_TEXT[k])}</b><span>{why}</span></li>)}
         </ul>
       </figcaption>
       {tip && createPortal(<BoxTip tip={tip} answer={answer} />, document.body)}

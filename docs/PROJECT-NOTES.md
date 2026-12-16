@@ -785,7 +785,7 @@ Only wrong readings are saved, so a right box says "Same as the answer key"; its
 whether the new prompt fixed or broke the box. No score, prompt or model call changed.
 
 **The list under the grid explains each color (December 16, later still).** Husam: the three squares had names and no explanation.
-Each color now has its own row with a sentence (`BASELINE_LEGEND` in step 2, `COMPARE_LEGEND` in step 4). The wording follows
+Each color now has its own bubble with a sentence (`BASELINE_LEGEND` in step 2, `COMPARE_LEGEND` in step 4). The wording follows
 `scoreReading`: a wrong box is the paper's only when the paper does not show the full answer (`server/paperKey.ts`) and the AI
 copied what the paper does show; every other wrong box is the AI's. Text and look only.
 

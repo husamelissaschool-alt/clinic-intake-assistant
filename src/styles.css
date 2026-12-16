@@ -646,7 +646,11 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .tip-result.paper { background: var(--line); color: #475063; }
 .box-grid-key { color: var(--muted); font-size: 14px; line-height: 1.45; }
 .box-grid-key p { margin: 0 0 8px; font-size: 12px; }
-.box-grid-key ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
-.box-grid-key li { display: grid; grid-template-columns: 14px 1fr; gap: 10px; }
+/* One bubble a color: three across in step 2, two by two in step 4. */
+.box-grid-key ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.box-grid-key ul:has(li:nth-child(4)) { grid-template-columns: repeat(2, 1fr); }
+.box-grid-key li { display: grid; grid-template-columns: 14px 1fr; gap: 4px 10px; align-content: start; padding: 12px 14px; border: 1px solid var(--tint-line); border-radius: 14px; background: var(--bg); }
+.box-grid-key li span { grid-column: 1 / -1; }
 .box-grid-key .box { width: 14px; height: 14px; margin-top: 3px; border-radius: 3px; }
+.box-grid-key .box.right { box-shadow: inset 0 0 0 1px #b9c8e2; }
 .box-grid-key b { color: var(--ink); }
