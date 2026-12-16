@@ -70,19 +70,19 @@ export function ScoresPanel({ onClose, onOpenMiss, noKey }: Props) {
     return () => watch.disconnect()
   }, [])
   // ── end Week 8, December 14
-  function runAgain(which: ReadVersionKey = version) {
+  function runAgain(which: ReadVersionKey = version, skippedOnly = false) {
     setError('')
     setRunKind('scans')
-    runScoring(which)
+    runScoring(which, skippedOnly)
       .then(setSaved)
       .catch((e: Error) => setError(e.message))
       .finally(() => setRunKind(null))
   }
   /** December 15: step 5's buttons, Write and judge the summaries, and Check the judge. */
-  function runJudge(kind: JudgeRunKind) {
+  function runJudge(kind: JudgeRunKind, skippedOnly = false) {
     setError('')
     setRunKind(kind)
-    runJudgeStep(kind)
+    runJudgeStep(kind, skippedOnly)
       .then(setSaved)
       .catch((e: Error) => setError(e.message))
       .finally(() => setRunKind(null))

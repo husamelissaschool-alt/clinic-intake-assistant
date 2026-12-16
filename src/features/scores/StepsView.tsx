@@ -43,8 +43,9 @@ type Props = {
   /** December 15: which of the panel's runs is going, if any. Any run turns every Run button off. */
   runKind: RunKind | null
   progress: Progress | null
-  run: (version: ReadVersionKey) => void
-  runJudge: (kind: JudgeRunKind) => void
+  /** `skippedOnly` (December 16): send only what the saved run skipped, and add it to that run. */
+  run: (version: ReadVersionKey, skippedOnly?: boolean) => void
+  runJudge: (kind: JudgeRunKind, skippedOnly?: boolean) => void
   noKey?: boolean
   versions: VersionText[] | null
   /** Not used by the steps since December 15 (late night); the panel still passes it. */
@@ -99,10 +100,10 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
   }, [])
   const forms = scoredForms(patients, baseline)
   /** December 16: the warning's button. It runs that version, and shows step 3, where the progress is. */
-  function runAgain(which: ReadVersionKey) {
+  function runAgain(which: ReadVersionKey, skippedOnly: boolean) {
     setVersion(which)
     goTo(2)
-    run(which)
+    run(which, skippedOnly)
   }
   const warning = { busy, noKey, onRun: runAgain }
   return (
@@ -142,8 +143,11 @@ function SkippedList({ skipped, verb }: { skipped: Skipped[]; verb: string }) {
   return <>{byReason(skipped).map(({ why, names }) => <p key={why}><b>{verb}:</b> {nameList(names)}. <b>Why:</b> {why}</p>)}</>
 }
 
+const rerunLabel = (count: number, thing: string) => `Rerun the ${count} skipped ${count === 1 ? thing : thing === 'summary' ? 'summaries' : `${thing}s`}`
+const rerunNote = (count: number, thing: string) => (count === 1 ? `This sends only the ${thing} that wasn't processed and adds it to this run.` : `This sends only the ${count} that weren't processed and adds them to this run.`)
+
 /** Nothing when the run read every form. Otherwise: do not trust it, what was missed and why, and a button to run it again. */
-function RunWarning({ run, busy, noKey, onRun }: { run?: ScanScores; busy: boolean; noKey?: boolean; onRun: (version: ReadVersionKey) => void }) {
+function RunWarning({ run, busy, noKey, onRun }: { run?: ScanScores; busy: boolean; noKey?: boolean; onRun: (version: ReadVersionKey, skippedOnly: boolean) => void }) {
   if (!run) return null
   const { count, total, skipped, named } = missedForms(run)
   if (count === 0) return null
@@ -156,8 +160,8 @@ function RunWarning({ run, busy, noKey, onRun }: { run?: ScanScores; busy: boole
       <SkippedList skipped={skipped} verb="Not read" />
       {!named && <p>This run was saved before the app kept the names of skipped forms, so we can't say which ones.</p>}
       <div className="run-warning-foot">
-        <button type="button" className="primary small" disabled={busy || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => onRun(version)}>Run {name} again</button>
-        <span>All {total} forms, {total} calls, about two minutes. If Google was busy, wait a minute first.</span>
+        <button type="button" className="primary small" disabled={busy || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={() => onRun(version, named)}>{named ? rerunLabel(count, 'form') : `Run ${name} again`}</button>
+        <span>{named ? rerunNote(count, 'form') : `All ${total} forms, ${total} calls, about two minutes.`} If Google was busy, wait a minute first.</span>
       </div>
     </div>
   )
@@ -683,8 +687,18 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms, patients }: 
 }
 
 // ── Step 5 ───────────────────────────────────────────────────────────────────────────────────────
+/** December 16: step 5's rerun button, for the skipped summaries only. (A command's run over all visits, --all, has no button.) */
+function RerunSkipped({ count, thing, busy, noKey, onRun }: { count: number; thing: string; busy: boolean; noKey?: boolean; onRun: () => void }) {
+  return (
+    <div className="run-warning-foot">
+      <button type="button" className="primary small" disabled={busy || noKey} title={noKey ? 'Add a Gemini key in Settings first' : undefined} onClick={onRun}>{rerunLabel(count, thing)}</button>
+      <span>{rerunNote(count, thing)}</span>
+    </div>
+  )
+}
+
 /** One set of numbers: yours once you have run it, the course's until then. */
-function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Scores; own: Scores; runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind) => void }) {
+function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Scores; own: Scores; runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind, skippedOnly?: boolean) => void }) {
   const mine = !!(own.summaries || own.judge)
   const summaries: SummaryScores | undefined = mine ? own.summaries ?? course.summaries : course.summaries
   const judge: JudgeScores | undefined = mine ? own.judge ?? course.judge : course.judge
@@ -695,13 +709,15 @@ function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Score
       {!sr && !jr ? <p className="notice">No summary or judge results saved yet.</p> : (
         <Part title="The grades" tag={mine ? 'Your latest run' : "The course's saved run"}>
           <WhatAndWhy shows
-            what={`the first three numbers count the summaries the judge said yes to. The last one counts the planted mistakes it found.${sr && sr.summaries < 12 ? ` This run has ${sr.summaries} summaries, not 12, because a call to the AI failed.` : ''}${jr && jr.cost.failed > 0 ? ` In the judge's test, ${jr.cost.failed} of ${jr.cost.calls} summaries could not be checked.` : ''}`}
+            what={`the first three numbers count the summaries the judge said yes to. The last one counts the planted mistakes it found.${sr && sr.summaries < 12 ? ` This run has ${sr.summaries} summaries, not 12, because a call to the AI failed.` : ''}${jr && (jr.skipped?.length ?? jr.cost.failed) > 0 ? ` In the judge's test, ${jr.skipped?.length ?? jr.cost.failed} of the 18 could not be checked.` : ''}`}
             why="a low number tells us what to fix in the summaries. The last number tells us if we can believe the judge." />
           {[...(sr?.skipped ?? []), ...(jr?.skipped ?? [])].length > 0 && (
             <div className="notice warn run-warning" role="alert">
-              <strong>These runs were not complete. Run them again before you trust the numbers.</strong>
+              <strong>Not complete. Don't trust these numbers yet.</strong>
               {sr?.skipped && <SkippedList skipped={sr.skipped} verb="Not graded" />}
-              {jr?.skipped && <SkippedList skipped={jr.skipped} verb="Not checked" />}
+              {!!sr?.skipped?.length && sr.summaries + sr.skipped.length === 12 && <RerunSkipped count={sr.skipped.length} thing="summary" busy={runKind !== null} noKey={noKey} onRun={() => onRun('summaries', true)} />}
+              {jr?.skipped && <SkippedList skipped={jr.skipped} verb="Not checked by the judge" />}
+              {!!jr?.skipped?.length && jr.skipped.every((s) => s.no) && <RerunSkipped count={jr.skipped.length} thing="judge check" busy={runKind !== null} noKey={noKey} onRun={() => onRun('judge', true)} />}
             </div>
           )}
           <div className="metric-cards">

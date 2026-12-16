@@ -20,6 +20,7 @@ import type { JudgeQuestion, JudgeRun, JudgeScores, Patient, Skipped } from '../
 import { openDatabase, recordCall } from './db.ts'
 import { formText } from './formText.ts'
 import { JUDGE_MODEL, judgeSummary, QUESTIONS, type JudgeResult } from './judge.ts'
+import { cannotFinish, finishJudge } from './mergeRuns.ts'
 import { addCall, costLine, generate, keyOrExit, noCost, pause, runsAsked, samplePatients, saveScores, runRetry } from './scores.ts'
 
 const NAMES = Object.keys(QUESTIONS) as JudgeQuestion[]
@@ -30,13 +31,15 @@ export type SampleItem = {
   visitDate: string
   summary: string
   planted?: { what: string; question: JudgeQuestion }
+  /** December 16: its place in the sample, so a skipped one can be found again. */
+  no?: number
 }
 
 const sampleFile = join(dirname(fileURLToPath(import.meta.url)), 'evaluation', 'judge-sample.json')
 
 /** The saved sample. */
 export function readSample(): SampleItem[] {
-  return JSON.parse(readFileSync(sampleFile, 'utf8')) as SampleItem[]
+  return (JSON.parse(readFileSync(sampleFile, 'utf8')) as SampleItem[]).map((item, i) => ({ ...item, no: i + 1 }))
 }
 
 /** The form a sample summary was written from, as the summarizer read it. */
@@ -57,7 +60,7 @@ export async function runCheck(sample: SampleItem[], patients: Patient[], deps: 
     const judged = await deps.judge(form, item.summary)
     addCall(run.cost, judged.ok ? judged : null)
     if (!judged.ok) {
-      ;(run.skipped ??= []).push({ name, why: judged.error })
+      ;(run.skipped ??= []).push({ name, why: judged.error, ...(item.no && { no: item.no }) })
       deps.print(`  ${name}  NOT CHECKED: ${judged.error}`)
       await deps.wait()
       continue
@@ -89,6 +92,8 @@ export type CheckOnceDeps = Partial<Pick<CheckDeps, 'judge' | 'wait'>> & {
   /** The Scores panel's progress bar, called once a summary judged. */
   progress?: (done: number, total: number, skipped: Skipped[]) => void
   save?: (part: { judge: JudgeScores }) => void
+  /** December 16: a saved run that skipped summaries. Only those are judged, and added to it. */
+  finish?: JudgeScores
 }
 
 /**
@@ -97,7 +102,11 @@ export type CheckOnceDeps = Partial<Pick<CheckDeps, 'judge' | 'wait'>> & {
  * message comes back. The tests hand it a stand-in judge.
  */
 export async function checkJudgeOnce(apiKey: string, db: Db, print: (line: string) => void, deps: CheckOnceDeps = {}): Promise<{ ok: true; judge: JudgeScores } | { ok: false; message: string }> {
-  const sample = readSample()
+  const { finish } = deps
+  const left = finish?.runs[finish.runs.length - 1].skipped
+  const problem = finish && cannotFinish(left, finish.judge, JUDGE_MODEL)
+  if (problem) return { ok: false, message: problem }
+  const sample = readSample().filter((item) => !finish || left!.some((s) => s.no === item.no))
   const judgeOne = deps.judge ?? ((form: string, summary: string) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, retry: runRetry(), record: (row) => recordCall(db, row) }))
   let failure = ''
   let done = 0
@@ -108,7 +117,7 @@ export async function checkJudgeOnce(apiKey: string, db: Db, print: (line: strin
       const j = await judgeOne(form, summary)
       if (!j.ok) {
         failure = j.error
-        skipped.push({ name: `Summary ${done + 1}`, why: failure })
+        skipped.push({ name: `Summary ${sample[done].no}`, why: failure })
       }
       deps.progress?.(++done, sample.length, skipped)
       return j
@@ -116,7 +125,7 @@ export async function checkJudgeOnce(apiKey: string, db: Db, print: (line: strin
     wait: deps.wait ?? pause, print,
   })
   if (run.cost.calls === run.cost.failed) return { ok: false, message: failure || 'The judge could not be checked.' }
-  const judge: JudgeScores = { at: new Date().toISOString(), judge: JUDGE_MODEL, runs: [run] }
+  const judge: JudgeScores = finish ? finishJudge(finish, run) : { at: new Date().toISOString(), judge: JUDGE_MODEL, runs: [run] }
   ;(deps.save ?? saveScores)({ judge })
   return { ok: true, judge }
 }

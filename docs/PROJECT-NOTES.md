@@ -818,6 +818,13 @@ Brennan. A call already had three tries, with waits of 1 and 2 seconds. Scoring 
 (`runRetry` in `server/scores.ts`), still three tries, for all three runs and their commands. The nurse's buttons keep the short waits,
 and no feature file changed. A busy spell longer than that can still cost a run a form. 177 tests.
 
+**Rerun only the skipped forms (December 16, later still).** Husam: a rerun should not send all 12 forms again. The warning's button
+now says *Rerun the 1 skipped form*, with a note that only the forms not processed are sent. Their results are added to the saved run
+(`server/mergeRuns.ts`), which keeps its date and its one point on the history line (`withFinished`). Every call is counted in the cost,
+the failed ones too, so a full run can show 13 calls. If the rerun fails as well, nothing changes and the reason shows. A run is not
+finished with another model than it started with: the app says so and asks for a full run. Step 5 has the same buttons for the summaries
+and the judge check. The Run buttons still send everything. 7 new tests, 184 in all.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

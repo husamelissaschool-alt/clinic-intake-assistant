@@ -23,7 +23,8 @@ import { readVersion } from './readScanVersions.ts'
 import type { ReadVersionKey } from '../src/lib/readVersions.ts'
 import { READ_SCAN_SCHEMA } from './readScanSchema.ts'
 import { scanContentType, scanPath } from './scans.ts'
-import { addCall, costLine, generate, keyOrExit, noCost, option, pause, runsAsked, samplePatients, saveScores, runRetry } from './scores.ts'
+import { cannotFinish, finishScans } from './mergeRuns.ts'
+import { addCall, costLine, generate, keyOrExit, noCost, option, pause, runsAsked, samplePatients, saveFinished, saveScores, runRetry } from './scores.ts'
 import { answerKey, paperNotes, scoreReading } from './scoreReading.ts'
 import { getGeminiModel } from './settings.ts'
 import type { Result } from './summarize.ts'
@@ -97,8 +98,8 @@ function readerFor(apiKey: string, db: Db, { limits: changed, model, version }: 
   }
 }
 
-/** What one run from the button needs from outside; the tests hand in stand-ins for the model, the pause and the file. `version` is the dropdown's pick. */
-export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: Partial<Scores>) => void; version?: ReadVersionKey; progress?: (done: number, total: number, skipped: Skipped[]) => void }
+/** `finish` (December 16) is a saved run that skipped forms: only those are sent, and their results are added to it. What one run from the button needs from outside; the tests hand in stand-ins for the model, the pause and the file. `version` is the dropdown's pick. */
+export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: (part: Partial<Scores>) => void; version?: ReadVersionKey; finish?: ScanScores; progress?: (done: number, total: number, skipped: Skipped[]) => void }
 
 /**
  * One run of the twelve scans, exactly as `npm run score-scans` does it, for the panel's button: read,
@@ -108,7 +109,11 @@ export type OnceDeps = { read?: RunDeps['read']; wait?: RunDeps['wait']; save?: 
  */
 export async function scoreScansOnce(apiKey: string, db: Db, print: (line: string) => void, deps: OnceDeps = {}): Promise<{ ok: true; scans: ScanScores } | { ok: false; message: string }> {
   const model = getGeminiModel()
-  const patients = samplePatients()
+  const { finish } = deps
+  const left = finish?.runs[finish.runs.length - 1].skipped
+  const problem = finish && cannotFinish(left, finish.model, model)
+  if (problem) return { ok: false, message: problem }
+  const patients = samplePatients().filter((p) => !finish || left!.some((s) => s.name === p.fullName))
   const version = readVersion(deps.version ?? 'original')
   const readOne = deps.read ?? readerFor(apiKey, db, { model, version })
   let failure = ''
@@ -123,11 +128,13 @@ export async function scoreScansOnce(apiKey: string, db: Db, print: (line: strin
     deps.progress?.(++done, patients.length, skipped) // the panel's progress bar, one step a form
     return result
   }
-  print(`Read the scan, ${model}, ${version.name}, from the Scores panel`)
+  print(`Read the scan, ${model}, ${version.name}, from the Scores panel${finish ? `, only the ${patients.length} skipped` : ''}`)
   const { run, misses } = await runScans(patients, { read, wait: deps.wait ?? pause, print })
   if (run.forms === 0) return { ok: false, message: failure || 'No form could be scored.' }
-  const scans: ScanScores = { at: new Date().toISOString(), model, runs: [run], misses, version: version.name }
-  ;(deps.save ?? saveScores)({ scans })
+  const scans: ScanScores = finish ? finishScans(finish, run, misses) : { at: new Date().toISOString(), model, runs: [run], misses, version: version.name }
+  if (deps.save) deps.save({ scans })
+  else if (finish) saveFinished(scans)
+  else saveScores({ scans })
   return { ok: true, scans }
 }
 // ── end Week 8, December 14

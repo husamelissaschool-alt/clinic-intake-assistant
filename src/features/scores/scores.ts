@@ -22,11 +22,14 @@ export async function loadScores(): Promise<SavedScores> {
 }
 
 // ── Week 8, December 14 ── the "Run scoring again" button.
-/** Asks the server to score the twelve scans once more with your key (12 calls, about two minutes) and returns the saved results. */
-export async function runScoring(version: ReadVersionKey = 'original'): Promise<SavedScores> {
+/**
+ * Asks the server to score the twelve scans once more with your key (12 calls, about two minutes) and returns the saved results.
+ * `skippedOnly` (December 16): only the forms the saved run skipped are sent, and added to that run.
+ */
+export async function runScoring(version: ReadVersionKey = 'original', skippedOnly = false): Promise<SavedScores> {
   let response: Response
   try {
-    response = await fetch('/api/score-scans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }) })
+    response = await fetch('/api/score-scans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version, skippedOnly }) })
   } catch {
     throw new Error('Could not reach the server. Is npm run dev still running?')
   }
@@ -57,10 +60,10 @@ export type JudgeRunKind = Exclude<RunKind, 'scans'>
  * Asks the server to run one of step 5's commands with your key and returns the saved results: 'summaries' is
  * npm run score-summaries (24 calls, about three minutes), 'judge' is npm run check-judge (18 calls, about four).
  */
-export async function runJudgeStep(kind: JudgeRunKind): Promise<SavedScores> {
+export async function runJudgeStep(kind: JudgeRunKind, skippedOnly = false): Promise<SavedScores> {
   let response: Response
   try {
-    response = await fetch(kind === 'summaries' ? '/api/score-summaries' : '/api/check-judge', { method: 'POST' })
+    response = await fetch(kind === 'summaries' ? '/api/score-summaries' : '/api/check-judge', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ skippedOnly }) })
   } catch {
     throw new Error('Could not reach the server. Is npm run dev still running?')
   }

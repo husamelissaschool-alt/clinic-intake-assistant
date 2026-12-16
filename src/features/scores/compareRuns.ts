@@ -15,7 +15,8 @@ const lastRun = (s: ScanScores) => s.runs[s.runs.length - 1]
 export function missedForms(s: ScanScores): { count: number; total: number; skipped: Skipped[]; named: boolean } {
   const run = lastRun(s)
   const skipped = run.skipped ?? []
-  const total = Math.max(run.cost.calls, run.forms + skipped.length) // one call a form, answered or not
+  // A run that kept its list says it all, also after a rerun. An older run kept only its calls: one a form, answered or not.
+  const total = run.skipped ? run.forms + skipped.length : run.cost.calls
   const count = total - run.forms
   return { count, total, skipped, named: skipped.length === count }
 }

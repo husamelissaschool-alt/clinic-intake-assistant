@@ -156,8 +156,8 @@ export type RunCost = { calls: number; failed: number; inputTokens: number; outp
 /** One box that did not match, as text, and whose miss it is: the paper's or the model's. */
 export type ScanMiss = { field: string; record: string; read: string; whose: 'paper' | 'model' }
 
-/** Something a run could not score because its call failed, and the plain reason (December 16), so the window can say so. */
-export type Skipped = { name: string; why: string }
+/** Something a run could not score because its call failed, and the plain reason (December 16), so the window can say so and a rerun can send only these. `no` is a planted-mistake summary's place in the sample, because two can share a name. */
+export type Skipped = { name: string; why: string; no?: number }
 
 /** One run over the scans. `forms` is how many were scored; a form whose call failed is not one of them. */
 export type ScanRun = { forms: number; fields: number; matched: number; paper: number; model: number; cost: RunCost; skipped?: Skipped[] }

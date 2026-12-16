@@ -14,6 +14,7 @@ import type { JudgeQuestion, SummaryRun, SummaryScores, Tally, Skipped } from '.
 import { openDatabase, recordCall } from './db.ts'
 import { formText } from './formText.ts'
 import { fourLines, JUDGE_MODEL, judgeSummary, QUESTIONS, type JudgeResult } from './judge.ts'
+import { cannotFinish, finishSummaries } from './mergeRuns.ts'
 import { addCall, costLine, generate, keyOrExit, noCost, pause, runsAsked, samplePatients, saveScores, runRetry } from './scores.ts'
 import { getGeminiModel } from './settings.ts'
 import { summarize, type Result, type Visit } from './summarize.ts'
@@ -83,7 +84,11 @@ export async function runSummaries(visits: Visit[], deps: SummaryDeps): Promise<
 
 // ── Week 8, December 15: the same run from the Scores panel's step 5 button ─────────────────────────
 type Db = Parameters<typeof recordCall>[0]
-export type SummariesOnceDeps = Partial<Pick<SummaryDeps, 'write' | 'judge' | 'wait' | 'progress'>> & { save?: (part: { summaries: SummaryScores }) => void }
+export type SummariesOnceDeps = Partial<Pick<SummaryDeps, 'write' | 'judge' | 'wait' | 'progress'>> & {
+  save?: (part: { summaries: SummaryScores }) => void
+  /** December 16: a saved run that skipped summaries. Only those are written and judged, and added to it. */
+  finish?: SummaryScores
+}
 
 /**
  * One run of npm run score-summaries for the panel's button: the twelve intake forms, each written and judged,
@@ -93,7 +98,12 @@ export type SummariesOnceDeps = Partial<Pick<SummaryDeps, 'write' | 'judge' | 'w
 export async function scoreSummariesOnce(apiKey: string, db: Db, print: (line: string) => void, deps: SummariesOnceDeps = {}): Promise<{ ok: true; summaries: SummaryScores } | { ok: false; message: string }> {
   const model = getGeminiModel()
   const record = (row: Parameters<typeof recordCall>[1]) => recordCall(db, row)
-  const visits: Visit[] = samplePatients().map((patient) => ({ patient, visit: patient.intake }))
+  const { finish } = deps
+  const left = finish?.runs[finish.runs.length - 1].skipped
+  const problem = finish && (cannotFinish(left, finish.model, model) || cannotFinish(left, finish.judge, JUDGE_MODEL))
+  if (problem) return { ok: false, message: problem }
+  const patients = samplePatients().filter((p) => !finish || left!.some((s) => s.name === p.fullName))
+  const visits: Visit[] = patients.map((patient) => ({ patient, visit: patient.intake }))
   const write = deps.write ?? ((v: Visit) => summarize({ formId: v.visit.id }, { findVisit: () => v, apiKey, model, generate, record, retry: runRetry() }))
   const judge = deps.judge ?? ((form: string, summary: string) => judgeSummary(form, summary, { apiKey, model: JUDGE_MODEL, generate, record, retry: runRetry() }))
   let failure = ''
@@ -104,7 +114,7 @@ export async function scoreSummariesOnce(apiKey: string, db: Db, print: (line: s
     wait: deps.wait ?? pause, print, progress: deps.progress,
   })
   if (run.summaries === 0) return { ok: false, message: failure || 'No summary could be scored.' }
-  const summaries: SummaryScores = { at: new Date().toISOString(), model, judge: JUDGE_MODEL, runs: [run] }
+  const summaries: SummaryScores = finish ? finishSummaries(finish, run) : { at: new Date().toISOString(), model, judge: JUDGE_MODEL, runs: [run] }
   ;(deps.save ?? saveScores)({ summaries })
   return { ok: true, summaries }
 }

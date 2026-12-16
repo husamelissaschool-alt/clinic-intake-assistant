@@ -57,7 +57,7 @@ import type { ModelInput, ModelStep } from './gemini.ts'
 import { readScan } from './readScan.ts'
 // ── end Week 7 ──────────────────────────────────────────────────────────────────────────────────
 // ── Week 8 ──────────────────────────────────────────────────────────────────────────────────────
-import { readScores } from './scores.ts'
+import { readScores, savedScans } from './scores.ts'
 import type { Skipped } from '../src/lib/types.ts' // Week 8, December 16: what a run had to skip, and why
 import { scoreSummariesOnce } from './scoreSummaries.ts' // Week 8, December 15: step 5's buttons
 import { checkJudgeOnce } from './checkJudge.ts'
@@ -430,6 +430,12 @@ function runError(res: express.Response, e: unknown) {
   res.status(500).json({ error: `The server hit an error during the run, so nothing was saved. The reason it gave: ${e instanceof Error ? e.message : String(e)}` })
 }
 
+/** December 16: the rerun buttons ask for the skipped ones only. */
+const skippedOnly = (req: express.Request) => (req.body as { skippedOnly?: unknown } | undefined)?.skippedOnly === true
+const NOTHING_TO_FINISH = 'There is no saved run of yours to finish. Press Run for a full run.'
+/** How many the saved run still has to send, for the progress bar. */
+const leftOf = (saved?: { runs: { skipped?: Skipped[] }[] }) => saved?.runs[saved.runs.length - 1].skipped?.length
+
 app.post('/api/score-scans', async (req, res) => {
   const apiKey = getGeminiKey()
   if (!apiKey) {
@@ -445,9 +451,15 @@ app.post('/api/score-scans', async (req, res) => {
     res.status(409).json({ error: 'A scoring run is already going. Wait for it to finish.' })
     return
   }
-  Object.assign(scoring, { running: true, done: 0, total: 12, version, kind: 'scans', skipped: [] })
+  // December 16: with `skippedOnly`, the saved run is finished: only the forms it skipped are sent.
+  const finish = skippedOnly(req) ? savedScans(readScores().own, readVersion(version).name) : undefined
+  if (skippedOnly(req) && !finish) {
+    res.status(409).json({ error: NOTHING_TO_FINISH })
+    return
+  }
+  Object.assign(scoring, { running: true, done: 0, total: leftOf(finish) ?? 12, version, kind: 'scans', skipped: [] })
   try {
-    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line), { version, progress: (done, total, skipped) => Object.assign(scoring, { done, total, skipped }) })
+    const outcome = await scoreScansOnce(apiKey, db, (line) => console.log(line), { version, finish, progress: (done, total, skipped) => Object.assign(scoring, { done, total, skipped }) })
     if (!outcome.ok) {
       res.status(503).json({ error: outcome.message })
       return
@@ -490,11 +502,17 @@ async function judgeRoute(res: express.Response, kind: 'summaries' | 'judge', to
   }
 }
 
-app.post('/api/score-summaries', (_req, res) =>
-  judgeRoute(res, 'summaries', 12, (apiKey, progress) => scoreSummariesOnce(apiKey, db, (line) => console.log(line), { progress })))
+app.post('/api/score-summaries', (req, res) => {
+  const finish = skippedOnly(req) ? readScores().own.summaries : undefined
+  if (skippedOnly(req) && !finish) return void res.status(409).json({ error: NOTHING_TO_FINISH })
+  return judgeRoute(res, 'summaries', leftOf(finish) ?? 12, (apiKey, progress) => scoreSummariesOnce(apiKey, db, (line) => console.log(line), { progress, finish }))
+})
 
-app.post('/api/check-judge', (_req, res) =>
-  judgeRoute(res, 'judge', 18, (apiKey, progress) => checkJudgeOnce(apiKey, db, (line) => console.log(line), { progress })))
+app.post('/api/check-judge', (req, res) => {
+  const finish = skippedOnly(req) ? readScores().own.judge : undefined
+  if (skippedOnly(req) && !finish) return void res.status(409).json({ error: NOTHING_TO_FINISH })
+  return judgeRoute(res, 'judge', leftOf(finish) ?? 18, (apiKey, progress) => checkJudgeOnce(apiKey, db, (line) => console.log(line), { progress, finish }))
+})
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 
 // After `npm run build`, the finished page sits in dist/ and this server serves it too, so

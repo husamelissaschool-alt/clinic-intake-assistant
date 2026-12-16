@@ -119,6 +119,28 @@ export function withPrevious(old: Scores, part: Partial<Scores>): Scores {
   return { ...old, ...previous, history: [...before, runPoint(part.scans)].slice(-40), byVersion, ...part }
 }
 
+/** December 16: your last saved scan run under one version's name. */
+export function savedScans(own: Scores, version: string): ScanScores | undefined {
+  return own.byVersion?.[version] ?? [own.scans, own.previousScans].find((s) => s && readVersionName(s.version) === version)
+}
+
+/**
+ * December 16: a finished run takes the place of the saved one it completes, everywhere that one is kept. It is the
+ * same run, so it keeps its date, adds no point to the history line and pushes no other run out.
+ */
+export function withFinished(old: Scores, scans: ScanScores): Scores {
+  const name = readVersionName(scans.version)
+  const same = (s: { at: string; version?: string }) => s.at === scans.at && readVersionName(s.version) === name
+  const swap = (s?: ScanScores) => (s && same(s) ? scans : s)
+  return {
+    ...old,
+    ...(old.scans && { scans: swap(old.scans) }),
+    ...(old.previousScans && { previousScans: swap(old.previousScans) }),
+    ...(old.byVersion && { byVersion: Object.fromEntries(Object.entries(old.byVersion).map(([k, s]) => [k, swap(s)!])) }),
+    ...(old.history && { history: old.history.map((p) => (same(p) ? runPoint(scans) : p)) }),
+  }
+}
+
 /** One run as a point on the history line: the run the headline shows (the last with the full total), its date and instructions. */
 export function runPoint(s: ScanScores): RunPoint {
   const run = s.runs.reduce((best, r) => (r.fields >= best.fields ? r : best), s.runs[0])
@@ -127,7 +149,16 @@ export function runPoint(s: ScanScores): RunPoint {
 
 /** Saves one part of your own results and leaves the other parts as they were. */
 export function saveScores(part: Partial<Scores>): void {
+  write(withPrevious(readFile(OWN_FILE), part))
+}
+
+/** December 16: saves a scan run that a rerun finished, in the place of the run it completes. */
+export function saveFinished(scans: ScanScores): void {
+  write(withFinished(readFile(OWN_FILE), scans))
+}
+
+function write(scores: Scores): void {
   mkdirSync(dirname(OWN_FILE), { recursive: true })
-  writeFileSync(OWN_FILE, `${JSON.stringify(withPrevious(readFile(OWN_FILE), part), null, 2)}\n`)
+  writeFileSync(OWN_FILE, `${JSON.stringify(scores, null, 2)}\n`)
   console.log('\nSaved on this computer. Open Scores in the app to see it.')
 }
