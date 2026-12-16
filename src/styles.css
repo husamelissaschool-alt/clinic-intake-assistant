@@ -415,9 +415,6 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .step-tab.current { border-color: var(--blue); background: var(--blue); color: #fff; }
 .step-tab.current .step-no { background: #fff; color: var(--blue); }
 .step { display: flex; flex-direction: column; gap: 14px; }
-.step-explain { padding: 12px 16px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line-soft); }
-.step-explain strong { display: block; margin-bottom: 4px; font-size: 15px; color: var(--blue-dark); }
-.step-explain p { margin: 0; color: var(--ink); line-height: 1.5; }
 .step-who { margin: 0; font-size: 13px; }
 .metric-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .metric { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--line-soft); border-radius: 10px; }
@@ -479,7 +476,7 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .step-list tr.group th { position: static; text-align: left; padding: 7px 10px; background: var(--bg); color: var(--ink); font-size: 12px; letter-spacing: 0; text-transform: none; }
 .step-list tr.danger-group th { color: #b3261e; }
 .step-nav { display: flex; justify-content: space-between; margin: 16px 0 0; }
-.step-nav button:only-child { margin-left: auto; }
+.step-nav .primary { margin-left: auto; }
 .scores-graph .label.danger { fill: #b3261e; font-weight: 600; }
 .scores-graph .bar.danger { fill: #d64545; }
 /* December 15 (second version): how the data moves through scoring, a diagram along the bottom of the steps. */
@@ -544,15 +541,47 @@ body.resizing { user-select: none; cursor: ns-resize; }
 /* December 15 (late night): the simpler Scores steps. The scoring path along the top of every step, in the bottom
    diagram's style; step 1's form beside the AI's wrong boxes; step 2's one number; step 3's changed lines; step 4's
    scoreboard. */
-.path-strip { --flow-line: #b9c6dd; display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
-.path-row { display: flex; align-items: center; gap: 8px; transition: opacity 0.2s; }
-.path-row.dim { opacity: 0.45; }
-.path-row-label { flex: none; width: 74px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
-.path-row .flow-node { flex: 1 1 0; min-width: 0; }
-.path-pair { display: flex; flex-direction: column; gap: 6px; flex: 1 1 0; min-width: 0; }
-.path-pair .flow-node { max-width: none; }
-.path-arrow { position: relative; flex: none; width: 22px; height: 2px; background: var(--flow-line); }
-.path-arrow::after { content: ''; position: absolute; right: -2px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--flow-line); border-right: 0; }
+.path-strip { --flow-line: #9fb0cc; container-type: inline-size; margin: 0 0 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.path { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr); grid-template-rows: auto 22px auto 34px; align-items: stretch; }
+.path.no-loop { grid-template-rows: auto 22px auto; }
+.path .flow-node { justify-content: center; }
+.path .flow-node.data.flow-lit, .path .flow-node.result.flow-lit { background: var(--tint); }
+.main-1 { grid-area: 1 / 1; } .main-2 { grid-area: 1 / 3; } .main-3 { grid-area: 1 / 5; } .main-4 { grid-area: 1 / 7; }
+.under-2 { grid-area: 3 / 3; } .under-3 { grid-area: 3 / 5; }
+.right-1 { grid-area: 1 / 2; } .right-2 { grid-area: 1 / 4; } .right-3 { grid-area: 1 / 6; }
+.up-2 { grid-area: 2 / 3; } .up-3 { grid-area: 2 / 5; }
+.path-arrow { position: relative; align-self: center; height: 2px; margin: 0 8px 0 4px; background: var(--flow-line); }
+.path-arrow::after { content: ''; position: absolute; right: -5px; top: -5px; border: 6px solid transparent; border-left: 8px solid var(--flow-line); border-right: 0; }
+.path-up { position: relative; justify-self: center; width: 2px; margin: 9px 0 2px; background: var(--flow-line); }
+.path-up::before { content: ''; position: absolute; top: -6px; left: -5px; border: 6px solid transparent; border-bottom: 8px solid var(--flow-line); border-top: 0; }
+/* The line back: from under the score, down, left, and up into the prompt. It spans the middle of Gemini's column to the middle of the score's. */
+.path-loop { grid-area: 2 / 3 / 5 / 8; position: relative; z-index: 0; pointer-events: none; --half: calc((100% - 60px) / 6); }
+.path-loop::before { content: ''; position: absolute; left: var(--half); right: var(--half); top: 4px; bottom: 10px; border: 2px dashed var(--flow-line); border-top: 0; border-left: 0; border-radius: 0 0 10px 0; }
+.path-loop::after { content: ''; position: absolute; left: calc(var(--half) - 5px); bottom: 24px; border: 6px solid transparent; border-bottom: 8px solid var(--flow-line); border-top: 0; }
+.path-loop span { position: absolute; left: calc(var(--half) + 24px); bottom: 2px; padding: 0 8px; background: var(--card); color: var(--muted); font-size: 11.5px; line-height: 18px; }
+.path-loop span::before { content: ''; position: absolute; left: -24px; bottom: 8px; height: 15px; border-left: 2px dashed var(--flow-line); }
+.path-loop.lit-loop { --flow-line: var(--blue); }
+.path-loop.lit-loop span { color: var(--blue-dark); font-weight: 600; }
+/* December 16: the window in clear sections. A grey window, a blue band that names the step, and every part a white
+   card with its own title bar. What stands inside a part gives up its own frame, so there is one frame, not two. */
+.settings.scores.simple { background: var(--bg); gap: 10px; }
+.steps { display: flex; flex-direction: column; gap: 16px; }
+.steps .step { display: flex; flex-direction: column; gap: 16px; }
+.steps .step-tabs { position: sticky; top: -20px; z-index: 2; margin: 0 -24px; padding: 10px 24px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.step-band { padding: 16px 20px; border-radius: 14px; background: var(--blue-dark); color: #fff; }
+.step-band-no { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #cfdcfb; }
+.settings .step-band h3 { margin: 2px 0 4px; font-size: 24px; line-height: 1.2; }
+.step-band p { margin: 0; line-height: 1.5; }
+.part { border: 1px solid #d3dbe7; border-radius: 14px; background: var(--card); box-shadow: 0 1px 3px rgba(16, 23, 42, 0.06); overflow: hidden; }
+.part-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; padding: 10px 18px; border-bottom: 1px solid #d3dbe7; background: #e9eff8; }
+.part-head h4 { margin: 0; font-size: 15px; font-weight: 700; }
+.part-tag { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.part-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; }
+.part .path-strip, .part .flow { margin: 0; padding: 0; border: 0; border-radius: 0; }
+.part .big-score, .part .box-grid, .part .prompt-diff { padding: 0; border: 0; border-radius: 0; }
+.part .judge-runs { margin: 0; padding: 0; border: 0; }
+.steps .step-nav { margin: 0; }
+.steps .run-cost { align-self: flex-end; line-height: 36px; }
 .hook { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
 .hook-scan { display: flex; flex-direction: column; gap: 6px; }
 .hook-scan img, .hook-scan iframe { width: 100%; max-height: 560px; object-fit: contain; object-position: top; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
@@ -589,7 +618,6 @@ body.resizing { user-select: none; cursor: ns-resize; }
 .board-box.broke { background: #fdf0ef; border-color: #f1c4c0; }
 .board-box.broke strong { color: #b3261e; }
 @media (max-width: 760px) { .hook, .scoreboard { grid-template-columns: 1fr; } }
-.hook-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .box-grid { margin: 0; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow-x: auto; }
 .box-grid-rows { display: flex; flex-direction: column; gap: 3px; }
 .box-grid-row { display: flex; align-items: center; gap: 2px; }

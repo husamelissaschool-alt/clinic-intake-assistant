@@ -753,6 +753,21 @@ fault (grey). Pointing at a square names the patient and box and what was read. 
 the new prompt fixed (green) and broke (red), and those wrong before and after (grey). Step 1 has "Another form (n of N)"
 to step through every form with an AI mistake, most mistakes first. `READING_FIELDS` is exported from `missTarget.ts`.
 
+**The top diagram redrawn, and clear sections (December 16, home computer).** Husam asked how the top diagram differs from
+*How the data moves through scoring*, and to fix it. It was the same picture twice, and the top one hid the answer key in a
+note, joined the form and the prompt to one loose arrow, and kept a faded second row on screen. Now the two have different jobs:
+- **Top, "The path of one form"** (`PathStrip`): one form, no totals. Scanned form → Gemini reads it → Code checks each box →
+  Score, with the prompt under Gemini and the answer key under the code, each with an arrow up, and a dashed line back from the
+  score to the prompt ("Change the prompt, read the same form again, compare the scores"). The boxes the step is about are blue.
+  Step 5 shows "The path of one summary" instead: typed form → Gemini sums it up → a second AI judges it, against the same typed
+  form → Grades.
+- **Bottom, "How the data moves through scoring"**: all the forms, with the latest saved numbers. Only its caption changed.
+
+Then he asked for the sections to be more defined. A dark blue band names the step ("Step 2 of 5, Baseline", with the same two
+sentences as before); every part of the window is a white card with its own title bar (`Part`) on a grey window; Back and Next
+are buttons that name the step they go to; the step tabs stay in view while you scroll; and a new step opens at its top. No
+number, prompt, server file or model call changed. 171 tests.
+
 ## Rules and conventions every chat must follow
 
 These came from Husam directly and apply to any chat working on this project.

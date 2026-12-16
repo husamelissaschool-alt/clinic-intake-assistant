@@ -5,10 +5,11 @@
 // step is now the scoring path at the top with its part lit, two sentences on what we are doing, and
 // one main thing. Step 1 is one scanned form beside the boxes the AI got wrong; step 2 one number;
 // step 3 the one picker and the one scoring Run button, with exactly what the new prompt changes;
-// step 4 a scoreboard; step 5 the judge. The diagram at the bottom stays. Every number comes from the
+// step 4 a scoreboard; step 5 the judge. The diagram at the bottom stays. December 16: a band names the step
+// you are on, and every part of the window is a card with its own title (Part). Every number comes from the
 // saved results (your own file and the course's); the only controls that call the model are the Run
 // buttons in steps 3 and 5.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { loadPatients } from '../../lib/data'
 import { READ_VERSIONS, readVersionName, type ReadVersionKey } from '../../lib/readVersions'
 import type { JudgeScores, Patient, ScanMiss, ScanScores, Scores, SummaryScores } from '../../lib/types'
@@ -16,6 +17,14 @@ import { READING_FIELDS } from './missTarget'
 import type { JudgeRunKind, Progress, RunKind, SavedScores, VersionText } from './scores'
 
 export const STEPS = ['What we score', 'Baseline', 'Change the prompt', 'Before and after', 'Judge'] as const
+/** What we are doing in each step, in two sentences, for the band at the top. */
+const STEP_LINES = [
+  'The AI reads a scanned paper form into boxes. Code checks every box against the typed record, the answer key; red is a box the AI got wrong.',
+  'This is the score with the Original prompt, the instructions the app uses today. Every change we try is measured against this number.',
+  'We change only the instructions: same model, same forms, same checks. Pick a version, see exactly what it adds, and press Run.',
+  'The same forms scored with the new prompt, beside the Original. Fixed means wrong before and right now; broke means right before and wrong now.',
+  'A second AI grades the summaries the app writes. Then we test the judge itself with mistakes we planted on purpose.',
+]
 
 /** Fields where a wrong reading that looks right is dangerous: allergies, medicines, the blood thinner, the birth date, pregnancy. */
 export const DANGEROUS = new Set(['allergies', 'no_known_allergies', 'medications', 'no_medications', 'blood_thinner', 'date_of_birth', 'pregnancy'])
@@ -68,6 +77,12 @@ function latestByVersion(own: Scores): Record<string, ScanScores> {
 export function StepsView({ saved, version, setVersion, running, runKind, progress, run, runJudge, noKey, versions }: Props) {
   const busy = runKind !== null
   const [step, setStep] = useState(0)
+  const top = useRef<HTMLDivElement>(null)
+  /** A new step starts at its top, wherever you had scrolled to in the last one. */
+  function goTo(next: number) {
+    setStep(next)
+    top.current?.closest('.settings')?.scrollTo({ top: 0 })
+  }
   const own = latestByVersion(saved.own)
   const course = saved.course.scans
   const baseline = own.Original ?? course
@@ -80,14 +95,19 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
   }, [])
   const forms = scoredForms(patients, baseline)
   return (
-    <div className="steps">
+    <div className="steps" ref={top}>
       <nav className="step-tabs" aria-label="Steps">
         {STEPS.map((name, i) => (
-          <button key={name} type="button" className={i === step ? 'step-tab current' : 'step-tab'} onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}>
+          <button key={name} type="button" className={i === step ? 'step-tab current' : 'step-tab'} onClick={() => goTo(i)} aria-current={i === step ? 'step' : undefined}>
             <span className="step-no">{i + 1}</span>{name}
           </button>
         ))}
       </nav>
+      <header className="step-band">
+        <span className="step-band-no">Step {step + 1} of {STEPS.length}</span>
+        <h3>{STEPS[step]}</h3>
+        <p>{STEP_LINES[step]}</p>
+      </header>
       <PathStrip step={step} />
       {step === 0 && <WhatWeScore baseline={baseline} patients={patients} />}
       {step === 1 && <Baseline run={baseline} who={baselineWho} forms={forms} />}
@@ -95,8 +115,8 @@ export function StepsView({ saved, version, setVersion, running, runKind, progre
       {step === 3 && <BeforeAfter baseline={baseline} chosen={chosen} chosenName={chosenName} picked={version} forms={forms} />}
       {step === 4 && <Judge course={saved.course} own={saved.own} runKind={runKind} progress={progress} noKey={noKey} onRun={runJudge} />}
       <p className="step-nav">
-        {step > 0 && <button type="button" className="link dark" onClick={() => setStep(step - 1)}>← {STEPS[step - 1]}</button>}
-        {step < STEPS.length - 1 && <button type="button" className="link dark" onClick={() => setStep(step + 1)}>{STEPS[step + 1]} →</button>}
+        {step > 0 && <button type="button" className="secondary" onClick={() => goTo(step - 1)}>← Step {step}: {STEPS[step - 1]}</button>}
+        {step < STEPS.length - 1 && <button type="button" className="primary" onClick={() => goTo(step + 1)}>Step {step + 2}: {STEPS[step + 1]} →</button>}
       </p>
       <DataFlow step={step} baseline={baseline} chosen={chosen} chosenName={chosenName} summaries={saved.own.summaries ?? saved.course.summaries} judge={saved.own.judge ?? saved.course.judge} />
     </div>
@@ -152,15 +172,15 @@ function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { st
   const jr = judge?.runs[judge.runs.length - 1]
   const yes = (q: 'supported' | 'complete' | 'no_advice') => (sr ? `${sr.answers[q].yes} of ${sr.summaries}` : '—')
   return (
+    <Part title="How the data moves through scoring" tag="All the steps together">
     <figure className="flow" aria-label="How the data moves through scoring">
       <figcaption className="flow-title">
-        <span className="scores-label">How the data moves through scoring</span>
         <span className="flow-key" aria-hidden="true">
           <span><i className="flow-swatch data" />what goes in</span>
           <span><i className="flow-swatch work" />what works on it</span>
           <span><i className="flow-swatch result" />what comes out</span>
         </span>
-        <span className="muted">Latest saved numbers: yours where you have a run, the course's otherwise.</span>
+        <span className="muted">The same work for all {b ? b.forms : 'the'} forms, with the latest saved numbers: yours where you have a run, the course's otherwise.</span>
       </figcaption>
       <div className="flow-stages">
         <FlowStage no={1} name="Reading" steps="Step 1" line="The forms and the prompt go into Gemini; the filled boxes come out." current={stage === 0} feeds>
@@ -225,6 +245,7 @@ function DataFlow({ step, baseline, chosen, chosenName, summaries, judge }: { st
         </FlowStage>
       </div>
     </figure>
+    </Part>
   )
 }
 
@@ -269,66 +290,87 @@ function BoxGrid({ forms, cell, legend, label }: { forms: string[]; cell: (patie
   )
 }
 
-/** The plain words at the top of every step: what we are doing, in two sentences. */
-function Explain({ title, children }: { title: string; children: React.ReactNode }) {
+/** One part of the window: a card with its own title bar, so it is clear where one part ends and the next begins. */
+function Part({ title, tag, children }: { title: string; tag?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="step-explain">
-      <strong>{title}</strong>
-      <p>{children}</p>
-    </div>
+    <section className="part" aria-label={title}>
+      <header className="part-head">
+        <h4>{title}</h4>
+        {tag && <span className="part-tag">{tag}</span>}
+      </header>
+      <div className="part-body">{children}</div>
+    </section>
   )
 }
 
 /**
- * The scoring path along the top of every step (December 15, late night, from a call with Husam: lean on visuals).
- * The same boxes and colours as the diagram at the bottom, without numbers: the reading test on one row, the judge on
- * the other, and the part the step is about lit.
+ * The path at the top of every step: what happens to ONE form, with no totals. The diagram at the bottom is the same
+ * work for all the forms, with the saved numbers. Redrawn December 16, because the first version hid the answer key in
+ * a note, joined the form and the prompt to one loose arrow, and kept a faded second row on screen.
+ *
+ * The main line runs left to right. What a worker also needs stands under it, with an arrow up: the prompt under
+ * Gemini, the answer key under the code. Steps 1 to 4 show the reading test, with the line back from the score to the
+ * prompt; step 5 shows the judge's path. The boxes this step is about are lit.
  */
-const LIT: Record<number, string[]> = {
-  0: ['form', 'read'],
-  1: ['check', 'board'],
-  2: ['prompt', 'read'],
-  3: ['board'],
-  4: ['summary', 'judge', 'grades'],
-}
+type PathBox = { id: string; kind: 'data' | 'work' | 'result'; title: string; note: string }
+type Path = { label: string; main: [PathBox, PathBox, PathBox, PathBox]; under: [PathBox | null, PathBox] }
 
-function PathNode({ id, step, kind, title, note }: { id: string; step: number; kind: 'data' | 'work' | 'result'; title: string; note: string }) {
-  const lit = LIT[step]?.includes(id)
+const READING_PATH: Path = {
+  label: 'The path of one form',
+  main: [
+    { id: 'form', kind: 'data', title: 'Scanned form', note: "the patient's paper form" },
+    { id: 'read', kind: 'work', title: 'Gemini reads it', note: 'and fills in 46 boxes' },
+    { id: 'check', kind: 'work', title: 'Code checks each box', note: 'no AI: the same or not?' },
+    { id: 'score', kind: 'result', title: 'Score', note: 'boxes right, boxes wrong' },
+  ],
+  under: [
+    { id: 'prompt', kind: 'data', title: 'Prompt', note: 'the instructions, the one part we change' },
+    { id: 'key', kind: 'data', title: 'Answer key', note: 'the same form, typed into the app' },
+  ],
+}
+const JUDGE_PATH: Path = {
+  label: 'The path of one summary',
+  main: [
+    { id: 'typed', kind: 'data', title: 'Typed form', note: "the patient's form in the app" },
+    { id: 'write', kind: 'work', title: 'Gemini sums it up', note: 'in four lines' },
+    { id: 'judge', kind: 'work', title: 'A second AI judges it', note: 'three yes-or-no questions' },
+    { id: 'grades', kind: 'result', title: 'Grades', note: 'yes or no to each question' },
+  ],
+  under: [null, { id: 'same', kind: 'data', title: 'The same typed form', note: 'what the summary must agree with' }],
+}
+const LIT: string[][] = [
+  ['form', 'read', 'check', 'key'],
+  ['score'],
+  ['prompt', 'read', 'loop'],
+  ['score', 'loop'],
+  ['judge', 'same', 'grades'],
+]
+
+function PathNode({ node, lit, place }: { node: PathBox; lit: boolean; place: string }) {
   return (
-    <div className={`flow-node ${kind}${lit ? ' flow-lit' : ''}`}>
-      <span className="flow-node-title">{title}</span>
-      <span className="flow-node-note">{note}</span>
+    <div className={`flow-node ${node.kind} ${place}${lit ? ' flow-lit' : ''}`}>
+      <span className="flow-node-title">{node.title}</span>
+      <span className="flow-node-note">{node.note}</span>
     </div>
   )
 }
-const Arrow = () => <span className="path-arrow" aria-hidden="true" />
 
 function PathStrip({ step }: { step: number }) {
-  const judging = step === 4
+  const path = step === 4 ? JUDGE_PATH : READING_PATH
+  const lit = LIT[step] ?? []
+  const loop = path === READING_PATH
   return (
-    <figure className="path-strip" aria-label="The scoring path; the part this step is about is lit">
-      <div className={judging ? 'path-row dim' : 'path-row'}>
-        <span className="path-row-label">Reading test</span>
-        <div className="path-pair">
-          <PathNode id="form" step={step} kind="data" title="Scanned form" note="the patient's paper form" />
-          <PathNode id="prompt" step={step} kind="data" title="Prompt" note="the instructions we can change" />
-        </div>
-        <Arrow />
-        <PathNode id="read" step={step} kind="work" title="Gemini reads it" note="fills in 46 boxes" />
-        <Arrow />
-        <PathNode id="check" step={step} kind="work" title="Code checks each box" note="against the answer key, no AI" />
-        <Arrow />
-        <PathNode id="board" step={step} kind="result" title="Scoreboard" note="boxes right, fixed, broke" />
-      </div>
-      <div className={judging ? 'path-row' : 'path-row dim'}>
-        <span className="path-row-label">Judge</span>
-        <PathNode id="summary" step={step} kind="data" title="Summary" note="the app's short summary of a form" />
-        <Arrow />
-        <PathNode id="judge" step={step} kind="work" title="Judge, a second AI" note="reads it beside the form" />
-        <Arrow />
-        <PathNode id="grades" step={step} kind="result" title="Grades" note="three yes-or-no answers" />
+    <Part title={path.label} tag="Blue: what this step is about">
+    <figure className="path-strip" aria-label={`${path.label}. The part this step is about is lit.`}>
+      <div className={loop ? 'path' : 'path no-loop'}>
+        {path.main.map((node, i) => <PathNode key={node.id} node={node} lit={lit.includes(node.id)} place={`main-${i + 1}`} />)}
+        {[1, 2, 3].map((n) => <span key={n} className={`path-arrow right-${n}`} aria-hidden="true" />)}
+        {path.under.map((node, i) => node && <PathNode key={node.id} node={node} lit={lit.includes(node.id)} place={`under-${i + 2}`} />)}
+        {path.under.map((node, i) => node && <span key={node.id} className={`path-up up-${i + 2}`} aria-hidden="true" />)}
+        {loop && <div className={lit.includes('loop') ? 'path-loop lit-loop' : 'path-loop'}><span>Change the prompt, read the same form again, compare the scores</span></div>}
       </div>
     </figure>
+    </Part>
   )
 }
 
@@ -340,8 +382,8 @@ const JUDGE_RUNS: { kind: JudgeRunKind; label: string; what: string; cost: strin
 
 function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | null; progress: Progress | null; noKey?: boolean; onRun: (kind: JudgeRunKind) => void }) {
   return (
+    <Part title="Run it yourself">
     <div className="judge-runs">
-      <h4>Run it yourself</h4>
       {JUDGE_RUNS.map((r) => {
         const going = runKind === r.kind
         const done = going && progress?.running && progress.kind === r.kind ? progress.done : 0
@@ -367,6 +409,7 @@ function JudgeRuns({ runKind, progress, noKey, onRun }: { runKind: RunKind | nul
       })}
       {noKey && <p className="muted">These buttons need a Gemini key. Add one in Settings first.</p>}
     </div>
+    </Part>
   )
 }
 
@@ -396,21 +439,15 @@ function WhatWeScore({ baseline, patients }: { baseline?: ScanScores; patients: 
   const rest = perForm - wrong.length - paper
   return (
     <section className="step">
-      <Explain title="What we score">
-        The AI reads a scanned paper form into boxes. Code checks every box against the typed record, the answer key; red is a
-        box the AI got wrong.
-      </Explain>
       {!name ? <p className="notice">No saved results yet.</p> : (
+        <Part title={`One form: ${name}`} tag={names.length > 1 && (
+          <button type="button" className="link dark" onClick={() => setShown((i) => i + 1)}>
+            Another form ({(shown % names.length) + 1} of {names.length}) →
+          </button>
+        )}>
         <div className="hook">
           <div className="hook-scan">
-            <div className="hook-head">
-              <span className="scores-label">{possessive(name)} paper form</span>
-              {names.length > 1 && (
-                <button type="button" className="link dark" onClick={() => setShown((i) => i + 1)}>
-                  Another form ({(shown % names.length) + 1} of {names.length}) →
-                </button>
-              )}
-            </div>
+            <span className="scores-label">The paper form</span>
             {scan ? (
               /\.pdf$/i.test(scan.scan_file ?? '')
                 ? <iframe src={`/api/scans/${scan.id}`} title={`${possessive(name)} scanned form`} />
@@ -437,6 +474,7 @@ function WhatWeScore({ baseline, patients }: { baseline?: ScanScores; patients: 
             </p>
           </div>
         </div>
+        </Part>
       )}
     </section>
   )
@@ -448,14 +486,10 @@ function Baseline({ run, who, forms }: { run?: ScanScores; who: string; forms: s
   const byKey = new Map((run?.misses ?? []).map((m) => [key(m), m]))
   return (
     <section className="step">
-      <Explain title="Baseline">
-        This is the score with the Original prompt, the instructions the app uses today. Every change we try is measured against
-        this number.
-      </Explain>
       {r ? (
         <>
+          <Part title="The score" tag={who}>
           <div className="big-score">
-            <span className="scores-label">{who}</span>
             <strong>{r.matched} <span className="of">of {r.fields}</span></strong>
             <span className="unit">boxes right on the 12 forms · {pct(r.matched, r.fields)}</span>
           </div>
@@ -463,11 +497,14 @@ function Baseline({ run, who, forms }: { run?: ScanScores; who: string; forms: s
             <strong>{r.model}</strong> of the {r.fields - r.matched} wrong boxes are the AI's mistakes; a better prompt can try to fix
             those. The other {r.paper} are the paper's: blank, cut off, or written beside the box.
           </p>
+          </Part>
+          <Part title="Every box, form by form">
           <BoxGrid forms={forms} label="Every box of every form, with the Original prompt" legend={['right', 'ai', 'paper']}
             cell={(patient, field) => {
               const m = byKey.get(`${patient}|${field}`)
               return { kind: !m ? 'right' : m.whose === 'paper' ? 'paper' : 'ai', miss: m }
             }} />
+          </Part>
         </>
       ) : <p className="notice">No Original run saved yet.</p>}
     </section>
@@ -487,10 +524,7 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
   const total = progress?.total || 12
   return (
     <section className="step">
-      <Explain title="Change the prompt">
-        We change only the instructions: same model, same forms, same checks. Pick a version, see exactly what it adds, and press
-        Run.
-      </Explain>
+      <Part title="Pick a version and run it">
       <div className="scores-run-row">
         <label className="scores-version">
           Prompt version
@@ -510,10 +544,11 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
           <span>{done === 0 ? 'Starting…' : `Form ${done} of ${total} read`}{progress?.version && progress.version !== version ? ` (${readVersionName(progress.version)})` : ''}</span>
         </div>
       )}
+      </Part>
       {!versions ? <p className="muted">Loading the instructions…</p> : (
         <>
+          <Part title="What changed from the Original" tag={readVersionName(version)}>
           <div className="prompt-diff">
-            <span className="scores-label">What changed from the Original</span>
             {version === 'original' ? (
               <p className="muted">Nothing: this is the Original, the baseline. Pick another version to see what it changes.</p>
             ) : (
@@ -525,12 +560,12 @@ function ChangePrompt({ version, setVersion, versions, running, busy, progress, 
               </>
             )}
           </div>
-          <div>
-            <span className="scores-label">{version === 'original' ? 'The Original prompt' : 'The new prompt'}, as Gemini receives it</span>
+          </Part>
+          <Part title={`${version === 'original' ? 'The Original prompt' : 'The new prompt'}, as Gemini receives it`}>
             <pre className="prompt-text" aria-label="The reading instructions, changed lines in green">
               {pickedLines.map((l, i) => (l.trim() && !inOriginal.has(l.trim()) ? <mark key={i} className="added">{l}{'\n'}</mark> : `${l}\n`))}
             </pre>
-          </div>
+          </Part>
         </>
       )}
     </section>
@@ -550,16 +585,13 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms }: { baseline
   const some = (ms: Miss[]) => `${ms.slice(0, 3).map(name).join(', ')}${ms.length > 3 ? `, and ${ms.length - 3} more` : ''}.`
   return (
     <section className="step">
-      <Explain title="Before and after">
-        The same forms scored with the new prompt, beside the Original. Fixed means wrong before and right now; broke means right
-        before and wrong now.
-      </Explain>
       {!b ? <p className="notice">No Original run saved yet.</p> : picked === 'original' ? (
         <p className="notice">Pick a new prompt version in step 3 to compare it with the Original.</p>
       ) : !c ? (
         <p className="notice">{chosenName} has not been run yet. Go to step 3 and press Run.</p>
       ) : (
         <>
+          <Part title="The score, before and after" tag={`Original → ${chosenName}`}>
           <div className="scoreboard">
             <div className="board-box">
               <span className="scores-label">Boxes right: Original → {chosenName}</span>
@@ -577,6 +609,10 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms }: { baseline
               <span className="unit">right before, wrong now</span>
             </div>
           </div>
+          {fixed.length > 0 && <p className="step-line"><strong className="fixed">Fixed:</strong> {some(fixed)}</p>}
+          {broke.length > 0 && <p className="step-line"><strong className="broke">Broke:</strong> {some(broke)}</p>}
+          </Part>
+          <Part title="Every box, form by form">
           <BoxGrid forms={forms} label={`Every box, the Original against ${chosenName}`} legend={['fixed', 'broke', 'still', 'right']}
             cell={(patient, field) => {
               const k = `${patient}|${field}`
@@ -584,8 +620,7 @@ function BeforeAfter({ baseline, chosen, chosenName, picked, forms }: { baseline
               const now = after.get(k)
               return { kind: b4 && now ? 'still' : b4 ? 'fixed' : now ? 'broke' : 'right', miss: now ?? b4 }
             }} />
-          {fixed.length > 0 && <p className="step-line"><strong className="fixed">Fixed:</strong> {some(fixed)}</p>}
-          {broke.length > 0 && <p className="step-line"><strong className="broke">Broke:</strong> {some(broke)}</p>}
+          </Part>
         </>
       )}
     </section>
@@ -602,19 +637,15 @@ function Judge({ course, own, runKind, progress, noKey, onRun }: { course: Score
   const jr = judge?.runs[judge.runs.length - 1]
   return (
     <section className="step">
-      <Explain title="Judge">
-        A second AI grades the summaries the app writes. Then we test the judge itself with mistakes we planted on purpose.
-      </Explain>
       {!sr && !jr ? <p className="notice">No summary or judge results saved yet.</p> : (
-        <div>
-          <span className="scores-label">{mine ? 'Your latest run' : "The course's saved run"}</span>
+        <Part title="The grades" tag={mine ? 'Your latest run' : "The course's saved run"}>
           <div className="metric-cards">
             {sr && <Metric value={`${sr.answers.supported.yes} of ${sr.summaries}`} label="say only what the form says" />}
             {sr && <Metric value={`${sr.answers.complete.yes} of ${sr.summaries}`} label="leave out nothing important" />}
             {sr && <Metric value={`${sr.answers.no_advice.yes} of ${sr.summaries}`} label="give no advice or diagnosis" />}
             {jr && <Metric value={`${jr.caught} of ${jr.planted}`} label="planted mistakes the judge caught" />}
           </div>
-        </div>
+        </Part>
       )}
       <JudgeRuns runKind={runKind} progress={progress} noKey={noKey} onRun={onRun} />
     </section>
