@@ -15,6 +15,9 @@
 //
 // Week 6 takes the two teaching controls out of the panel the class sees (the server still honors a
 // saved value); the panel shows the key, the model and Test connection.
+//
+// Week 9 adds one switch, the injection check, between Week 9 markers. It saves the moment it is
+// clicked, so a demo can turn it off, show what happens, and turn it back on.
 import { ABOUT } from '../../about'
 // ── Week 2 ─────────────────────────────────────────────────────────────────────────────────────
 import { useEffect, useState, type FormEvent } from 'react'
@@ -223,6 +226,24 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
             <p className={connection.state === 'error' ? 'notice error' : 'notice'} aria-live="polite">{connection.text}</p>
           )}
           {/* ── end Week 3 */}
+
+          {/* ── Week 9: the guardrail. On by default; turned off only to show what happens without it. */}
+          <h3>Injection check</h3>
+          <p className="muted">
+            Before a form goes to the model, code reads every box for words aimed at the AI, such as "ignore your
+            instructions". When it finds them, the form is not sent and the card says why. Turn it off only to show
+            what happens without it.
+          </p>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={info?.injectionCheck ?? true}
+              disabled={busy || !info}
+              onChange={(e) => send({ injectionCheck: e.target.checked })}
+            />
+            {info && !info.injectionCheck ? 'Off: forms go to the model as they are' : 'On: check every form before it goes to the model'}
+          </label>
+          {/* ── end Week 9 */}
 
           {/* ── Week 6: the Week 4 and Week 5 teaching controls (Prompt version, History sent) no longer show.
               The server still honors a saved value and defaults to version 4 and all of the history. */}

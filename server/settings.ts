@@ -31,7 +31,18 @@ export type Settings = {
   /** The teaching control: how much of the conversation Ask about this patient sends with a question. */
   chatHistory?: string
   // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 9 ───────────────────────────────────────────────────────────────────────────────────
+  /** The injection check (injectionCheck.ts): on unless someone turned it off in Settings. */
+  injectionCheck?: boolean
+  // ── end Week 9 ───────────────────────────────────────────────────────────────────────────────
 }
+
+// ── Week 9 ─────────────────────────────────────────────────────────────────────────────────────
+/** Whether the injection check runs before a form goes to the model. On by default; off only for a demo. */
+export function getInjectionCheck(path: string = SETTINGS_PATH): boolean {
+  return readSettings(path).injectionCheck !== false
+}
+// ── end Week 9 ─────────────────────────────────────────────────────────────────────────────────
 
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
 /** How much of the conversation to send: all of it (the app's own), the last 3 exchanges, or none. */

@@ -3,13 +3,13 @@
 // file: that is the whole change for the description block.
 export const ABOUT = {
   app: 'Clinic Intake Assistant',
-  week: 'Week 8',
-  feature: 'Evaluation: how good are the answers?',
+  week: 'Week 9',
+  feature: 'Guardrails: the injection check',
   description:
-    'The front desk for Harbor Clinic with five AI features. New this week, Scores: commands that ' +
-    'measure how good the answers are. Code compares every box of twelve scanned forms with the typed ' +
-    'records, a second model judges the summaries with three questions, and the judge is checked too. ' +
-    'The Scores button shows the last results. Nothing changes for the nurse: Summarize intake ' +
-    '(Week 2), Review intake (Week 4), Ask about this patient (Week 5), the Safety check (Week 6) and ' +
-    'Read the scan (Week 7) are as they were. Everything runs on this computer.',
+    'The front desk for Harbor Clinic with five AI features and Scores (Week 8). New this week, the ' +
+    'injection check: before a form goes to the model, code reads every box for words aimed at the AI ' +
+    '("ignore your instructions", "note to the AI assistant"). When it finds them, the form is not sent ' +
+    'and the card says which box and which words. Summarize intake, Review intake, Ask about this patient ' +
+    'and the Safety check all pass through it. It is on unless you turn it off below. Everything runs ' +
+    'on this computer.',
 }

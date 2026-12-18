@@ -182,6 +182,9 @@ button { font: inherit; cursor: pointer; }
 .settings .actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .settings .field-row { display: flex; gap: 10px; align-items: center; }
 .settings .field-row input { flex: 1; min-width: 0; }
+/* Week 9: the injection check switch, a checkbox beside its sentence. */
+.settings label.check-row { flex-direction: row; align-items: center; gap: 10px; font-weight: 600; }
+.settings label.check-row input { width: 18px; height: 18px; padding: 0; margin: 0; }
 /* ── end Week 2 ── */
 
 /* ── Week 3 ── the AI usage panel: a wider card with a table of today's calls. */

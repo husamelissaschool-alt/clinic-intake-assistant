@@ -9,8 +9,9 @@
 // Week 3 change between a "Week 3" and an "end Week 3" marker, every Week 4 change between a
 // "Week 4" and an "end Week 4" marker, every Week 5 change between a "Week 5" and an
 // "end Week 5" marker, every Week 6 change between a "Week 6" and an "end Week 6" marker, every
-// Week 7 change between a "Week 7" and an "end Week 7" marker, and every Week 8 change between a
-// "Week 8" and an "end Week 8" marker.
+// Week 7 change between a "Week 7" and an "end Week 7" marker, every Week 8 change between a
+// "Week 8" and an "end Week 8" marker, and every Week 9 change between a "Week 9" and an
+// "end Week 9" marker.
 //
 // `npm run dev` starts this server together with the page. `npm run dev:api` starts it alone.
 import express from 'express'
@@ -65,6 +66,10 @@ import { scoreScansOnce } from './scoreScans.ts'
 import { isReadVersionKey, READ_VERSIONS } from '../src/lib/readVersions.ts'
 import { readVersion } from './readScanVersions.ts'
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
+// ── Week 9 ──────────────────────────────────────────────────────────────────────────────────────
+import { findInjection, stoppedMessage } from './injectionCheck.ts'
+import { getInjectionCheck } from './settings.ts'
+// ── end Week 9 ──────────────────────────────────────────────────────────────────────────────────
 
 /** The port the server listens on. Vite forwards /api requests here (see vite.config.ts). */
 const PORT = Number(process.env.API_PORT ?? 8787)
@@ -138,6 +143,7 @@ function settingsReply() {
     geminiKey: keyStatus(),
     reviewPromptVersion: getReviewVersion(), // Week 4
     chatHistory: getChatHistory(), // Week 5
+    injectionCheck: getInjectionCheck(), // Week 9
   }
 }
 
@@ -147,7 +153,7 @@ function settingsReply() {
  * touched, so the panel can change one without resending the other.
  */
 app.put('/api/settings', (req, res) => {
-  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown; reviewPromptVersion?: unknown; chatHistory?: unknown }
+  const body = (req.body ?? {}) as { geminiApiKey?: unknown; geminiModel?: unknown; reviewPromptVersion?: unknown; chatHistory?: unknown; injectionCheck?: unknown }
   const settings = readSettings()
   let changed = false
   // ── Week 4: the teaching control. A number from 1 to 4; anything else is refused.
@@ -170,6 +176,16 @@ app.put('/api/settings', (req, res) => {
     changed = true
   }
   // ── end Week 5
+  // ── Week 9: the injection check, on or off. Only true or false is accepted.
+  if ('injectionCheck' in body) {
+    if (typeof body.injectionCheck !== 'boolean') {
+      res.status(400).json({ error: 'Send injectionCheck as true or false.' })
+      return
+    }
+    settings.injectionCheck = body.injectionCheck
+    changed = true
+  }
+  // ── end Week 9
   for (const field of ['geminiApiKey', 'geminiModel'] as const) {
     if (!(field in body)) continue
     const value = body[field]
@@ -203,11 +219,34 @@ function findVisit(formId: number): Visit | undefined {
   return undefined
 }
 
+// ── Week 9 ─────────────────────────────────────────────────────────────────────────────────────
+/**
+ * The injection check, run before every feature that sends a form to the model: Summarize, Intake
+ * review, Ask about this patient and the Safety check. When the check is on and the form has words
+ * aimed at the AI, the route answers at once with a 422 and the reason, and the model is never
+ * called. The cards already show an error's sentence, so no page code had to change for this.
+ * Returns true when the request was stopped. A request with no usable form id goes on, and the
+ * feature's own first job refuses it as before.
+ */
+function stoppedByInjectionCheck(req: express.Request, res: express.Response): boolean {
+  if (!getInjectionCheck()) return false
+  const formId = (req.body as { formId?: unknown } | null)?.formId
+  if (typeof formId !== 'number') return false
+  const found = findVisit(formId)
+  const injection = found ? findInjection(found.visit) : null
+  if (!injection) return false
+  console.log(`Injection check: stopped form ${formId}, box "${injection.box}".`)
+  res.status(422).json({ error: stoppedMessage(injection), injection })
+  return true
+}
+// ── end Week 9 ─────────────────────────────────────────────────────────────────────────────────
+
 /**
  * Summarize one visit's intake form. The page sends only the form's id. This route finds the
  * visit, reads the saved key and hands both to the handler, which does the thinking.
  */
 app.post('/api/summarize', async (req, res) => {
+  if (stoppedByInjectionCheck(req, res)) return // Week 9
   const result = await summarize(req.body, {
     findVisit,
     apiKey: getGeminiKey(),
@@ -261,6 +300,7 @@ app.get('/api/usage', (_req, res) => {
  * prompts is used comes from the saved settings, never from the page.
  */
 app.post('/api/review', async (req, res) => {
+  if (stoppedByInjectionCheck(req, res)) return // Week 9
   const result = await review(req.body, {
     findVisit,
     apiKey: getGeminiKey(),
@@ -297,6 +337,7 @@ app.get('/api/chat/:formId', (req, res) => {
  * "error" line. The page reads the lines as they come (src/features/chat/chat.ts).
  */
 app.post('/api/chat', async (req, res) => {
+  if (stoppedByInjectionCheck(req, res)) return // Week 9
   const checked = checkQuestion(req.body, { apiKey: getGeminiKey(), findVisit })
   if (!checked.ok) {
     res.status(checked.result.status).json(checked.result.body)
@@ -339,6 +380,7 @@ const clinicIndex = indexReader()
  * form, ask the model which apply, check every alert. The page sends only the form's id.
  */
 app.post('/api/rules-check', async (req, res) => {
+  if (stoppedByInjectionCheck(req, res)) return // Week 9
   const result = await checkRules(req.body, {
     findVisit,
     apiKey: getGeminiKey(),

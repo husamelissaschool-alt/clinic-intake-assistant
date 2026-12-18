@@ -4,7 +4,8 @@
 // model name, and ask what is in use. It can never read a saved key back; the server only ever
 // returns a hint. The model name is not secret, so it comes back in full.
 //
-// Week 3 adds a third request, testConnection(), between Week 3 markers.
+// Week 3 adds a third request, testConnection(), between Week 3 markers. Week 9 adds one setting,
+// injectionCheck, between Week 9 markers.
 export type SettingsInfo = {
   /** The model the server will call, where that choice came from, and the built-in default. */
   model: { name: string; source: 'settings' | 'environment' | 'default'; default: string }
@@ -17,6 +18,10 @@ export type SettingsInfo = {
   /** The second teaching control: how much of the conversation is sent with a question. */
   chatHistory: ChatHistory
   // ── end Week 5 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 9 ───────────────────────────────────────────────────────────────────────────────────
+  /** Whether the injection check runs before a form goes to the model. On unless turned off. */
+  injectionCheck: boolean
+  // ── end Week 9 ───────────────────────────────────────────────────────────────────────────────
 }
 
 // ── Week 5 ─────────────────────────────────────────────────────────────────────────────────────
@@ -25,7 +30,7 @@ export type ChatHistory = 'all' | 'last3' | 'none'
 // ── end Week 5 ─────────────────────────────────────────────────────────────────────────────────
 
 /** What the panel can change. A field left out is not touched; an empty string removes the saved value. */
-export type SettingsChanges = { geminiApiKey?: string; geminiModel?: string; reviewPromptVersion?: number /* Week 4 */; chatHistory?: ChatHistory /* Week 5 */ }
+export type SettingsChanges = { geminiApiKey?: string; geminiModel?: string; reviewPromptVersion?: number /* Week 4 */; chatHistory?: ChatHistory /* Week 5 */; injectionCheck?: boolean /* Week 9 */ }
 
 /** Asks the server what it knows: the model in use and whether a key is saved. */
 export async function loadSettings(): Promise<SettingsInfo> {
