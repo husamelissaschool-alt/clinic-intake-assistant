@@ -301,8 +301,9 @@ patient** (a streamed chat under the AI cards, history in SQLite and re-sent eac
 
 Also on December 8, Husam changed the assignments: **there is no capstone**. The last assignment is
 **Project 3**, and it extends this clinic app rather than starting a new application. Each project
-gets two weeks and the windows do not overlap: Project 1 Weeks 4-5 (from `week-4`), Project 2
-Weeks 6-7 (from `week-6`), Project 3 Weeks 8-9 (from `week-8`). The suggested shape of Project 3 and
+gets two weeks: Project 1 Weeks 4-5 (from `week-4`), Project 2 Weeks 6-7 (from `week-6`), Project 3
+**Weeks 7-8, ending in Week 8** (corrected December 18, 2026 by Husam; the December 8 record said Weeks 8-9).
+The suggested shape of Project 3 and
 every slide line that says "capstone" are in
 `Course Content\From Claude Code\Week04_Project3_Decision_from_Claude_Code.md`; the roadmap was
 updated to match.
@@ -849,6 +850,14 @@ checked: version 0.8.0, no `server/data` folder. This paragraph is a later commi
 tag did not move. No other tag moved.
 
 **Next.** Move the local copy out of OneDrive. Then the Week 6 and Week 7 student guides, Project 3, and Week 9.
+
+## December 18, 2026: Project 3 ends in Week 8
+
+On a call Husam confirmed that **Project 3 runs Weeks 7-8 and ends in Week 8**. The December 8 "Weeks 8-9"
+above was out of date and is corrected there. Any extension into Week 9 is Husam's to tell students himself,
+from their feedback; it is not part of the Project 3 brief or these notes. The Project 3 menu in Drive
+(`Project3_Menu_from_Claude_Code.md`, December 13) still gives the old dates; the correction is in a new file,
+`Project3_Dates_Correction_from_Claude_Code.md`.
 
 ## State as of December 18, 2026: Week 9 demo built, not pushed
 
