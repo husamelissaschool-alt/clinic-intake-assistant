@@ -170,7 +170,7 @@ Read them with three warnings, because every evaluation needs some:
 
 ### Score a feature of your own
 
-Project 3 asks for an evaluation of your own feature. Start with one question: *is there a right
+To score a feature you add yourself, start with one question: *is there a right
 answer I can write down before the call?*
 
 | | Yes: score it with code | No: score it with a judge |
@@ -354,10 +354,8 @@ are the only source; the model sees nothing it was not given.
 ### Adding a second set of documents
 
 `server/documents/insurers/` holds two more invented documents, *Northlake Health Plan* and
-*Pacific Shield*, which nothing in Week 6 reads. They are the starting point for Project 2,
-**Check against the patient's plan**: a second index file over the insurer the form names,
-searched with the form's insurance and visit lines, with the same splitting, embedding, ranking,
-checks and tab. Everything needed is in this week's files; the folder to read is the one thing to add.
+*Pacific Shield*, which nothing in the app reads. A second set of documents would need its own index
+file, built with the same splitting and embedding; everything needed is in this week's files.
 
 ## From Week 5: Ask about this patient
 
@@ -952,7 +950,7 @@ or run `git diff week-6 week-7` on your own computer.
 | `server/sse.ts` | Week 5. Reads Google's stream of server-sent events, however the network cuts it |
 | `server/documents/clinic/` | Week 6. The two invented clinic documents the index is built from |
 | `server/documents/clinic-index.json` | Week 6. The index: the 29 passages with their vectors, written by `npm run index-documents` |
-| `server/documents/insurers/` | Week 6. Two invented insurer documents for Project 2; nothing reads them yet |
+| `server/documents/insurers/` | Week 6. Two invented insurer documents; nothing reads them |
 | `server/passages.ts` | Week 6. The splitter: one passage per `##` section |
 | `server/clinicIndex.ts` | Week 6. Reading and writing the index file, and refusing one made by another model |
 | `server/retrieval.ts` | Week 6. Cosine similarity and the four closest passages |

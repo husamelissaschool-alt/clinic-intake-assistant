@@ -3,8 +3,7 @@
 An invented teaching document for a fictional insurer. Not a real plan, not real coverage rules.
 
 This is the page Harbor Clinic's front desk keeps for patients whose card says Pacific Shield. It
-is for Project 2, "Check against the patient's plan", the second set of documents beside
-`northlake-health-plan.md`. Nothing in the app reads this folder in Week 6.
+sits beside `northlake-health-plan.md`. Nothing in the app reads this folder.
 
 ## Reading the card
 

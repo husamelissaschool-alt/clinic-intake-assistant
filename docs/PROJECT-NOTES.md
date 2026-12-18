@@ -300,10 +300,9 @@ patient** (a streamed chat under the AI cards, history in SQLite and re-sent eac
 `Course Content\From Claude Code\Week05_Plan_from_Claude_Code.md`, waiting for approval.
 
 Also on December 8, Husam changed the assignments: **there is no capstone**. The last assignment is
-**Project 3**, and it extends this clinic app rather than starting a new application. Each project
-gets two weeks: Project 1 Weeks 4-5 (from `week-4`), Project 2 Weeks 6-7 (from `week-6`), Project 3
-**Weeks 7-8, ending in Week 8** (corrected December 18, 2026 by Husam; the December 8 record said Weeks 8-9).
-The suggested shape of Project 3 and
+**Project 3**, and it extends this clinic app rather than starting a new application. *(The weeks and the
+features set on December 8 were replaced on December 17; see "Course ground truth" below.)* The suggested
+shape of Project 3 at the time and
 every slide line that says "capstone" are in
 `Course Content\From Claude Code\Week04_Project3_Decision_from_Claude_Code.md`; the roadmap was
 updated to match.
@@ -400,7 +399,8 @@ Also on December 13: the Week 4 and Week 5 student guides were written (links in
 top), and both by-hand paths were followed step by step from the previous week's release; each ended
 at the same code as the `week-4` and `week-5` tags. On Project 3's menu, "what changed since the
 last visit" was replaced by "give the chat a second tool", because the chat can now answer the first
-(`Project3_Menu_from_Claude_Code.md`).
+(`Project3_Menu_from_Claude_Code.md`). *(The menu was replaced on December 17 by one required feature, the
+medication question box; see "Course ground truth" below.)*
 
 **Next.** See the Week 8 state below.
 
@@ -851,13 +851,41 @@ tag did not move. No other tag moved.
 
 **Next.** Move the local copy out of OneDrive. Then the Week 6 and Week 7 student guides, Project 3, and Week 9.
 
-## December 18, 2026: Project 3 ends in Week 8
+## Course ground truth (Husam, December 18, 2026)
 
-On a call Husam confirmed that **Project 3 runs Weeks 7-8 and ends in Week 8**. The December 8 "Weeks 8-9"
-above was out of date and is corrected there. Any extension into Week 9 is Husam's to tell students himself,
-from their feedback; it is not part of the Project 3 brief or these notes. The Project 3 menu in Drive
-(`Project3_Menu_from_Claude_Code.md`, December 13) still gives the old dates; the correction is in a new file,
-`Project3_Dates_Correction_from_Claude_Code.md`.
+Where anything earlier in these notes disagrees, this section wins.
+
+**Projects** (decided December 17). One required feature per project, the same for every student.
+
+| | Feature | Weeks | Starts from |
+|---|---|---|---|
+| Project 1 | A plain-text visit note (*Prepare visit note*) | 3-4 | `week-3` |
+| Project 2 | A missing-information check, answered in checked JSON | 5-6 | `week-5` |
+| Project 3 | A medication question box (*Ask the reference*), answered only from the clinic's medication and allergy reference | 7-8, ends in Week 8 | `week-7` |
+
+- Students hand in a link to their own GitHub repository in Canvas. No zip.
+- Any extension into Week 9 is Husam's to tell students, from their feedback. It is not in the briefs or
+  these notes.
+- The current briefs are the December 17 Word files marked *(new timeline)* in the Week 4, Week 6 and Week 8
+  folders of `Course Content`. Out of date: the older Project 2 *(revised)* and Project 3 briefs, and
+  `For Claude Code\Week04_Project1_Brief.md` and `Week06_Project2_Brief.md`. So are the Project 3 menu
+  and `Project3_Dates_Correction_from_Claude_Code.md`.
+- The insurer index plans (a Project 2 *Check against the patient's plan* over
+  `server/documents/insurers/`) are void. The two insurer documents stay in the repo; nothing reads them.
+- The app never builds any of the three project features, or anything that resembles one.
+- After Week 9 Husam reviews the three projects (real-world, visibly working like the demos, room for
+  something the demos did not do, doable in two weeks, intriguing but not too complex). Project content is
+  not changed for that yet.
+
+**Weeks.** 1 front desk, 2 summarize, 3 dependable call, 4 intake review, 5 chat, 6 retrieval (the Safety
+check), 7 read the scan and the past-visits tool, 8 evaluation, 9 guardrails. Week 9 is a lecture and a demo;
+the demo is the AI injection check (498bdf3, local, not yet run against Gemini).
+
+**Rules.** Every week adds a feature that requires AI to improve the pipeline; plain code only as a
+complement. No force push; no push, tag or release without Husam's word. New files only: never overwrite or
+trash Husam's files. Notes also go to `From Claude Code`. Claude Code does not make slides; every deck is in
+PowerPoint and PDF, and no slide or speaker note mentions a project or a due date. The UI over the terminal
+where possible. All records fictional. No scores on the intake form. GitHub's two-factor notice is ignored.
 
 ## State as of December 18, 2026: Week 9 demo built, not pushed
 
@@ -924,9 +952,9 @@ These came from Husam directly and apply to any chat working on this project.
   the text from that week's demo notes (Husam dropped the rule that he does this himself on
   December 8, 2026).
 - **The handoff folder is read-only except for `From Claude Code\`.** Nothing in `Course Content\`
-  is copied into the repo. Project 1 (`Week04_Project1_Brief.md`) is the students' own work: the
-  app must not build it or anything that resembles it (Week 4 request, item 9, and the brief's header;
-  Husam did not set this in chat).
+  is copied into the repo. The three projects are the students' own work: the app must not build
+  any of them or anything that resembles one (first set for Project 1 in the Week 4 request, item 9; the
+  projects are listed under "Course ground truth").
 
 ## Tooling on devsam and the setup already done
 

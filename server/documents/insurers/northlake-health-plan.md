@@ -3,9 +3,8 @@
 An invented teaching document for a fictional insurer. Not a real plan, not real coverage rules.
 
 This is the page Harbor Clinic's front desk keeps for patients whose card says Northlake Health
-Plan. It is for Project 2, "Check against the patient's plan": a second set of documents, kept
-apart from the clinic's own rules in `server/documents/clinic/`, that a student indexes and
-searches the same way. Nothing in the app reads this folder in Week 6.
+Plan. It is kept apart from the clinic's own rules in `server/documents/clinic/`. Nothing in the
+app reads this folder.
 
 ## Reading the card
 
