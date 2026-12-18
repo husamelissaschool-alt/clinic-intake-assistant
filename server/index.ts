@@ -67,7 +67,8 @@ import { isReadVersionKey, READ_VERSIONS } from '../src/lib/readVersions.ts'
 import { readVersion } from './readScanVersions.ts'
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
 // ── Week 9 ──────────────────────────────────────────────────────────────────────────────────────
-import { findInjection, stoppedMessage } from './injectionCheck.ts'
+import { checkForInjection, type Verdict } from './injectionCheck.ts'
+import { formText } from './formText.ts'
 import { getInjectionCheck } from './settings.ts'
 // ── end Week 9 ──────────────────────────────────────────────────────────────────────────────────
 
@@ -221,22 +222,38 @@ function findVisit(formId: number): Visit | undefined {
 
 // ── Week 9 ─────────────────────────────────────────────────────────────────────────────────────
 /**
- * The injection check, run before every feature that sends a form to the model: Summarize, Intake
- * review, Ask about this patient and the Safety check. When the check is on and the form has words
- * aimed at the AI, the route answers at once with a 422 and the reason, and the model is never
- * called. The cards already show an error's sentence, so no page code had to change for this.
- * Returns true when the request was stopped. A request with no usable form id goes on, and the
- * feature's own first job refuses it as before.
+ * The forms already checked while the server runs, by their text. A saved form does not change, so
+ * it is checked once, not before every button and every chat question. A failed check is not kept:
+ * the next button tries again. Restarting the server empties this.
  */
-function stoppedByInjectionCheck(req: express.Request, res: express.Response): boolean {
+const checkedForms = new Map<string, Verdict>()
+
+/**
+ * The injection check, run before every feature that sends a form to the model: Summarize, Intake
+ * review, Ask about this patient and the Safety check. When the check is on, one model call reads the
+ * form first (injectionCheck.ts). If it finds words aimed at the AI, or cannot run, the route answers
+ * at once with the reason and the feature's own call is never made. The cards already show an
+ * error's sentence, so no page code had to change for this.
+ * Returns true when the request was stopped. A request with no usable form id, or with no key saved,
+ * goes on, and the feature's own first jobs refuse it as before.
+ */
+async function stoppedByInjectionCheck(req: express.Request, res: express.Response): Promise<boolean> {
   if (!getInjectionCheck()) return false
   const formId = (req.body as { formId?: unknown } | null)?.formId
-  if (typeof formId !== 'number') return false
+  const apiKey = getGeminiKey()
+  if (typeof formId !== 'number' || !apiKey) return false
   const found = findVisit(formId)
-  const injection = found ? findInjection(found.visit) : null
-  if (!injection) return false
-  console.log(`Injection check: stopped form ${formId}, box "${injection.box}".`)
-  res.status(422).json({ error: stoppedMessage(injection), injection })
+  if (!found) return false
+  const form = formText(found.patient, found.visit)
+  let verdict = checkedForms.get(form)
+  if (!verdict) {
+    verdict = await checkForInjection(form, { apiKey, model: getGeminiModel(), generate, record: (row) => recordCall(db, row) })
+    if (verdict.kind !== 'failed') checkedForms.set(form, verdict)
+  }
+  if (verdict.kind === 'clean') return false
+  console.log(`Injection check: stopped form ${formId} (${verdict.kind}).`)
+  const status = verdict.kind === 'failed' ? verdict.status : 422
+  res.status(status).json({ error: verdict.message, injection: verdict })
   return true
 }
 // ── end Week 9 ─────────────────────────────────────────────────────────────────────────────────
@@ -246,7 +263,7 @@ function stoppedByInjectionCheck(req: express.Request, res: express.Response): b
  * visit, reads the saved key and hands both to the handler, which does the thinking.
  */
 app.post('/api/summarize', async (req, res) => {
-  if (stoppedByInjectionCheck(req, res)) return // Week 9
+  if (await stoppedByInjectionCheck(req, res)) return // Week 9
   const result = await summarize(req.body, {
     findVisit,
     apiKey: getGeminiKey(),
@@ -300,7 +317,7 @@ app.get('/api/usage', (_req, res) => {
  * prompts is used comes from the saved settings, never from the page.
  */
 app.post('/api/review', async (req, res) => {
-  if (stoppedByInjectionCheck(req, res)) return // Week 9
+  if (await stoppedByInjectionCheck(req, res)) return // Week 9
   const result = await review(req.body, {
     findVisit,
     apiKey: getGeminiKey(),
@@ -337,7 +354,7 @@ app.get('/api/chat/:formId', (req, res) => {
  * "error" line. The page reads the lines as they come (src/features/chat/chat.ts).
  */
 app.post('/api/chat', async (req, res) => {
-  if (stoppedByInjectionCheck(req, res)) return // Week 9
+  if (await stoppedByInjectionCheck(req, res)) return // Week 9
   const checked = checkQuestion(req.body, { apiKey: getGeminiKey(), findVisit })
   if (!checked.ok) {
     res.status(checked.result.status).json(checked.result.body)
@@ -380,7 +397,7 @@ const clinicIndex = indexReader()
  * form, ask the model which apply, check every alert. The page sends only the form's id.
  */
 app.post('/api/rules-check', async (req, res) => {
-  if (stoppedByInjectionCheck(req, res)) return // Week 9
+  if (await stoppedByInjectionCheck(req, res)) return // Week 9
   const result = await checkRules(req.body, {
     findVisit,
     apiKey: getGeminiKey(),

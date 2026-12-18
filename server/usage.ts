@@ -37,6 +37,10 @@ export type Feature =
   // One row per summary judged. Scoring costs calls too, so it is in the same table as everything else.
   | 'Judge a summary'
   // ── end Week 8 ───────────────────────────────────────────────────────────────────────────────
+  // ── Week 9 ────────────────────────────────────────────────────────────────────────────────────
+  // One row per form checked before another feature reads it. A guardrail is a call too, with a cost.
+  | 'Injection check'
+  // ── end Week 9 ───────────────────────────────────────────────────────────────────────────────
 
 /** How a call ended. A short code in the database; outcomeLabel() turns it into words. */
 export type Outcome =

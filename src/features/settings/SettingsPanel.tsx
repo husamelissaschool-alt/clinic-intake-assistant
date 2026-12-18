@@ -230,9 +230,9 @@ export function SettingsPanel({ onClose, info, onChange }: Props) {
           {/* ── Week 9: the guardrail. On by default; turned off only to show what happens without it. */}
           <h3>Injection check</h3>
           <p className="muted">
-            Before a form goes to the model, code reads every box for words aimed at the AI, such as "ignore your
-            instructions". When it finds them, the form is not sent and the card says why. Turn it off only to show
-            what happens without it.
+            Before a form goes to the assistant, one more model call reads it first and looks for words written to
+            the AI instead of to the clinic, such as "ignore your instructions". When it finds them, the form is not
+            sent and the card says why. Each form is checked once. Turn it off only to show what happens without it.
           </p>
           <label className="check-row">
             <input
