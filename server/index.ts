@@ -233,7 +233,7 @@ const checkedForms = new Map<string, Verdict>()
  * review, Ask about this patient and the Safety check. When the check is on, one model call reads the
  * form first (injectionCheck.ts). If it finds words aimed at the AI, or cannot run, the route answers
  * at once with the reason and the feature's own call is never made. The cards already show an
- * error's sentence, so no page code had to change for this.
+ * error's sentence; the page only drops the answer a card kept from before (injectionStop.ts).
  * Returns true when the request was stopped. A request with no usable form id, or with no key saved,
  * goes on, and the feature's own first jobs refuse it as before.
  */

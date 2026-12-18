@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Course app for Building LLM-Powered Applications (CSE-X414.22). A teaching example with fictional patients. Not a medical product.",
   "engines": {
-    "node": ">=22.13"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "concurrently -k -n web,api -c blue,green \"npm:dev:web\" \"npm:dev:api\"",

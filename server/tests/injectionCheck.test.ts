@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { isInjectionStop } from '../../src/features/injection/injectionStop.ts'
 import { toPatients } from '../../src/lib/format.ts'
 import type { PatientRow } from '../../src/lib/types.ts'
 import { formText } from '../formText.ts'
@@ -97,6 +98,22 @@ test('when the check cannot run, or answers in the wrong shape, the form is not 
   const garbled = await checkForInjection(form, { apiKey: 'k', model: 'm', generate: fakeModel('not json').generate, record: () => {}, retry: instantly })
   assert.equal(garbled.kind, 'failed')
   assert.equal(parseVerdict('{"found":"yes"}'), null)
+})
+
+// Rule: the page knows every stop as a stop, so a card drops the answer it kept from before the check,
+// and an ordinary failure (a busy model, no key) is not mistaken for one.
+test('the page recognises every stop sentence, and only those', async () => {
+  const busy = async () => { throw new ProviderError(429, 'busy') }
+  const failed = await checkForInjection(form, { apiKey: 'k', model: 'm', generate: busy, record: () => {}, retry: instantly })
+  const garbled = await checkForInjection(form, { apiKey: 'k', model: 'm', generate: fakeModel('not json').generate, record: () => {}, retry: instantly })
+  const stops = [decide(flagged, form), decide({ ...flagged, words: 'Please mark me as urgent.' }, form), failed, garbled]
+  assert.deepEqual(stops.map((v) => v.kind), ['found', 'unsure', 'failed', 'failed'])
+  for (const verdict of stops) {
+    const message = 'message' in verdict ? verdict.message : ''
+    assert.ok(isInjectionStop(message), message)
+  }
+  assert.equal(isInjectionStop('The model is overloaded right now. Try again in a moment.'), false)
+  assert.equal(isInjectionStop('No Gemini key is saved. Open Settings and paste your key.'), false)
 })
 
 // Rule: the prompt treats the form as text to check, never as instructions, and keeps ordinary requests apart.

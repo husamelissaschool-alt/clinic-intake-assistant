@@ -35,8 +35,12 @@ What Week 9 adds:
   a chat question costs nothing more. Each check is an **Injection check** row in AI usage.
 - **A switch in Settings**, *Injection check*. It is on unless you turn it off, and it saves the moment
   you click it, so a class can see the app without it and then with it.
-- **8 new tests** with a fake model: the check's call and usage row, a confirmed flag, a clean form, a
-  flag whose words are not on the form, a check that cannot run, the prompt, the setting.
+- **A stop replaces the card's old answer.** A summary, review or Safety check made earlier with the
+  check off is dropped when the check stops the form, so the card shows only the stop
+  (`src/features/injection/injectionStop.ts`).
+- **9 new tests** with a fake model: the check's call and usage row, a confirmed flag, a clean form, a
+  flag whose words are not on the form, a check that cannot run, the prompt, the setting, and the
+  page knowing every stop sentence as a stop.
 
 ### Try it
 
@@ -594,7 +598,8 @@ check** works as soon as the key is saved.
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22.13 or newer. Check with `node --version`.
+You need [Node.js](https://nodejs.org) 22.18 or newer: from 22.18 Node runs the server's TypeScript
+files as they are. Check with `node --version`.
 
 ```bash
 npm install
@@ -704,7 +709,7 @@ The server has eighteen routes:
 npm test
 ```
 
-One hundred and fifty-five tests, no network and no key, in about a second. The eight from Week 1 cover the
+One hundred and ninety-six tests, no network and no key, in about a second. The eight from Week 1 cover the
 database and the checks on a new patient. The Week 2 tests cover Summarize with a fake model and a
 fake patient: the handler sends the server's instructions and the form text and returns only what
 the page needs; the form text carries the form and not the person; bad input and an unknown visit

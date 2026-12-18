@@ -21,6 +21,8 @@
 // form as a draft and the nurse saves it. After a save, the Safety check now starts by itself.
 // Week 8 adds the Scores button and panel, between Week 8 markers. It is for the class, not for the
 // nurse: it shows how good the answers were when they were last measured, and calls no model.
+// Week 9: when the injection check stops a form, the summary, review and Safety check cards drop the
+// answer they kept from before, so the stop is the only thing they show (Week 9 markers).
 import { useEffect, useRef, useState } from 'react'
 import { Footer } from './components/Footer'
 import { IntakeForm } from './components/IntakeForm'
@@ -57,10 +59,22 @@ import { uploadScan } from './features/scan/scan'
 import { ScoresPanel } from './features/scores/ScoresPanel'
 import { missAnchor } from './features/scores/missTarget'
 // ── end Week 8 ──────────────────────────────────────────────────────────────────────────────────
+// ── Week 9 ──────────────────────────────────────────────────────────────────────────────────────
+import { isInjectionStop } from './features/injection/injectionStop'
+// ── end Week 9 ──────────────────────────────────────────────────────────────────────────────────
 import { CLINIC_DAY_LABEL, CLINIC_SESSION } from './lib/clinic'
 import { loadPatients } from './lib/data'
 import { shortDate } from './lib/format'
 import type { IntakeFormRow, Patient } from './lib/types'
+
+// ── Week 9 ──────────────────────────────────────────────────────────────────────────────────────
+/** A copy of a per-visit record without that visit's entry. */
+function withoutVisit<T>(all: Record<number, T>, id: number): Record<number, T> {
+  const rest = { ...all }
+  delete rest[id]
+  return rest
+}
+// ── end Week 9 ──────────────────────────────────────────────────────────────────────────────────
 
 /** Week 6: the tabs of the panel under the form. */
 type TabId = 'form' | 'review' | 'rules' | 'clinicRules' | 'summary' | 'chat' | 'scan'
@@ -158,6 +172,8 @@ export default function App() {
     } catch (e) {
       // requestSummary always throws a short message that is safe to show to the nurse.
       setSummaryErrors((all) => ({ ...all, [visit.id]: (e as Error).message }))
+      // ── Week 9: a summary made before the check is not shown under its stop.
+      if (isInjectionStop((e as Error).message)) setSummaries((all) => withoutVisit(all, visit.id))
     }
     setBusyId(null)
   }
@@ -182,6 +198,8 @@ export default function App() {
       setReviews((all) => ({ ...all, [visit.id]: result }))
     } catch (e) {
       setReviewErrors((all) => ({ ...all, [visit.id]: (e as Error).message }))
+      // ── Week 9: a review made before the check is not shown under its stop.
+      if (isInjectionStop((e as Error).message)) setReviews((all) => withoutVisit(all, visit.id))
     }
     setReviewBusyId(null)
   }
@@ -203,6 +221,8 @@ export default function App() {
       setRulesResults((all) => ({ ...all, [visit.id]: result }))
     } catch (e) {
       setRulesErrors((all) => ({ ...all, [visit.id]: (e as Error).message }))
+      // ── Week 9: a Safety check made before the check is not shown under its stop.
+      if (isInjectionStop((e as Error).message)) setRulesResults((all) => withoutVisit(all, visit.id))
     }
     // Week 7: a check started by a save can overlap another visit's, so each clears only its own mark.
     setRulesBusyId((busy) => (busy === visit.id ? null : busy))
